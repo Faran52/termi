@@ -1,6 +1,14 @@
 import AppKit
 
 extension NSAlert {
+    /// Show the alert as a sheet on `window`, or app-modal when there is no window,
+    /// and return the button the user chose.
+    @MainActor
+    func present(over window: NSWindow?) async -> NSApplication.ModalResponse {
+        guard let window else { return runModal() }
+        return await beginSheetModal(for: window)
+    }
+
     static func reviewWindowsAlert(
         messageText: String,
         informativeText: String = "If you don't review your windows, any running processes will be terminated",

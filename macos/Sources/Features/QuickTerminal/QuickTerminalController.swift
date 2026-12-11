@@ -621,14 +621,14 @@ class QuickTerminalController: BaseTerminalController {
         terminalViewContainer?.termiConfigDidChange(termi.config, preferredBackgroundColor: nil)
     }
 
-    override func confirmCloseAsync(messageText: String, informativeText: String, confirmButtonTitle: String = "Close") async -> NSApplication.ModalResponse? {
+    override func confirmClose(messageText: String, informativeText: String, confirmButtonTitle: String = "Close") async -> Bool {
 
         let waitTime = visible ? 0 : 0.25
         animateIn()
 
         try? await Task.sleep(for: .seconds(waitTime))
 
-        return await super.confirmCloseAsync(messageText: messageText, informativeText: informativeText, confirmButtonTitle: confirmButtonTitle)
+        return await super.confirmClose(messageText: messageText, informativeText: informativeText, confirmButtonTitle: confirmButtonTitle)
     }
 
     private func showNoNewTabAlert() {

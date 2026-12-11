@@ -955,14 +955,13 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
         alert.addButton(withTitle: "Close All Windows")
         alert.addButton(withTitle: "Cancel")
         alert.alertStyle = .warning
-        alert.beginSheetModal(for: confirmWindow, completionHandler: { response in
-            if response == .alertFirstButtonReturn {
-                // This is important so that we avoid losing focus when Stage
-                // Manager is used (#8336)
-                alert.window.orderOut(nil)
-                closeAllWindowsImmediately()
-            }
-        })
+        Task {
+            guard await alert.beginSheetModal(for: confirmWindow) == .alertFirstButtonReturn else { return }
+            // This is important so that we avoid losing focus when Stage
+            // Manager is used (#8336)
+            alert.window.orderOut(nil)
+            closeAllWindowsImmediately()
+        }
     }
 
     static private func closeAllWindowsImmediately() {
@@ -1289,10 +1288,11 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
             return
         }
 
-        confirmClose(
-            messageText: "Close Tab?",
-            informativeText: "The terminal still has a running process. If you close the tab the process will be killed."
-        ) {
+        Task {
+            guard await confirmClose(
+                messageText: "Close Tab?",
+                informativeText: "The terminal still has a running process. If you close the tab the process will be killed."
+            ) else { return }
             self.closeTabImmediately()
         }
     }
@@ -1321,10 +1321,11 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
             return
         }
 
-        confirmClose(
-            messageText: "Close Other Tabs?",
-            informativeText: "At least one other tab still has a running process. If you close the tab the process will be killed."
-        ) {
+        Task {
+            guard await confirmClose(
+                messageText: "Close Other Tabs?",
+                informativeText: "At least one other tab still has a running process. If you close the tab the process will be killed."
+            ) else { return }
             self.closeOtherTabsImmediately()
         }
     }
@@ -1350,10 +1351,11 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
             return
         }
 
-        confirmClose(
-            messageText: "Close Tabs on the Right?",
-            informativeText: "At least one tab to the right still has a running process. If you close the tab the process will be killed."
-        ) {
+        Task {
+            guard await confirmClose(
+                messageText: "Close Tabs on the Right?",
+                informativeText: "At least one tab to the right still has a running process. If you close the tab the process will be killed."
+            ) else { return }
             self.closeTabsOnTheRightImmediately()
         }
     }
@@ -1411,10 +1413,11 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
         if confirmControllers.count == 1 {
             // We call confirmClose on the proper controller so the alert is
             // attached to the window that needs confirmation.
-            confirmControllers[0].confirmClose(
-                messageText: "Close Window?",
-                informativeText: "All terminal sessions in this window will be terminated.",
-            ) {
+            Task {
+                guard await confirmControllers[0].confirmClose(
+                    messageText: "Close Window?",
+                    informativeText: "All terminal sessions in this window will be terminated.",
+                ) else { return }
                 self.closeWindowImmediately()
             }
             return
@@ -1438,12 +1441,12 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
 
     private func reviewWindows(_ controllers: [TerminalController], window: NSWindow) async {
         for controller in controllers {
-            let response = await controller.confirmCloseAsync(
+            let confirmed = await controller.confirmClose(
                 messageText: "Close Window?",
                 informativeText: "All terminal sessions in this window will be terminated.",
             )
 
-            if [.OK, .alertFirstButtonReturn].contains(response) {
+            if confirmed {
                 // Close this tab
                 controller.closeTabImmediately()
                 continue

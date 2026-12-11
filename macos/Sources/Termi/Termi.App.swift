@@ -1485,15 +1485,14 @@ extension Termi {
                 panel.allowedContentTypes = [.plainText]
                 panel.canCreateDirectories = true
                 panel.nameFieldStringValue = "termi-terminal-io.txt"
-                panel.beginSheetModal(for: window) { response in
-                    guard response == .OK, let url = panel.url else { return }
-                    do {
-                        try data.write(to: url, options: .atomic)
-                    } catch {
-                        Termi.logger.error(
-                            "Failed to export terminal IO events: \(error, privacy: .public)"
-                        )
-                    }
+                guard await panel.beginSheetModal(for: window) == .OK,
+                      let url = panel.url else { return }
+                do {
+                    try data.write(to: url, options: .atomic)
+                } catch {
+                    Termi.logger.error(
+                        "Failed to export terminal IO events: \(error, privacy: .public)"
+                    )
                 }
             }
 

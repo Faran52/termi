@@ -1356,17 +1356,12 @@ extension AppDelegate {
 
         if controllersNeedConfirmation.count == 1 {
             Task {
-                let response = await controllersNeedConfirmation[0].confirmCloseAsync(
+                let confirmed = await controllersNeedConfirmation[0].confirmClose(
                     messageText: "Quit Termi?",
                     informativeText: "The terminal still has a running process. If you quit, the process will be killed.",
                     confirmButtonTitle: "Terminate",
                 )
-
-                if [.OK, .alertFirstButtonReturn].contains(response) {
-                    NSApp.reply(toApplicationShouldTerminate: true)
-                } else {
-                    NSApp.reply(toApplicationShouldTerminate: false)
-                }
+                NSApp.reply(toApplicationShouldTerminate: confirmed)
             }
 
             return .terminateLater
@@ -1390,13 +1385,13 @@ extension AppDelegate {
     private func reviewWindows(_ controllers: [BaseTerminalController]) {
         Task {
             for controller in controllers {
-                let response = await controller.confirmCloseAsync(
+                let confirmed = await controller.confirmClose(
                     messageText: "Quit Termi?",
                     informativeText: "The terminal still has a running process. If you quit, the process will be killed.",
                     confirmButtonTitle: "Terminate",
                 )
 
-                if [.OK, .alertFirstButtonReturn].contains(response) {
+                if confirmed {
                     // Close this window and until next review is cancelled
                     controller.window?.close()
                     continue

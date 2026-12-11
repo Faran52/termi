@@ -21,11 +21,9 @@ enum UntrustedURLAlert {
             alert.addButton(withTitle: "Cancel")
             alert.addButton(withTitle: "Open Link")
 
-            present(alert) { response in
-                // Cancel is deliberately the default action.
-                guard response == .alertSecondButtonReturn else { return }
-                _ = workspace.open(url)
-            }
+            // Cancel is deliberately the default action.
+            guard await alert.present(over: NSApp.keyWindow) == .alertSecondButtonReturn else { return }
+            _ = workspace.open(url)
         }
     }
 
@@ -43,34 +41,21 @@ enum UntrustedURLAlert {
             alert.addButton(withTitle: "OK")
             alert.addButton(withTitle: "Copy Link")
 
-            present(alert) { response in
-                // Keep blocked targets out of Launch Services. Copying the
-                // displayed, sanitized value gives the user an explicit path
-                // forward without adding a one-click policy bypass.
-                guard response == .alertSecondButtonReturn else { return }
-                let pasteboard = NSPasteboard.general
-                pasteboard.clearContents()
-                pasteboard.setString(displayString, forType: .string)
-            }
+            // Keep blocked targets out of Launch Services. Copying the
+            // displayed, sanitized value gives the user an explicit path
+            // forward without adding a one-click policy bypass.
+            guard await alert.present(over: NSApp.keyWindow) == .alertSecondButtonReturn else { return }
+            let pasteboard = NSPasteboard.general
+            pasteboard.clearContents()
+            pasteboard.setString(displayString, forType: .string)
         }
     }
 
     /// The core action callback runs with the renderer mutex held. Queue modal
     /// presentation for the next main-loop turn so AppKit cannot reenter a
     /// render callback before that mutex is released.
-    private static func deferPresentation(_ action: @escaping @MainActor @Sendable () -> Void) {
-        Task { @MainActor in action() }
-    }
-
-    private static func present(
-        _ alert: NSAlert,
-        completion: @escaping (NSApplication.ModalResponse) -> Void
-    ) {
-        if let window = NSApp.keyWindow {
-            alert.beginSheetModal(for: window, completionHandler: completion)
-        } else {
-            completion(alert.runModal())
-        }
+    private static func deferPresentation(_ action: @escaping @MainActor @Sendable () async -> Void) {
+        Task { @MainActor in await action() }
     }
 
     private static func targetView(_ target: String) -> NSView {

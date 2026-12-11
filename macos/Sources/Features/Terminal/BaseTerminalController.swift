@@ -355,18 +355,21 @@ class BaseTerminalController: NSWindowController,
         savedFrame = .init(window: window.frame, screen: screen.visibleFrame)
     }
 
-    func confirmCloseAsync(
+    /// Ask the user to confirm closing. Returns true when the user confirmed, or when
+    /// there is no window to attach the alert to. Returns false when cancelled or when
+    /// another confirmation alert is already showing (the user answers that one).
+    func confirmClose(
         messageText: String,
         informativeText: String,
         confirmButtonTitle: String = "Close",
-    ) async -> NSApplication.ModalResponse? {
+    ) async -> Bool {
         // If we already have an alert, we need to wait for that one.
-        guard alert == nil else { return nil }
+        guard alert == nil else { return false }
 
         // If there is no window to attach the modal then we assume success
         // since we'll never be able to show the modal.
         guard let window else {
-            return .OK
+            return true
         }
 
         // If we need confirmation by any, show one confirmation for all windows
@@ -385,24 +388,7 @@ class BaseTerminalController: NSWindowController,
             alert.window.orderOut(nil)
             self.alert = nil
         }
-        return await alert.beginSheetModal(for: window)
-    }
-
-    func confirmClose(
-        messageText: String,
-        informativeText: String,
-        confirmButtonTitle: String = "Close",
-        completion: @escaping () -> Void
-    ) {
-        Task {
-            guard let response = await confirmCloseAsync(messageText: messageText, informativeText: informativeText, confirmButtonTitle: confirmButtonTitle) else {
-                completion()
-                return
-            }
-            if [.alertFirstButtonReturn, .OK].contains(response) {
-                completion()
-            }
-        }
+        return await alert.beginSheetModal(for: window) == .alertFirstButtonReturn
     }
 
     /// Prompt the user to change the tab/window title.
@@ -423,16 +409,12 @@ class BaseTerminalController: NSWindowController,
 
         alert.window.initialFirstResponder = textField
 
-        alert.beginSheetModal(for: window) { [weak self] response in
-            guard let self else { return }
-            guard response == .alertFirstButtonReturn else { return }
+        Task { [weak self] in
+            guard await alert.beginSheetModal(for: window) == .alertFirstButtonReturn,
+                  let self else { return }
 
             let newTitle = textField.stringValue
-            if newTitle.isEmpty {
-                self.titleOverride = nil
-            } else {
-                self.titleOverride = newTitle
-            }
+            self.titleOverride = newTitle.isEmpty ? nil : newTitle
         }
     }
 
@@ -466,13 +448,12 @@ class BaseTerminalController: NSWindowController,
         // confirmationDialog allows the user to Cmd-W close the alert, but when doing
         // so SwiftUI does not update any of the bindings to note that window is no longer
         // being shown, and provides no callback to detect this.
-        confirmClose(
-            messageText: "Close Terminal?",
-            informativeText: "The terminal still has a running process. If you close the terminal the process will be killed."
-        ) { [weak self] in
-            if let self {
-                self.removeSurfaceNode(node)
-            }
+        Task { [weak self] in
+            guard let self, await self.confirmClose(
+                messageText: "Close Terminal?",
+                informativeText: "The terminal still has a running process. If you close the terminal the process will be killed."
+            ) else { return }
+            self.removeSurfaceNode(node)
         }
     }
 
@@ -1182,11 +1163,12 @@ class BaseTerminalController: NSWindowController,
             return true
         }
         // We require confirmation, so show an alert as long as we aren't already.
-        confirmClose(
-            messageText: "Close Terminal?",
-            informativeText: "The terminal still has a running process. If you close the terminal the process will be killed."
-        ) { [weak self] in
-            self?.window?.close()
+        Task { [weak self] in
+            guard let self, await self.confirmClose(
+                messageText: "Close Terminal?",
+                informativeText: "The terminal still has a running process. If you close the terminal the process will be killed."
+            ) else { return }
+            self.window?.close()
         }
 
         return false

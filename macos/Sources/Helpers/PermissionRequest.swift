@@ -18,8 +18,8 @@ class PermissionRequest {
     ///   - allowDuration: If provided, automatically cache "Allow" responses for this duration
     ///   - rememberDuration: If provided, shows a checkbox to remember the decision for this duration
     ///   - window: If provided, shows the alert as a sheet attached to this window
-    ///   - completion: Called with the user's decision (true for allow, false for deny)
-    /// 
+    /// - Returns: The user's decision (true for allow, false for deny)
+    ///
     /// Caching behavior:
     /// - If rememberDuration is provided and user checks "Remember my decision", both allow/deny are cached for that duration
     /// - If allowDuration is provided and user selects allow (without checkbox), decision is cached for that duration
@@ -32,13 +32,11 @@ class PermissionRequest {
         allowText: String = "Allow",
         allowDuration: AllowDuration = .once,
         rememberDuration: Duration? = .seconds(86400),
-        window: NSWindow? = nil,
-        completion: @escaping (Bool) -> Void
-    ) {
+        window: NSWindow? = nil
+    ) async -> Bool {
         // Check if we have a stored decision that hasn't expired
         if let storedResult = getStoredResult(for: key) {
-            completion(storedResult)
-            return
+            return storedResult
         }
 
         let alert = NSAlert()
@@ -64,15 +62,8 @@ class PermissionRequest {
             alert.accessoryView = checkbox
         }
 
-        // Show the alert
-        if let window = window {
-            alert.beginSheetModal(for: window) { response in
-                handleResponse(response, rememberDecision: checkbox?.state == .on, key: key, allowDuration: allowDuration, rememberDuration: rememberDuration, completion: completion)
-            }
-        } else {
-            let response = alert.runModal()
-            handleResponse(response, rememberDecision: checkbox?.state == .on, key: key, allowDuration: allowDuration, rememberDuration: rememberDuration, completion: completion)
-        }
+        let response = await alert.present(over: window)
+        return handleResponse(response, rememberDecision: checkbox?.state == .on, key: key, allowDuration: allowDuration, rememberDuration: rememberDuration)
     }
 
     /// Handles the alert response and processes caching logic
@@ -82,14 +73,13 @@ class PermissionRequest {
     ///   - key: The UserDefaults key for caching
     ///   - allowDuration: Optional duration for auto-caching allow responses
     ///   - rememberDuration: Optional duration for the remember checkbox
-    ///   - completion: Completion handler to call with the result
+    /// - Returns: The user's decision
     private static func handleResponse(
         _ response: NSApplication.ModalResponse,
         rememberDecision: Bool,
         key: String,
         allowDuration: AllowDuration,
-        rememberDuration: Duration?,
-        completion: @escaping (Bool) -> Void) {
+        rememberDuration: Duration?) -> Bool {
 
         let result: Bool
         switch response {
@@ -119,7 +109,7 @@ class PermissionRequest {
             }
         }
 
-        completion(result)
+        return result
     }
 
     /// Retrieves a cached permission decision if it hasn't expired
