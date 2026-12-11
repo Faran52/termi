@@ -1,0 +1,23 @@
+{
+  "fill-specializations" : [
+    { "value" : { "solid" : "srgb:0.96078,0.96078,0.96863,1.00000" } },
+    { "appearance" : "dark", "value" : { "solid" : "srgb:0.11373,0.11373,0.12157,1.00000" } }
+  ],
+  "groups" : [
+    {
+      "layers" : [
+        { "image-name" : "cursor.svg", "name" : "cursor", "glass" : true },
+        {
+          "image-name" : "bracket.svg", "name" : "bracket", "glass" : false,
+          "fill-specializations" : [
+            { "value" : { "solid" : "srgb:0.11373,0.11373,0.12157,1.00000" } },
+            { "appearance" : "dark", "value" : { "solid" : "srgb:0.96078,0.96078,0.96863,1.00000" } }
+          ]
+        }
+      ],
+      "shadow" : { "kind" : "neutral", "opacity" : 0.5 },
+      "translucency" : { "enabled" : false, "value" : 0.5 }
+    }
+  ],
+  "supported-platforms" : { "squares" : "shared" }
+}
