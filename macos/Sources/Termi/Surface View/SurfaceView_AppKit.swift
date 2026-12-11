@@ -1848,8 +1848,7 @@ extension Termi {
         }
 
         /// Handle a user notification click
-        func handleUserNotification(notification: UNNotification, focus: Bool) {
-            let id = notification.request.identifier
+        func handleUserNotification(identifier id: String, focus: Bool) {
             guard self.notificationIdentifiers.remove(id) != nil else { return }
             if focus {
                 self.window?.makeKeyAndOrderFront(self)

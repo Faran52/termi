@@ -5,6 +5,7 @@ import OSLog
 import Sparkle
 import TermiKit
 
+@MainActor
 class AppDelegate: NSObject,
                     ObservableObject,
                     NSApplicationDelegate,
@@ -12,7 +13,7 @@ class AppDelegate: NSObject,
                     TermiAppDelegate {
     // The application logger. We should probably move this at some point to a dedicated
     // class/struct but for now it lives here! 🤷‍♂️
-    static let logger = Logger(
+    nonisolated static let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier!,
         category: String(describing: AppDelegate.self)
     )
@@ -314,16 +315,19 @@ class AppDelegate: NSObject,
             \.effectiveAppearance,
              options: [.new, .initial]
         ) { _, change in
-            guard let appearance = change.newValue else { return }
-            guard let app = self.termi.app else { return }
-            let scheme: termi_color_scheme_e
-            if appearance.isDark {
-                scheme = TERMI_COLOR_SCHEME_DARK
-            } else {
-                scheme = TERMI_COLOR_SCHEME_LIGHT
-            }
+            guard let isDark = change.newValue?.isDark else { return }
+            // NSApp's appearance changes (and .initial fires) on the main thread.
+            MainActor.assumeIsolated {
+                guard let app = self.termi.app else { return }
+                let scheme: termi_color_scheme_e
+                if isDark {
+                    scheme = TERMI_COLOR_SCHEME_DARK
+                } else {
+                    scheme = TERMI_COLOR_SCHEME_LIGHT
+                }
 
-            termi_app_set_color_scheme(app, scheme)
+                termi_app_set_color_scheme(app, scheme)
+            }
         }
 
         // Setup our menu
@@ -730,8 +734,9 @@ class AppDelegate: NSObject,
         syncDockBadge()
     }
 
-    private func requestBadgeAuthorizationAndSet(_ center: UNUserNotificationCenter) {
-        center.requestAuthorization(options: [.badge]) { granted, error in
+    // Called from notification-settings callbacks, which run off the main thread.
+    nonisolated private func requestBadgeAuthorizationAndSet() {
+        UNUserNotificationCenter.current().requestAuthorization(options: [.badge]) { granted, error in
             if let error = error {
                 Self.logger.warning("Error requesting badge authorization: \(error, privacy: .public)")
                 return
@@ -739,7 +744,7 @@ class AppDelegate: NSObject,
 
             // Permission granted, set the badge
             if granted {
-                DispatchQueue.main.async {
+                Task { @MainActor in
                     self.setDockBadge()
                 }
             }
@@ -753,19 +758,19 @@ class AppDelegate: NSObject,
             case .authorized:
                 // If we're authorized and allow badges, then set the badge.
                 if settings.badgeSetting == .enabled {
-                    DispatchQueue.main.async {
+                    Task { @MainActor in
                         self.setDockBadge()
                     }
                 } else if settings.badgeSetting == .notSupported {
                     // If badge setting is not supported, we may be in a sandbox that doesn't allow it.
                     // We can still attempt to set the badge and hope for the best, but we should also
                     // request authorization just in case it is a permissions issue.
-                    self.requestBadgeAuthorizationAndSet(center)
+                    self.requestBadgeAuthorizationAndSet()
                 }
 
             case .notDetermined:
                 // Not determined yet, request authorization for badge
-                self.requestBadgeAuthorizationAndSet(center)
+                self.requestBadgeAuthorizationAndSet()
 
             case .denied, .provisional, .ephemeral:
                 // In these known non-authorized states, do not attempt to set the badge.
@@ -904,8 +909,11 @@ class AppDelegate: NSObject,
     }
 
     private func updateAppIcon(from config: Termi.Config) {
+        // Read the icon (and any custom icon file) here: Config is not Sendable.
+        let icon = AppIcon(config: config)
+        let updater = appIconUpdater
         Task.detached {
-            await self.appIconUpdater.update(icon: AppIcon(config: config))
+            await updater.update(icon: icon)
         }
     }
 
@@ -945,23 +953,24 @@ class AppDelegate: NSObject,
 
     // MARK: - UNUserNotificationCenterDelegate
 
-    func userNotificationCenter(
+    // UserNotifications calls its delegate on a private queue, so read what we need there
+    // and hop to the main actor with only Sendable values.
+    nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
-        didReceive: UNNotificationResponse,
-        withCompletionHandler: () -> Void
-    ) {
-        termi.handleUserNotification(response: didReceive)
-        withCompletionHandler()
+        didReceive response: UNNotificationResponse
+    ) async {
+        let info = Termi.App.UserNotificationInfo(response.notification)
+        let actionIdentifier = response.actionIdentifier
+        await termi.handleUserNotification(info, actionIdentifier: actionIdentifier)
     }
 
-    func userNotificationCenter(
+    nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
-        willPresent: UNNotification,
-        withCompletionHandler: (UNNotificationPresentationOptions) -> Void
-    ) {
-        let shouldPresent = termi.shouldPresentNotification(notification: willPresent)
-        let options: UNNotificationPresentationOptions = shouldPresent ? [.banner, .sound] : []
-        withCompletionHandler(options)
+        willPresent notification: UNNotification
+    ) async -> UNNotificationPresentationOptions {
+        let info = Termi.App.UserNotificationInfo(notification)
+        let shouldPresent = await termi.shouldPresentNotification(info)
+        return shouldPresent ? [.banner, .sound] : []
     }
 
     // MARK: - TermiAppDelegate
@@ -1099,6 +1108,7 @@ class AppDelegate: NSObject,
         }
     }
 
+    @MainActor
     struct ToggleVisibilityState {
         let hiddenWindows: [Weak<NSWindow>]
         let keyWindow: Weak<NSWindow>?
@@ -1385,9 +1395,9 @@ extension AppDelegate {
                 )
 
                 if [.OK, .alertFirstButtonReturn].contains(response) {
-                    await NSApp.reply(toApplicationShouldTerminate: true)
+                    NSApp.reply(toApplicationShouldTerminate: true)
                 } else {
-                    await NSApp.reply(toApplicationShouldTerminate: false)
+                    NSApp.reply(toApplicationShouldTerminate: false)
                 }
             }
 
@@ -1420,15 +1430,15 @@ extension AppDelegate {
 
                 if [.OK, .alertFirstButtonReturn].contains(response) {
                     // Close this window and until next review is cancelled
-                    await controller.window?.close()
+                    controller.window?.close()
                     continue
                 } else {
-                    await NSApp.reply(toApplicationShouldTerminate: false)
+                    NSApp.reply(toApplicationShouldTerminate: false)
                     // Cancel the review
                     return
                 }
             }
-            await NSApp.reply(toApplicationShouldTerminate: true)
+            NSApp.reply(toApplicationShouldTerminate: true)
         }
     }
 }

@@ -7,6 +7,7 @@ import TermiKit
 
 // Manages the event tap to monitor global events, currently only used for
 // global keybindings.
+@MainActor
 class GlobalEventTap {
     static let shared = GlobalEventTap()
 
@@ -24,10 +25,6 @@ class GlobalEventTap {
 
     // Private init so it can't be constructed outside of our singleton
     private init() {}
-
-    deinit {
-        disable()
-    }
 
     // Enable the global event tap. This is safe to call if it is already enabled or
     // waiting for Accessibility permission.
@@ -47,19 +44,23 @@ class GlobalEventTap {
         // asynchronously, so ignore the current result and poll below.
         Self.logger.info("No accessibility permission detected, prompting...")
         let options = [
-            kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true,
+            // The value of kAXTrustedCheckOptionPrompt; that C global is imported as a mutable var.
+            "AXTrustedCheckOptionPrompt": true,
         ] as CFDictionary
         _ = AXIsProcessTrustedWithOptions(options)
 
         // Check in a timer
+        // The timer is scheduled on the main run loop, so it fires on main.
         enableTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
-            guard let self, AXIsProcessTrusted() else { return }
+            MainActor.assumeIsolated {
+                guard let self, AXIsProcessTrusted() else { return }
 
-            // Stop polling before attempting creation. If creation fails for a
-            // reason other than permissions, we must not retry it indefinitely.
-            self.enableTimer?.invalidate()
-            self.enableTimer = nil
-            _ = self.tryEnable()
+                // Stop polling before attempting creation. If creation fails for a
+                // reason other than permissions, we must not retry it indefinitely.
+                self.enableTimer?.invalidate()
+                self.enableTimer = nil
+                _ = self.tryEnable()
+            }
         }
     }
 
@@ -127,7 +128,16 @@ private func cgEventFlagsChangedHandler(
     cgEvent: CGEvent,
     userInfo: UnsafeMutableRawPointer?
 ) -> Unmanaged<CGEvent>? {
-    let result = Unmanaged.passUnretained(cgEvent)
+    // The tap's run loop source is added to the main run loop, so the callback runs on main.
+    // CGEvent is not Sendable, but the event is only used synchronously on this thread.
+    nonisolated(unsafe) let event = cgEvent
+    let consumed = MainActor.assumeIsolated { handleTapEvent(type: type, cgEvent: event) }
+    return consumed ? nil : Unmanaged.passUnretained(cgEvent)
+}
+
+/// Returns true if the event was handled and must not reach other apps.
+@MainActor
+private func handleTapEvent(type: CGEventType, cgEvent: CGEvent) -> Bool {
 
     // macOS disables the event tap if the callback is too slow or for other
     // internal reasons. When that happens it sends this event type. We need
@@ -137,30 +147,30 @@ private func cgEventFlagsChangedHandler(
         if let machPort = GlobalEventTap.shared.eventTap {
             CGEvent.tapEnable(tap: machPort, enable: true)
         }
-        return result
+        return false
     }
 
     // We only care about keydown events
-    guard type == .keyDown else { return result }
+    guard type == .keyDown else { return false }
 
     // If our app is currently active then we don't process the key event.
     // This is because we already have a local event handler in AppDelegate
     // that processes all local events.
-    guard !NSApp.isActive else { return result }
+    guard !NSApp.isActive else { return false }
 
     // We need an app delegate to get the Termi app instance
-    guard let appDelegate = NSApplication.shared.delegate as? AppDelegate else { return result }
-    guard let termi = appDelegate.termi.app else { return result }
+    guard let appDelegate = NSApplication.shared.delegate as? AppDelegate else { return false }
+    guard let termi = appDelegate.termi.app else { return false }
 
     // We need an NSEvent for our logic below
-    guard let event: NSEvent = .init(cgEvent: cgEvent) else { return result }
+    guard let event: NSEvent = .init(cgEvent: cgEvent) else { return false }
 
     // Build our event input and call termi
     let key_ev = event.termiKeyEvent(TERMI_ACTION_PRESS)
     if termi_app_key(termi, key_ev) {
         GlobalEventTap.logger.info("global key event handled event=\(event, privacy: .public)")
-        return nil
+        return true
     }
 
-    return result
+    return false
 }

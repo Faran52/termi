@@ -4,6 +4,7 @@ import UserNotifications
 import TermiKit
 import AppKit
 
+@MainActor
 protocol TermiAppDelegate: AnyObject {
     /// Called when a callback needs access to a specific surface. This should return nil
     /// when the surface is no longer valid.
@@ -11,6 +12,7 @@ protocol TermiAppDelegate: AnyObject {
 }
 
 extension Termi {
+    @MainActor
     class App: ObservableObject {
         enum Readiness: String {
             case loading, error, ready
@@ -55,28 +57,44 @@ extension Termi {
 
             // Create our "runtime" config. The "runtime" is the configuration that termi
             // uses to interface with the application runtime environment.
+            // The engine calls every callback but wakeup on the main thread: the core app and
+            // surfaces run there and the IO/renderer threads reach them only through mailboxes
+            // drained by termi_app_tick (src/App.zig, src/Surface.zig). assumeIsolated checks it.
             var runtime_cfg = termi_runtime_config_s(
                 userdata: Unmanaged.passUnretained(self).toOpaque(),
                 supports_selection_clipboard: true,
                 wakeup_cb: { userdata in App.wakeup(userdata) },
-                action_cb: { app, target, action in App.action(app!, target: target, action: action) },
+                action_cb: { app, target, action in
+                    MainActor.assumeIsolated { App.action(app!, target: target, action: action) }
+                },
                 read_clipboard_cb: { userdata, loc, state, mimes, mimesLen, list in
-                    App.readClipboard(
-                        userdata,
-                        location: loc,
-                        state: state,
-                        mimes: mimes,
-                        mimesLen: mimesLen,
-                        list: list) },
+                    MainActor.assumeIsolated {
+                        App.readClipboard(
+                            userdata,
+                            location: loc,
+                            state: state,
+                            mimes: mimes,
+                            mimesLen: mimesLen,
+                            list: list)
+                    }
+                },
                 confirm_read_clipboard_cb: { userdata, confirm, state, request in
-                    App.confirmReadClipboard(
-                        userdata,
-                        confirm: confirm,
-                        state: state,
-                        request: request) },
+                    MainActor.assumeIsolated {
+                        App.confirmReadClipboard(
+                            userdata,
+                            confirm: confirm,
+                            state: state,
+                            request: request)
+                    }
+                },
                 write_clipboard_cb: { userdata, loc, content, len, confirm in
-                    App.writeClipboard(userdata, location: loc, content: content, len: len, confirm: confirm) },
-                close_surface_cb: { userdata, processAlive in App.closeSurface(userdata, processAlive: processAlive) }
+                    MainActor.assumeIsolated {
+                        App.writeClipboard(userdata, location: loc, content: content, len: len, confirm: confirm)
+                    }
+                },
+                close_surface_cb: { userdata, processAlive in
+                    MainActor.assumeIsolated { App.closeSurface(userdata, processAlive: processAlive) }
+                }
             )
 
             // Create the termi app.
@@ -109,8 +127,10 @@ extension Termi {
         }
 
         deinit {
+            // The app delegate owns the only App for the life of the process and releases it on
+            // the main thread; isolated deinit needs macOS 15.4, so check main isolation instead.
             // This will force the didSet callbacks to run which free.
-            self.app = nil
+            MainActor.assumeIsolated { self.app = nil }
             NotificationCenter.default.removeObserver(self)
         }
 
@@ -536,7 +556,7 @@ extension Termi {
             surfaceView.pendingClipboardConfirmation = request
         }
 
-        static func wakeup(_ userdata: UnsafeMutableRawPointer?) {
+        nonisolated static func wakeup(_ userdata: UnsafeMutableRawPointer?) {
             let state = Unmanaged<App>.fromOpaque(userdata!).takeUnretainedValue()
 
             // Wakeup can be called from any thread so we schedule the app tick
@@ -547,18 +567,15 @@ extension Termi {
         }
 
         /// Determine if a given notification should be presented to the user when Termi is running in the foreground.
-        func shouldPresentNotification(notification: UNNotification) -> Bool {
-            let userInfo = notification.request.content.userInfo
+        func shouldPresentNotification(_ info: UserNotificationInfo) -> Bool {
 
             // We always require the notification to be attached to a surface.
-            guard let uuidString = userInfo["surface"] as? String,
-                  let uuid = UUID(uuidString: uuidString),
+            guard let uuid = info.surfaceID,
                   let surface = delegate?.findSurface(forUUID: uuid),
                   let window = surface.window else { return false }
 
             // If we don't require focus then we're good!
-            let requireFocus = userInfo["requireFocus"] as? Bool ?? true
-            if !requireFocus { return true }
+            if !info.requireFocus { return true }
 
             return !window.isKeyWindow || !surface.focused
         }
@@ -1631,11 +1648,14 @@ extension Termi {
 
             center.getNotificationSettings { settings in
                 guard settings.authorizationStatus == .authorized else { return }
-                surfaceView.showUserNotification(
-                    title: title,
-                    body: body,
-                    requireFocus: requireFocus
-                )
+                // The settings callback runs off the main thread.
+                Task { @MainActor in
+                    surfaceView.showUserNotification(
+                        title: title,
+                        body: body,
+                        requireFocus: requireFocus
+                    )
+                }
             }
         }
 
@@ -2495,19 +2515,32 @@ extension Termi {
         // MARK: User Notifications
 
         /// Handle a received user notification. This is called when a user notification is clicked or dismissed by the user
-        func handleUserNotification(response: UNNotificationResponse) {
-            let userInfo = response.notification.request.content.userInfo
-            guard let uuidString = userInfo["surface"] as? String,
-                  let uuid = UUID(uuidString: uuidString),
+        /// The parts of a user notification the app acts on. The notification center calls its
+        /// delegate off the main thread, so these are read there and passed to the main actor.
+        struct UserNotificationInfo: Sendable {
+            let identifier: String
+            let surfaceID: UUID?
+            let requireFocus: Bool
+
+            init(_ notification: UNNotification) {
+                let userInfo = notification.request.content.userInfo
+                identifier = notification.request.identifier
+                surfaceID = (userInfo["surface"] as? String).flatMap(UUID.init(uuidString:))
+                requireFocus = userInfo["requireFocus"] as? Bool ?? true
+            }
+        }
+
+        func handleUserNotification(_ info: UserNotificationInfo, actionIdentifier: String) {
+            guard let uuid = info.surfaceID,
                   let surface = delegate?.findSurface(forUUID: uuid) else { return }
 
-            switch response.actionIdentifier {
+            switch actionIdentifier {
             case UNNotificationDefaultActionIdentifier, Termi.userNotificationActionShow:
                 // The user clicked on a notification
-                surface.handleUserNotification(notification: response.notification, focus: true)
+                surface.handleUserNotification(identifier: info.identifier, focus: true)
             case UNNotificationDismissActionIdentifier:
                 // The user dismissed the notification
-                surface.handleUserNotification(notification: response.notification, focus: false)
+                surface.handleUserNotification(identifier: info.identifier, focus: false)
             default:
                 break
             }
