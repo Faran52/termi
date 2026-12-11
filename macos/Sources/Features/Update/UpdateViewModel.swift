@@ -3,8 +3,9 @@ import SwiftUI
 import Sparkle
 
 @MainActor
-class UpdateViewModel: ObservableObject {
-    @Published var state: UpdateState = .idle
+@Observable
+class UpdateViewModel {
+    var state: UpdateState = .idle
 
     /// The text to display for the current update state.
     /// Returns an empty string for idle state, progress percentages for downloading/extracting,

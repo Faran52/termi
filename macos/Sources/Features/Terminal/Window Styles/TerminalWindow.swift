@@ -676,10 +676,11 @@ class TerminalWindow: NSWindow {
 // MARK: SwiftUI View
 
 extension TerminalWindow {
-    class ViewModel: ObservableObject {
-        @Published var isSurfaceZoomed: Bool = false
-        @Published var hasToolbar: Bool = false
-        @Published var isMainWindow: Bool = true
+    @Observable
+    class ViewModel {
+        var isSurfaceZoomed: Bool = false
+        var hasToolbar: Bool = false
+        var isMainWindow: Bool = true
 
         /// Calculates the top padding based on toolbar visibility and macOS version
         fileprivate var accessoryTopPadding: CGFloat {
@@ -688,7 +689,7 @@ extension TerminalWindow {
     }
 
     struct ResetZoomAccessoryView: View {
-        @ObservedObject var viewModel: ViewModel
+        var viewModel: ViewModel
         let action: () -> Void
 
         var body: some View {
@@ -714,8 +715,8 @@ extension TerminalWindow {
 
     /// A pill-shaped button that displays update status and provides access to update actions.
     struct UpdateAccessoryView: View {
-        @ObservedObject var viewModel: ViewModel
-        @ObservedObject var model: UpdateViewModel
+        var viewModel: ViewModel
+        var model: UpdateViewModel
 
         var body: some View {
             // We use the same top/trailing padding so that it hugs the same.

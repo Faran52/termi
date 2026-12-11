@@ -20,7 +20,7 @@ extension Termi {
         @State private var windowFocus: Bool = true
 
         // Observe SecureInput to detect when its enabled
-        @ObservedObject private var secureInput = SecureInput.shared
+        private let secureInput = SecureInput.shared
 
         @EnvironmentObject private var termi: Termi.App
         @Environment(\.termiLastFocusedSurface) private var lastFocusedSurface

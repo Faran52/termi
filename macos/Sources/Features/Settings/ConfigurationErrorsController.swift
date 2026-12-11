@@ -1,8 +1,8 @@
 import Foundation
 import Cocoa
 import SwiftUI
-import Combine
 
+@Observable
 class ConfigurationErrorsController: NSWindowController, NSWindowDelegate, ConfigurationErrorsViewModel {
     /// Singleton for the errors view.
     static let sharedInstance = ConfigurationErrorsController()
@@ -10,7 +10,7 @@ class ConfigurationErrorsController: NSWindowController, NSWindowDelegate, Confi
     override var windowNibName: NSNib.Name? { "ConfigurationErrors" }
 
     /// The data model for this view. Update this directly and the associated view will be updated, too.
-    @Published var errors: [String] = [] {
+    var errors: [String] = [] {
         didSet {
             if errors.count == 0 {
                 // Only close the window if it was ever loaded: accessing

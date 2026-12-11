@@ -284,11 +284,12 @@ class TitlebarTabsTahoeTerminalWindow: TransparentTitlebarTerminalWindow, NSTool
 
     // MARK: SwiftUI
 
-    class ViewModel: ObservableObject {
-        @Published var titleFont: NSFont?
-        @Published var title: String = "👻 Termi"
-        @Published var hasTabBar: Bool = false
-        @Published var isMainWindow: Bool = true
+    @Observable
+    class ViewModel {
+        var titleFont: NSFont?
+        var title: String = "👻 Termi"
+        var hasTabBar: Bool = false
+        var isMainWindow: Bool = true
     }
 }
 
@@ -300,7 +301,7 @@ extension NSToolbarItem.Identifier {
 extension TitlebarTabsTahoeTerminalWindow {
     /// Displays the window title
     struct TitleItem: View {
-        @ObservedObject var viewModel: ViewModel
+        var viewModel: ViewModel
 
         var title: String {
             // An empty title makes this view zero-sized and NSToolbar on macOS

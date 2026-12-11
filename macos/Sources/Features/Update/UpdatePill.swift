@@ -3,7 +3,7 @@ import SwiftUI
 /// A pill-shaped button that displays update status and provides access to update actions.
 struct UpdatePill: View {
     /// The update view model that provides the current state and information
-    @ObservedObject var model: UpdateViewModel
+    var model: UpdateViewModel
 
     /// Whether the update popover is currently visible
     @State private var showPopover = false

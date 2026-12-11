@@ -13,7 +13,8 @@ import OSLog
 // it'll affect other apps) and reacquire on reactivation, and every enable
 // needs to be balanced with a disable.
 @MainActor
-final class SecureInput: ObservableObject {
+@Observable
+final class SecureInput {
     static let shared = SecureInput()
 
     private static let logger = Logger(
@@ -32,7 +33,7 @@ final class SecureInput: ObservableObject {
     private var scoped: [ObjectIdentifier: Bool] = [:]
 
     // This is set to true when we've successfully called EnableSecureInput.
-    @Published private(set) var enabled: Bool = false
+    private(set) var enabled: Bool = false
 
     // This is true if we want to enable secure input. We want to enable
     // secure input if its enabled globally or any of the scoped objects are
