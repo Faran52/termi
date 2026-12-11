@@ -17,7 +17,7 @@ extension UpdateDriver: SPUUpdaterDelegate {
     func updater(_ updater: SPUUpdater, willInstallUpdateOnQuit item: SUAppcastItem, immediateInstallationBlock immediateInstallHandler: @escaping () -> Void) -> Bool {
         viewModel.state = .installing(.init(
             appcastItem: item,
-            retryTerminatingApplication: immediateInstallHandler
+            retryTerminatingApplication: mainActorCallback(immediateInstallHandler)
         ))
         AppDelegate.logger.info("Version: \(item.displayVersionString) installed silently, waiting for relaunch...")
         // Even when hasUnobtrusiveTarget is false, we don't show the alert immediately.

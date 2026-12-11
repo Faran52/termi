@@ -50,7 +50,7 @@ final class UpdateDriver: NSObject, SPUUserDriver {
     }
 
     func showUserInitiatedUpdateCheck(cancellation: @escaping () -> Void) {
-        viewModel.state = .checking(.init(cancel: cancellation))
+        viewModel.state = .checking(.init(cancel: mainActorCallback(cancellation)))
 
         if !hasUnobtrusiveTarget {
             standard.showUserInitiatedUpdateCheck(cancellation: cancellation)
@@ -77,7 +77,7 @@ final class UpdateDriver: NSObject, SPUUserDriver {
 
     func showUpdateNotFoundWithError(_ error: any Error,
                                      acknowledgement: @escaping () -> Void) {
-        viewModel.state = .notFound(.init(acknowledgement: acknowledgement))
+        viewModel.state = .notFound(.init(acknowledgement: mainActorCallback(acknowledgement)))
 
         if !hasUnobtrusiveTarget {
             standard.showUpdateNotFoundWithError(error, acknowledgement: acknowledgement)
@@ -107,7 +107,7 @@ final class UpdateDriver: NSObject, SPUUserDriver {
 
     func showDownloadInitiated(cancellation: @escaping () -> Void) {
         viewModel.state = .downloading(.init(
-            cancel: cancellation,
+            cancel: mainActorCallback(cancellation),
             expectedLength: nil,
             progress: 0))
 
@@ -173,7 +173,7 @@ final class UpdateDriver: NSObject, SPUUserDriver {
     func showInstallingUpdate(withApplicationTerminated applicationTerminated: Bool, retryTerminatingApplication: @escaping () -> Void) {
         viewModel.state = .installing(.init(
             appcastItem: nil,
-            retryTerminatingApplication: retryTerminatingApplication,
+            retryTerminatingApplication: mainActorCallback(retryTerminatingApplication),
         ))
 
         if !hasUnobtrusiveTarget {
@@ -205,5 +205,23 @@ final class UpdateDriver: NSObject, SPUUserDriver {
             (window is TerminalWindow || window is QuickTerminalWindow) &&
             window.isVisible
         }
+    }
+}
+
+/// Sparkle calls its user driver and delegate on the main thread and hands them plain
+/// (non-Sendable) blocks, while `UpdateState` stores main-actor closures, which are Sendable.
+/// Boxing the block in a main-actor object lets a main-actor closure capture it.
+@MainActor
+func mainActorCallback(_ block: @escaping () -> Void) -> @MainActor () -> Void {
+    let box = MainActorBlock(block)
+    return { box.block() }
+}
+
+@MainActor
+private final class MainActorBlock {
+    let block: () -> Void
+
+    init(_ block: @escaping () -> Void) {
+        self.block = block
     }
 }

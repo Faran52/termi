@@ -9,7 +9,7 @@ extension Termi {
     // @preconcurrency Codable: state restoration encodes and decodes surfaces on main through
     // nonisolated NSCoder/Codable generics (SplitTree, CodableBridge); the runtime check asserts main.
     /// The NSView implementation for a terminal surface.
-    class SurfaceView: OSSurfaceView, @preconcurrency Codable, Identifiable {
+    class SurfaceView: OSSurfaceView, @preconcurrency Codable, Identifiable, Sendable {
         // The current title of the surface as defined by the pty. This can be
         // changed with escape codes.
         @Published private(set) var title: String = "" {

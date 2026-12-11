@@ -2,7 +2,8 @@ import AppKit
 import Testing
 @testable import Termi
 
-class MockView: NSView, Codable, Identifiable {
+// Like SurfaceView: SplitTree decodes through nonisolated generics, so the conformance is checked at runtime.
+class MockView: NSView, @preconcurrency Codable, Identifiable {
     let id: UUID
 
     init(id: UUID = UUID()) {

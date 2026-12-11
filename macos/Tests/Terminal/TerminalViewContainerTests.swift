@@ -45,15 +45,16 @@ class MockConfig: Termi.Config {
     }
 }
 
+@MainActor
 struct TerminalViewContainerTests {
     @Test func glassAvailability() async throws {
-        let view = await MockTerminalViewContainer {
+        let view = MockTerminalViewContainer {
             EmptyView()
         }
 
         let config = MockConfig(backgroundBlur: .macosGlassRegular, backgroundColor: .clear, backgroundOpacity: 1)
-        await view.termiConfigDidChange(config, preferredBackgroundColor: nil)
-        try await Task.sleep(nanoseconds: UInt64(1e8)) // wait for the view to be setup if needed
+        view.termiConfigDidChange(config, preferredBackgroundColor: nil)
+        try await Task.sleep(for: .milliseconds(100)) // wait for the view to be setup if needed
         #expect(view.glassEffectView != nil)
     }
 }
