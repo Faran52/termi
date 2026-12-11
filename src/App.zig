@@ -600,4 +600,3 @@ pub const Mailbox = struct {
         return result;
     }
 };
-

@@ -467,7 +467,6 @@ pub const LoadingImage = struct {
     fn validatedFilePath(io: std.Io, file: std.Io.File, buf: []u8) ![]const u8 {
         const path = buf[0..try file.realPath(io, buf)];
 
-
         // This is logic copied directly from Kitty, mostly. This is really
         // rough but it will catch obvious bad actors.
         if (std.mem.startsWith(u8, path, "/proc/") or
@@ -1700,7 +1699,6 @@ test "image load: rgb, not compressed, relative regular file" {
 }
 
 test "image load: blocklist applies to opened file after symlink swap" {
-
     const testing = std.testing;
     const io = testing.io;
 

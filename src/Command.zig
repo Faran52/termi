@@ -341,7 +341,6 @@ fn setupFd(src: File.Handle, target: i32) !void {
 
 /// Wait for the command to exit and return information about how it exited.
 pub fn wait(self: Command, block: bool) !Exit {
-
     const status: u32 = if (block) wait_block: {
         var status: if (builtin.link_libc) c_int else u32 = undefined;
         _ = try waitPid(self.pid.?, &status, 0);

@@ -12,7 +12,6 @@ const Threaded = std.Io.Threaded;
 const TinyIo = @import("../TinyIo.zig");
 const supported = TinyIo.supported;
 
-
 /// Reads until every buffer is full or the stream ends. POSIX readv fills
 /// all buffers in one call; NT reads one buffer per call.
 fn readStreamingAll(file: File, io_: Io, buffers: []const []u8) !usize {
@@ -500,7 +499,6 @@ test "pipes: streaming works; positional and seek are Unseekable or ignored" {
     try testing.expectEqual(@as(usize, msg.len), try read_end.readStreaming(test_io, &slices));
     try testing.expectEqualStrings(msg, &buf);
 
-
     // Positional reads and seeks must report Unseekable so callers can
     // fall back to streaming.
     try testing.expectError(error.Unseekable, test_io.vtable.fileReadPositional(
@@ -655,7 +653,6 @@ test "dirClose closes the descriptor" {
 
     const dir: Dir = .{ .handle = opened.handle };
     test_io.vtable.dirClose(test_io.userdata, &.{dir});
-
 
     // Verify with a raw dup that the fd is gone. We check the errno
     // directly rather than going through our Io so no error path prints

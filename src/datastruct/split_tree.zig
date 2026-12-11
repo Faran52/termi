@@ -1325,7 +1325,6 @@ pub fn SplitTree(comptime V: type) type {
 
         /// Make this a valid gobject if we're in a GTK environment.
         pub const getGObjectType = switch (build_config.app_runtime) {
-
             .none => void,
         };
     };

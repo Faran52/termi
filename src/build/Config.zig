@@ -53,7 +53,6 @@ emit_unicode_table_gen: bool = false,
 
 /// Feature gates for libtermi-vt artifacts (-Dvt-features). The full
 /// Termi application ignores this and always enables everything.
-
 /// True when Termi is being built as a dependency of another project
 /// rather than as the root project.
 is_dep: bool = false,
@@ -91,7 +90,6 @@ pub fn init(b: *std.Build, appVersion: []const u8, libVersion: []const u8) !Conf
     // this is trivially detected using the "system_package_mode" bool
     // but we may want to make this more sophisticated in the future.
     const system_package = b.graph.system_package_mode;
-
 
     // Grab the environment from build state
     const env = &b.graph.environ_map;
@@ -240,7 +238,6 @@ pub fn init(b: *std.Build, appVersion: []const u8, libVersion: []const u8) !Conf
 
     //---------------------------------------------------------------
     // Binary Properties
-
 
     config.pie = b.option(
         bool,

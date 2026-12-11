@@ -207,7 +207,6 @@ fn cacheDir(io: std.Io, alloc: Allocator, environ_map: *const std.process.Enviro
 pub fn deinit() void {
     if (comptime !build_options.sentry) return;
 
-
     // If we're still initializing then wait for init to finish. This
     // is highly unlikely since init is a very fast operation but we want
     // to avoid the possibility.

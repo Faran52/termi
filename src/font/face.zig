@@ -15,7 +15,6 @@ pub const Face = switch (options.backend) {
     .coretext_harfbuzz,
     .coretext_noshape,
     => coretext.Face,
-
 };
 
 /// If a DPI can't be calculated, this DPI is used. This is probably
@@ -54,7 +53,6 @@ pub const DesiredSize = struct {
 
     /// Make this a valid gobject if we're in a GTK environment.
     pub const getGObjectType = switch (build_config.app_runtime) {
-
         .none => void,
     };
 };

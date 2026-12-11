@@ -31,7 +31,6 @@ pub fn build(b: *std.Build) !void {
         module.addIncludePath(upstream.path(""));
     }
 
-
     // Mainly for iOS simulators, but we add for all Darwin target for
     // consistency.
     if (target.result.os.tag.isDarwin()) {

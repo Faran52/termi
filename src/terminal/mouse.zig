@@ -82,7 +82,6 @@ pub const Shape = enum(c_int) {
         }
 
         break :gtk switch (@import("../build_config.zig").app_runtime) {
-
             .none => void,
         };
     };

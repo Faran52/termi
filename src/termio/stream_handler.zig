@@ -1531,7 +1531,6 @@ pub const StreamHandler = struct {
             return;
         }
 
-
         // Attempt to parse this file-style URI using options appropriate
         // for this OSC 7 context (e.g. kitty-shell-cwd expects the full,
         // unencoded path).

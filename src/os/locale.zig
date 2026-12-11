@@ -32,7 +32,6 @@ pub fn ensureLocale() !void {
         return;
     }
 
-
     // setlocale failed. This is probably because the LANG env var is
     // invalid. Try to set it without the LANG var set to use the system
     // default.

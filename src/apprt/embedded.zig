@@ -357,7 +357,6 @@ pub const App = struct {
             else => {},
         }
     }
-
 };
 
 /// Platform-specific configuration for libtermi.

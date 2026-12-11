@@ -133,7 +133,6 @@ fn expandHomeUnix(
 }
 
 test "expandHomeUnix" {
-
     const testing = std.testing;
     const io = testing.io;
     const allocator = testing.allocator;

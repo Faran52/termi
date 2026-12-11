@@ -30,7 +30,6 @@ pub fn randomSecure(buffer: []u8) Io.RandomSecureError!void {
         return;
     }
 
-
     return error.EntropyUnavailable;
 }
 
@@ -131,7 +130,6 @@ pub fn fileClose(_: ?*anyopaque, files: []const File) void {
 }
 
 pub fn fileStat(_: ?*anyopaque, file: File) File.StatError!File.Stat {
-
     while (true) {
         var stat = std.mem.zeroes(posix.Stat);
         switch (posix.errno(fstat_sym(file.handle, &stat))) {
@@ -289,8 +287,6 @@ fn realPathFd(fd: posix.fd_t, out_buffer: []u8) File.RealPathError!usize {
             return n;
         },
 
-
-
         else => return error.OperationUnsupported,
     }
 }
@@ -411,7 +407,6 @@ pub fn futexWaitInner(ptr: *const u32, expected: u32, timeout_ns: ?u64) void {
     if (builtin.single_threaded) unreachable; // nobody would ever wake us
 
     switch (builtin.target.os.tag) {
-
         .driverkit, .maccatalyst, .macos, .tvos, .visionos, .watchos => {
             const c = std.c;
             const flags: c.UL = .{
@@ -432,7 +427,6 @@ pub fn futexWaitInner(ptr: *const u32, expected: u32, timeout_ns: ?u64) void {
                 else => {}, // spurious wakeup; caller retries
             }
         },
-
 
         else => {
             // Portable fallback: futex waits may wake spuriously, so a
@@ -457,7 +451,6 @@ pub fn futexWake(userdata: ?*anyopaque, ptr: *const u32, max_waiters: u32) void 
     if (builtin.single_threaded) return; // nothing to wake up
 
     switch (builtin.target.os.tag) {
-
         .driverkit, .maccatalyst, .macos, .tvos, .visionos, .watchos => {
             const c = std.c;
             const flags: c.UL = .{
@@ -474,7 +467,6 @@ pub fn futexWake(userdata: ?*anyopaque, ptr: *const u32, max_waiters: u32) void 
                 }
             }
         },
-
 
         // Portable fallback waiters poll with a timeout; nothing to do.
         else => {},

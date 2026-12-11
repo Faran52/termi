@@ -695,7 +695,6 @@ fn prependEnv(
 }
 
 test "xdg: empty XDG_DATA_DIRS" {
-
     const testing = std.testing;
 
     var arena = ArenaAllocator.init(testing.allocator);
@@ -722,7 +721,6 @@ test "xdg: empty XDG_DATA_DIRS" {
 }
 
 test "xdg: existing XDG_DATA_DIRS" {
-
     const testing = std.testing;
 
     var arena = ArenaAllocator.init(testing.allocator);

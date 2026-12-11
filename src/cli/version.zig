@@ -8,7 +8,6 @@ const xev = @import("../global.zig").xev;
 const renderer = @import("../renderer.zig");
 const global = @import("../global.zig");
 
-
 pub const Options = struct {};
 
 /// The `version` command is used to display information about Termi. Recognized as

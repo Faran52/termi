@@ -101,7 +101,6 @@ pub fn build(b: *std.Build) !void {
 
         // Module finder
         switch (target.result.os.tag) {
-
             .macos => lib.root_module.addCSourceFiles(.{
                 .root = upstream.path(""),
                 .files = &.{
@@ -109,8 +108,6 @@ pub fn build(b: *std.Build) !void {
                 },
                 .flags = flags.items,
             }),
-
-
 
             else => {
                 std.log.warn("target={} not supported", .{target.result.os.tag});

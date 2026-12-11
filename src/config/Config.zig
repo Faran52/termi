@@ -3654,7 +3654,6 @@ _conditional_set: std.EnumSet(conditional.Key) = .{},
 /// as loadTheme which has more details on why.
 _replay_steps: std.ArrayList(Replay.Step) = .empty,
 
-
 pub fn deinit(self: *Config) void {
     if (self._arena) |arena| arena.deinit();
     self.* = undefined;
@@ -4415,7 +4414,6 @@ pub fn finalize(self: *Config) !void {
             }
 
             switch (builtin.target.os.tag) {
-
                 else => {
                     // We need the passwd entry for the remainder
                     const pw = try internal_os.passwd.get(alloc);
@@ -9501,7 +9499,6 @@ pub const WindowDecoration = enum(c_int) {
 
     /// Make this a valid gobject if we're in a GTK environment.
     pub const getGObjectType = switch (build_config.app_runtime) {
-
         .none => void,
     };
 

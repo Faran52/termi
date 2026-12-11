@@ -3,7 +3,6 @@ const builtin = @import("builtin");
 const testing = std.testing;
 
 /// Wasm-specific allocation helpers.
-
 /// Useful alias since they're required to create Zig allocators
 pub const ZigVTable = std.mem.Allocator.VTable;
 

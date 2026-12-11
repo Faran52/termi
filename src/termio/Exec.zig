@@ -101,7 +101,6 @@ pub fn threadEnter(
         .fork_exec => |cmd| try xev.Process.init(
             cmd.pid orelse return error.ProcessNoPid,
         ),
-
     } else return error.ProcessNotStarted;
     errdefer if (process) |*p| p.deinit();
 
@@ -189,7 +188,6 @@ pub fn threadExit(self: *Exec, td: *termio.Termio.ThreadData) void {
             .{@tagName(e)},
         ),
     }
-
 
     exec.read_thread.join();
 }
@@ -479,7 +477,6 @@ pub const ThreadData = struct {
     /// subsequently to wait for the data_stream to close.
     process_wait_c: xev.Completion = .{},
 
-
     /// Reader thread state
     read_thread: std.Thread,
     read_thread_pipe: posix.fd_t,
@@ -551,7 +548,6 @@ const Subprocess = struct {
     const Process = union(enum) {
         /// Standard POSIX fork/exec
         fork_exec: Command,
-
     };
 
     const ArgsFormatter = struct {
@@ -954,7 +950,6 @@ const Subprocess = struct {
 
         self.process = .{ .fork_exec = cmd };
         return switch (builtin.target.os.tag) {
-
             else => .{
                 .read = pty.master,
                 .write = pty.master,
@@ -988,7 +983,6 @@ const Subprocess = struct {
                 killCommand(cmd) catch |err|
                     log.err("error sending SIGHUP to command, may hang: {}", .{err});
             },
-
         }
 
         self.process = null;
@@ -1023,7 +1017,6 @@ const Subprocess = struct {
     fn killCommand(command: *Command) !void {
         if (command.pid) |pid| {
             switch (builtin.target.os.tag) {
-
                 else => try killPid(pid),
             }
         }
@@ -1623,7 +1616,6 @@ pub const ReadThread = struct {
         }
         return true;
     }
-
 };
 
 /// Builds the argv array for the process we should exec for the
@@ -1883,7 +1875,6 @@ test "execCommand darwin: direct command" {
 }
 
 test "execCommand: shell command, empty passwd" {
-
     const testing = std.testing;
     var arena = ArenaAllocator.init(testing.allocator);
     defer arena.deinit();
@@ -1908,7 +1899,6 @@ test "execCommand: shell command, empty passwd" {
 }
 
 test "execCommand: shell command, error passwd" {
-
     const testing = std.testing;
     var arena = ArenaAllocator.init(testing.allocator);
     defer arena.deinit();
@@ -1933,7 +1923,6 @@ test "execCommand: shell command, error passwd" {
 }
 
 test "execCommand: direct command, error passwd" {
-
     const testing = std.testing;
     var arena = ArenaAllocator.init(testing.allocator);
     defer arena.deinit();
@@ -1958,7 +1947,6 @@ test "execCommand: direct command, error passwd" {
 }
 
 test "execCommand: direct command, config freed" {
-
     const testing = std.testing;
     var arena = ArenaAllocator.init(testing.allocator);
     defer arena.deinit();

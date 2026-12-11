@@ -63,7 +63,6 @@ pub fn familyName(self: DeferredFace, buf: []u8) ![]const u8 {
                     return error.OutOfMemory;
             };
         },
-
     }
 
     return "";
@@ -89,7 +88,6 @@ pub fn name(self: DeferredFace, buf: []u8) ![]const u8 {
                     return error.OutOfMemory;
             };
         },
-
     }
 
     return "";

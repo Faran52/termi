@@ -15,8 +15,6 @@ const builtin = @import("builtin");
 /// there.
 pub fn write(bytes: []const u8) void {
     switch (builtin.target.os.tag) {
-
-
         else => {
             const posix = std.posix;
             var i: usize = 0;

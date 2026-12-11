@@ -27,7 +27,6 @@ pub const Shaper = switch (options.backend) {
     .coretext => coretext.Shaper,
 
     .coretext_noshape => noop.Shaper,
-
 };
 
 /// A cell is a single glyph within a terminal that should be rendered

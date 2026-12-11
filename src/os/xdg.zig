@@ -147,7 +147,6 @@ test "cache directory paths" {
 }
 
 test "fallback when xdg env empty" {
-
     const io = std.testing.io;
     const alloc = std.testing.allocator;
 
@@ -185,7 +184,6 @@ test "fallback when xdg env empty" {
 }
 
 test "fallback when xdg env empty and subdir" {
-
     const io = std.testing.io;
     const alloc = std.testing.allocator;
 
