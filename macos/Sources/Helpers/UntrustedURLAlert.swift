@@ -1,6 +1,7 @@
 import AppKit
 
 /// Presents decisions for untrusted URLs at the AppKit boundary.
+@MainActor
 enum UntrustedURLAlert {
     static func presentConfirmation(for url: URL, displayString: String) {
         deferPresentation {

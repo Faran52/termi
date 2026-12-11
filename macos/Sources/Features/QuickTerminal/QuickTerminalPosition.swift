@@ -9,6 +9,7 @@ enum QuickTerminalPosition: String {
 
     /// Set the loaded state for a window. This should only be called when the window is first loaded,
     /// usually in `windowDidLoad` or in a similar callback. This is the initial state.
+    @MainActor
     func setLoaded(_ window: NSWindow, size: QuickTerminalSize) {
         guard let screen = window.screen ?? NSScreen.main else { return }
         window.setFrame(.init(
@@ -19,6 +20,7 @@ enum QuickTerminalPosition: String {
 
     /// Set the initial state for a window NOT yet into position (either before animating in or
     /// after animating out).
+    @MainActor
     func setInitial(
         in window: NSWindow,
         on screen: NSScreen,
@@ -38,6 +40,7 @@ enum QuickTerminalPosition: String {
     }
 
     /// Set the final state for a window in this position.
+    @MainActor
     func setFinal(
         in window: NSWindow,
         on screen: NSScreen,
@@ -57,12 +60,14 @@ enum QuickTerminalPosition: String {
     }
 
     /// Get the configured frame size for initial positioning and animations.
+    @MainActor
     func configuredFrameSize(on screen: NSScreen, terminalSize: QuickTerminalSize) -> NSSize {
         let dimensions = terminalSize.calculate(position: self, screenDimensions: screen.visibleFrame.size)
         return NSSize(width: dimensions.width, height: dimensions.height)
     }
 
     /// The initial point origin for this position.
+    @MainActor
     func initialOrigin(for window: NSWindow, on screen: NSScreen) -> CGPoint {
         switch self {
         case .top:
@@ -91,6 +96,7 @@ enum QuickTerminalPosition: String {
     }
 
     /// The final point origin for this position.
+    @MainActor
     func finalOrigin(for window: NSWindow, on screen: NSScreen) -> CGPoint {
         switch self {
         case .top:
@@ -118,6 +124,7 @@ enum QuickTerminalPosition: String {
         }
     }
 
+    @MainActor
     func conflictsWithDock(on screen: NSScreen) -> Bool {
         // Screen must have a dock for it to conflict
         guard screen.hasDock else { return false }
@@ -137,6 +144,7 @@ enum QuickTerminalPosition: String {
     }
 
     /// Calculate the centered origin for a window, keeping it properly positioned after manual resizing
+    @MainActor
     func centeredOrigin(for window: NSWindow, on screen: NSScreen) -> CGPoint {
         switch self {
         case .top:
@@ -164,6 +172,7 @@ enum QuickTerminalPosition: String {
     }
 
     /// Calculate the vertically centered origin for side-positioned windows
+    @MainActor
     func verticallyCenteredOrigin(for window: NSWindow, on screen: NSScreen) -> CGPoint {
         switch self {
         case .left:
