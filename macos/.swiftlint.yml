@@ -35,3 +35,28 @@ function_parameter_count:
 
 large_tuple:
   warning: 3
+
+# Bans for patterns the modernisation pass removed (see AGENTS.md).
+custom_rules:
+  no_observable_object:
+    name: "No ObservableObject"
+    regex: '\bObservableObject\b'
+    match_kinds: [identifier, typeidentifier]
+    message: "Use @Observable (Observation) instead of ObservableObject."
+    severity: error
+  no_published:
+    name: "No @Published"
+    regex: '@Published\b'
+    message: "Use @Observable properties instead of @Published."
+    severity: error
+  no_combine:
+    name: "No Combine"
+    regex: '^\s*import\s+Combine\b'
+    message: "Use Observation and async sequences instead of Combine."
+    severity: error
+  no_gcd:
+    name: "No DispatchQueue"
+    regex: '\bDispatch(Queue|WorkItem|Group|Time)\b'
+    match_kinds: [identifier, typeidentifier]
+    message: "Use Task { @MainActor in }, Task.sleep(for:) or actors instead of GCD."
+    severity: error

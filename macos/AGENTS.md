@@ -37,12 +37,13 @@ don't add `#available` checks for macOS 26 or older.
   palettes, overlays). The terminal surface itself stays opaque.
 
 Enforcement: the compiler (Swift 6 language mode) and
-`scripts/swiftlint.sh` (strict, also run by the Xcode build). Planned
-SwiftLint rules, turned on as the code gets there: size limits (file
-600/1000 lines, type 600/800, function 120/200, cyclomatic complexity
-15/20; warning/error) and custom rules banning `ObservableObject`,
-`@Published`, `import Combine`, `DispatchQueue`, `@unchecked Sendable`,
-`print` and empty `catch`. Don't silence a rule: fix the code.
+`scripts/swiftlint.sh` (strict, also run by the Xcode build). Custom rules
+in `.swiftlint.yml` already ban `ObservableObject`, `@Published`,
+`import Combine` and GCD (`DispatchQueue`, `DispatchWorkItem`, ...).
+Planned, turned on as the code gets there: size limits (file 600/1000
+lines, type 600/800, function 120/200, cyclomatic complexity 15/20;
+warning/error) and bans on `@unchecked Sendable`, `print` and empty
+`catch`. Don't silence a rule: fix the code.
 
 ## AppleScript
 
