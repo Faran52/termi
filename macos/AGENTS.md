@@ -10,6 +10,40 @@
   - Output: `macos/build/<configuration>/Termi.app` (e.g. `macos/build/Debug/Termi.app`)
 - Run unit tests directly with `macos/build.nu --action test`
 
+## Architecture
+
+Termi requires macOS 26 on Apple Silicon. Use the current APIs directly;
+don't add `#available` checks for macOS 26 or older.
+
+- **Model + view, not MVVM.** State and logic live in an `@Observable`
+  model; a SwiftUI view reads it directly. No separate view-model layer.
+- **AppKit controllers are coordinators.** They own windows, tabs and
+  splits and hand work to models. Split a controller by responsibility
+  (tabs, fullscreen, restoration, ...) rather than growing it.
+- **Concurrency is Swift 6 strict.** UI types are `@MainActor`; work off the
+  main thread goes in actors. Hop with `Task { @MainActor in }` or
+  `await MainActor.run`, not `DispatchQueue`. Shared mutable state uses
+  `Mutex` or an actor, not locks with `@unchecked Sendable`. Every
+  `nonisolated(unsafe)`, `@preconcurrency` or `assumeIsolated` carries a
+  one-line comment saying why it is safe.
+- **Grouped by feature.** Code lives in `Sources/Features/<Feature>/`; a
+  feature doesn't reach into another feature's internals.
+- **Modern patterns only.** Use Observation instead of
+  `ObservableObject`/`@Published`, async sequences instead of Combine,
+  typed notifications or direct calls instead of string-named
+  notifications, async functions instead of completion handlers, and
+  Swift Testing instead of XCTest for new tests.
+- **Liquid Glass** for controls floating above the terminal (bars,
+  palettes, overlays). The terminal surface itself stays opaque.
+
+Enforcement: the compiler (Swift 6 language mode) and
+`scripts/swiftlint.sh` (strict, also run by the Xcode build). Planned
+SwiftLint rules, turned on as the code gets there: size limits (file
+600/1000 lines, type 600/800, function 120/200, cyclomatic complexity
+15/20; warning/error) and custom rules banning `ObservableObject`,
+`@Published`, `import Combine`, `DispatchQueue`, `@unchecked Sendable`,
+`print` and empty `catch`. Don't silence a rule: fix the code.
+
 ## AppleScript
 
 - The AppleScript scripting definition is in `macos/Termi.sdef`.
