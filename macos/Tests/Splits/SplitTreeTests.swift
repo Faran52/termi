@@ -26,6 +26,7 @@ class MockView: NSView, Codable, Identifiable {
     }
 }
 
+@MainActor
 struct SplitTreeTests {
     /// Creates a two-view horizontal split tree (view1 | view2).
     static func makeHorizontalSplit() throws -> (SplitTree<MockView>, MockView, MockView) {
@@ -284,7 +285,7 @@ struct SplitTreeTests {
     }
 
     @Test func removingZoomedNodeClearsZoom() throws {
-        let (tree, view1, view2) = try makeHorizontalSplit()
+        let (tree, _, view2) = try makeHorizontalSplit()
         let treeWithZoomed = SplitTree<MockView>(root: tree.root, zoomed: .leaf(view: view2))
         let remaining = treeWithZoomed.removing(.leaf(view: view2))
         #expect(remaining.zoomed == nil)
@@ -389,7 +390,7 @@ struct SplitTreeTests {
 
     // MARK: - View Bounds
 
-    @Test @MainActor func viewBoundsReturnsLeafViewSize() {
+    @Test func viewBoundsReturnsLeafViewSize() {
         let view1 = MockView()
         view1.frame = NSRect(x: 0, y: 0, width: 500, height: 300)
         let tree = SplitTree<MockView>(view: view1)
@@ -399,7 +400,7 @@ struct SplitTreeTests {
         #expect(bounds.height == 300)
     }
 
-    @Test @MainActor func viewBoundsReturnsZeroForEmptyTree() {
+    @Test func viewBoundsReturnsZeroForEmptyTree() {
         let tree = SplitTree<MockView>()
         let bounds = tree.viewBounds()
 
@@ -407,7 +408,7 @@ struct SplitTreeTests {
         #expect(bounds.height == 0)
     }
 
-    @Test @MainActor func viewBoundsHorizontalSplit() throws {
+    @Test func viewBoundsHorizontalSplit() throws {
         let view1 = MockView()
         let view2 = MockView()
         view1.frame = NSRect(x: 0, y: 0, width: 400, height: 300)
@@ -420,7 +421,7 @@ struct SplitTreeTests {
         #expect(bounds.height == 500)
     }
 
-    @Test @MainActor func viewBoundsVerticalSplit() throws {
+    @Test func viewBoundsVerticalSplit() throws {
         let view1 = MockView()
         let view2 = MockView()
         view1.frame = NSRect(x: 0, y: 0, width: 300, height: 200)

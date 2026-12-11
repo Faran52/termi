@@ -70,8 +70,8 @@ struct ScriptKeyEventCommandTests {
         try #expect(parse("a", modifiers: string).mods == expected)
     }
 
-    @Test(arguments: [nil, 42, NSNull()] as [Any?])
-    func missingOrNonStringKeyThrows(directParameter: Any?) {
+    @Test(arguments: [nil, 42, NSNull()] as [(any Sendable)?])
+    func missingOrNonStringKeyThrows(directParameter: (any Sendable)?) {
         #expect(throws: ScriptKeyEventCommand.ArgumentError.missingKey) {
             try parse(directParameter)
         }

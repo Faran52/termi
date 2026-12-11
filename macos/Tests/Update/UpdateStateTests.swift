@@ -98,28 +98,30 @@ struct UpdateStateTests {
 
     // MARK: - isHidden Tests
 
-    @Test(
-        arguments: [
-            (UpdateState.idle, true),
+    // UpdateState is not Sendable (it carries main-actor callbacks and Sparkle items), so the
+    // cases are built inside the test instead of being passed as test arguments.
+    @Test func testIsHidden() {
+        let cases: [(UpdateState, Bool)] = [
+            (.idle, true),
             (.installing(.init(appcastItem: .empty(), retryTerminatingApplication: {})), true),
             (.checking(.init(cancel: {})), false),
             (.installing(.init(retryTerminatingApplication: {})), false)
         ]
-    )
-    func testIsHidden(_ state: UpdateState, expected: Bool) {
-        #expect(state.isHidden == expected)
+        for (state, expected) in cases {
+            #expect(state.isHidden == expected)
+        }
     }
 
     // MARK: - shouldTerminateWithoutWarning Tests
 
-    @Test(
-        arguments: [
-            (UpdateState.idle, false),
+    @Test func testShouldTerminateWithoutWarning() {
+        let cases: [(UpdateState, Bool)] = [
+            (.idle, false),
             (.installing(.init(appcastItem: .empty(), retryTerminatingApplication: {})), false),
             (.installing(.init(retryTerminatingApplication: {})), true)
         ]
-    )
-    func testShouldTerminateWithoutWarning(_ state: UpdateState, expected: Bool) {
-        #expect(state.shouldTerminateWithoutWarning == expected)
+        for (state, expected) in cases {
+            #expect(state.shouldTerminateWithoutWarning == expected)
+        }
     }
 }

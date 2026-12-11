@@ -14,6 +14,7 @@ final class TermiThemeTests: TermiCustomConfigCase {
     }
 
     let windowTitle = "TermiThemeTests"
+    @MainActor
     private func assertTitlebarAppearance(
         _ appearance: XCUIDevice.Appearance,
         for app: XCUIApplication,
