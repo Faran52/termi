@@ -60,3 +60,22 @@ custom_rules:
     match_kinds: [identifier, typeidentifier]
     message: "Use Task { @MainActor in }, Task.sleep(for:) or actors instead of GCD."
     severity: error
+  no_notification_observers:
+    name: "No NotificationCenter observers"
+    regex: '\b(add|remove)Observer\('
+    excluded: 'Sources/Helpers/MessageObservers\.swift$'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Use MessageObservers.observe, View.onMessage or View.onNotification instead of add/removeObserver."
+    severity: error
+  no_notification_publisher:
+    name: "No notification publishers"
+    regex: '(\bpublisher\(for:|\.onReceive\()'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Use View.onMessage or View.onNotification instead of onReceive(publisher(for:))."
+    severity: error
+  no_notification_name:
+    name: "No custom Notification.Name"
+    regex: '\bNotification\.Name\('
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Declare app messages as NotificationCenter.MainActorMessage structs in Termi.Message.swift."
+    severity: error

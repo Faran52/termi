@@ -21,7 +21,9 @@ class DockTilePlugin: NSObject, NSDockTilePlugIn {
     /// The primary NSDockTilePlugin function.
     func setDockTile(_ dockTile: NSDockTile?) {
         // If no dock tile or no access to Termi defaults, we can't do anything.
+        // Cross-process (DistributedNotificationCenter), which typed messages don't cover.
         let center = DistributedNotificationCenter.default()
+        // swiftlint:disable:next no_notification_observers
         center.removeObserver(self, name: .termiIconDidChange, object: nil)
         self.dockTile = dockTile
         guard let dockTile, let termiUserDefaults else { return }
@@ -31,7 +33,7 @@ class DockTilePlugin: NSObject, NSDockTilePlugIn {
 
         // Setup a new observer for when the icon changes so we can update. This message
         // is sent by the primary Termi app.
-        center.addObserver(
+        center.addObserver( // swiftlint:disable:this no_notification_observers
             self,
             selector: #selector(termiIconDidChange(_:)),
             name: .termiIconDidChange,

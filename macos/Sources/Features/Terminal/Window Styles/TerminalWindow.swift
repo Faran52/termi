@@ -12,7 +12,7 @@ class TerminalWindow: NSWindow {
     private let titlebarFieldObservers = MessageObservers()
 
     /// Posted by AppKit before any menu opens; no public constant exists for it.
-    private static let menuWillOpenNotification = Notification.Name(rawValue: "NSMenuWillOpenNotification")
+    private static let menuWillOpenNotification = Notification.Name(rawValue: "NSMenuWillOpenNotification") // swiftlint:disable:this no_notification_name
 
     /// This is the key in UserDefaults to use for the default `level` value. This is
     /// used by the manual float on top menu item feature.

@@ -39,7 +39,16 @@ don't add `#available` checks for macOS 26 or older.
 Enforcement: the compiler (Swift 6 language mode) and
 `scripts/swiftlint.sh` (strict, also run by the Xcode build). Custom rules
 in `.swiftlint.yml` already ban `ObservableObject`, `@Published`,
-`import Combine` and GCD (`DispatchQueue`, `DispatchWorkItem`, ...).
+`import Combine` and GCD (`DispatchQueue`, `DispatchWorkItem`, ...), and
+NotificationCenter `addObserver`/`removeObserver`, `publisher(for:)`,
+`.onReceive` and `Notification.Name(...)`. App messages are
+`NotificationCenter.MainActorMessage` structs in `Termi.Message.swift`;
+observe them with `MessageObservers.observe` or `View.onMessage`. AppKit's
+typed messages need macOS 27, so system notifications use
+`MessageObservers.observe(_ name:)` or `View.onNotification` until then.
+The only exceptions (inline disables) are the cross-process
+DistributedNotificationCenter icon notification and AppKit's unnamed
+`NSMenuWillOpenNotification`.
 Planned, turned on as the code gets there: size limits (file 600/1000
 lines, type 600/800, function 120/200, cyclomatic complexity 15/20;
 warning/error) and bans on `@unchecked Sendable`, `print` and empty
