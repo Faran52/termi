@@ -13,7 +13,7 @@ A file for [guiding coding agents](https://agents.md/).
     test suite is slow to run.
 - **Test filter (Zig)**: `zig build test -Dtest-filter=<test name>`
 - **Formatting (Zig)**: `zig fmt .`
-- **Formatting (Swift)**: `swiftlint lint --strict --fix`
+- **Formatting (Swift)**: `macos/scripts/swiftlint.sh --fix`, then `macos/scripts/swiftlint.sh` (strict)
 - **Formatting (other)**: `prettier -w .`
 
 ## libtermi-vt

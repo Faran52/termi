@@ -1,6 +1,6 @@
 # macOS Termi Application
 
-- Use `swiftlint` for formatting and linting Swift code.
+- Use `scripts/swiftlint.sh` (SwiftLint, pinned in `Tooling/Package.swift`) for formatting and linting Swift code.
 - If code outside of `macos/` directory is modified, use
   `zig build -Demit-macos-app=false` before building the macOS app to update
   the underlying Termi library.
