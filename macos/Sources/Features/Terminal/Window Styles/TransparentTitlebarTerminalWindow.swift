@@ -22,10 +22,12 @@ class TransparentTitlebarTerminalWindow: TerminalWindow {
 
     override func awakeFromNib() {
         super.awakeFromNib()
-
-        // Setup all the KVO we will use, see the docs for the respective functions
-        // to learn why we need KVO.
-        setupKVO()
+        // Nibs load on the main thread; awakeFromNib is not annotated @MainActor in the SDK.
+        MainActor.assumeIsolated {
+            // Setup all the KVO we will use, see the docs for the respective functions
+            // to learn why we need KVO.
+            setupKVO()
+        }
     }
 
     override func becomeMain() {
@@ -192,9 +194,12 @@ class TransparentTitlebarTerminalWindow: TerminalWindow {
             // It's cheap enough to always redraw this so we should just do it
             // unconditionally.
 
-            guard let self else { return }
-            guard let lastSurfaceConfig else { return }
-            self.syncAppearance(lastSurfaceConfig)
+            // Tab group changes happen on the main thread.
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                guard let lastSurfaceConfig = self.lastSurfaceConfig else { return }
+                self.syncAppearance(lastSurfaceConfig)
+            }
         }
     }
 
@@ -210,9 +215,12 @@ class TransparentTitlebarTerminalWindow: TerminalWindow {
             \.isTabBarVisible,
              options: [.new]
         ) { [weak self] _, _ in
-            guard let self else { return }
-            guard let lastSurfaceConfig else { return }
-            self.syncAppearance(lastSurfaceConfig)
+            // Tab group changes happen on the main thread.
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                guard let lastSurfaceConfig = self.lastSurfaceConfig else { return }
+                self.syncAppearance(lastSurfaceConfig)
+            }
         }
     }
 

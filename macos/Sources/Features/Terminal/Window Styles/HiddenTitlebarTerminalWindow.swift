@@ -6,16 +6,18 @@ class HiddenTitlebarTerminalWindow: TerminalWindow {
 
     override func awakeFromNib() {
         super.awakeFromNib()
+        // Nibs load on the main thread; awakeFromNib is not annotated @MainActor in the SDK.
+        MainActor.assumeIsolated {
+            // Setup our initial style
+            reapplyHiddenStyle()
 
-        // Setup our initial style
-        reapplyHiddenStyle()
-
-        // Notifications
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(fullscreenDidExit(_:)),
-            name: .fullscreenDidExit,
-            object: nil)
+            // Notifications
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(fullscreenDidExit(_:)),
+                name: .fullscreenDidExit,
+                object: nil)
+        }
     }
 
     deinit {

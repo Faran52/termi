@@ -35,9 +35,6 @@ class TerminalWindow: NSWindow {
     /// The configuration derived from the Termi config so we don't need to rely on references.
     private(set) var derivedConfig: DerivedConfig = .init()
 
-    /// Sets up our tab context menu
-    private var tabMenuObserver: NSObjectProtocol?
-
     /// Handles inline tab title editing for this host window.
     private(set) lazy var tabTitleEditor = TabTitleEditor(
         hostWindow: self,
@@ -81,98 +78,99 @@ class TerminalWindow: NSWindow {
     }
 
     override func awakeFromNib() {
-        // Notify that this terminal window has loaded
-        NotificationCenter.default.post(name: Self.terminalDidAwake, object: self)
+        // Nibs load on the main thread; awakeFromNib is not annotated @MainActor in the SDK.
+        MainActor.assumeIsolated {
+            // Notify that this terminal window has loaded
+            NotificationCenter.default.post(name: Self.terminalDidAwake, object: self)
 
-        // This is fragile, but there doesn't seem to be an official API for customizing
-        // native tab bar menus.
-        tabMenuObserver = NotificationCenter.default.addObserver(
-            forName: Notification.Name(rawValue: "NSMenuWillOpenNotification"),
-            object: nil,
-            queue: .main
-        ) { [weak self] n in
-            guard let self, let menu = n.object as? NSMenu else { return }
-            self.configureTabContextMenuIfNeeded(menu)
-        }
+            // This is fragile, but there doesn't seem to be an official API for customizing
+            // native tab bar menus.
+            // NotificationCenter drops selector-based observers when they deallocate.
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(menuWillOpen(_:)),
+                name: Notification.Name(rawValue: "NSMenuWillOpenNotification"),
+                object: nil)
 
-        // This is required so that window restoration properly creates our tabs
-        // again. I'm not sure why this is required. If you don't do this, then
-        // tabs restore as separate windows.
-        tabbingMode = .preferred
-        DispatchQueue.main.async {
-            self.tabbingMode = .automatic
-        }
-
-        // All new windows are based on the app config at the time of creation.
-        guard let appDelegate = NSApp.delegate as? AppDelegate else { return }
-        let config = appDelegate.termi.config
-
-        // Setup our initial config
-        derivedConfig = .init(config)
-
-        // If there is a hardcoded title in the configuration, we set that
-        // immediately. Future `set_title` apprt actions will override this
-        // if necessary but this ensures our window loads with the proper
-        // title immediately rather than on another event loop tick (see #5934)
-        if let title = derivedConfig.title {
-            self.title = title
-        }
-
-        // If window decorations are disabled, remove our title
-        if !config.windowDecorations { styleMask.remove(.titled) }
-
-        // NOTE: setInitialWindowPosition is NOT called here because subclass
-        // awakeFromNib may add decorations (e.g. toolbar for tabs style) that
-        // change the frame. It is called from TerminalController.windowDidLoad
-        // after the window is fully set up.
-
-        // If our traffic buttons should be hidden, then hide them
-        if config.macosWindowButtons == .hidden {
-            hideWindowButtons()
-        }
-
-        // Create our reset zoom titlebar accessory. We have to have a title
-        // to do this or AppKit triggers an assertion.
-        if styleMask.contains(.titled) {
-            resetZoomAccessory.layoutAttribute = .right
-            resetZoomAccessory.view = NSHostingView(rootView: ResetZoomAccessoryView(
-                viewModel: viewModel,
-                action: { [weak self] in
-                    guard let self else { return }
-                    self.terminalController?.splitZoom(self)
-                }))
-            addTitlebarAccessoryViewController(resetZoomAccessory)
-            resetZoomAccessory.view.translatesAutoresizingMaskIntoConstraints = false
-
-            // Create update notification accessory
-            if supportsUpdateAccessory {
-                updateAccessory.layoutAttribute = .right
-                updateAccessory.view = NonDraggableHostingView(rootView: UpdateAccessoryView(
-                    viewModel: viewModel,
-                    model: appDelegate.updateViewModel
-                ))
-                addTitlebarAccessoryViewController(updateAccessory)
-                updateAccessory.view.translatesAutoresizingMaskIntoConstraints = false
+            // This is required so that window restoration properly creates our tabs
+            // again. I'm not sure why this is required. If you don't do this, then
+            // tabs restore as separate windows.
+            tabbingMode = .preferred
+            DispatchQueue.main.async {
+                self.tabbingMode = .automatic
             }
+
+            // All new windows are based on the app config at the time of creation.
+            guard let appDelegate = NSApp.delegate as? AppDelegate else { return }
+            let config = appDelegate.termi.config
+
+            // Setup our initial config
+            derivedConfig = .init(config)
+
+            // If there is a hardcoded title in the configuration, we set that
+            // immediately. Future `set_title` apprt actions will override this
+            // if necessary but this ensures our window loads with the proper
+            // title immediately rather than on another event loop tick (see #5934)
+            if let title = derivedConfig.title {
+                self.title = title
+            }
+
+            // If window decorations are disabled, remove our title
+            if !config.windowDecorations { styleMask.remove(.titled) }
+
+            // NOTE: setInitialWindowPosition is NOT called here because subclass
+            // awakeFromNib may add decorations (e.g. toolbar for tabs style) that
+            // change the frame. It is called from TerminalController.windowDidLoad
+            // after the window is fully set up.
+
+            // If our traffic buttons should be hidden, then hide them
+            if config.macosWindowButtons == .hidden {
+                hideWindowButtons()
+            }
+
+            // Create our reset zoom titlebar accessory. We have to have a title
+            // to do this or AppKit triggers an assertion.
+            if styleMask.contains(.titled) {
+                resetZoomAccessory.layoutAttribute = .right
+                resetZoomAccessory.view = NSHostingView(rootView: ResetZoomAccessoryView(
+                    viewModel: viewModel,
+                    action: { [weak self] in
+                        guard let self else { return }
+                        self.terminalController?.splitZoom(self)
+                    }))
+                addTitlebarAccessoryViewController(resetZoomAccessory)
+                resetZoomAccessory.view.translatesAutoresizingMaskIntoConstraints = false
+
+                // Create update notification accessory
+                if supportsUpdateAccessory {
+                    updateAccessory.layoutAttribute = .right
+                    updateAccessory.view = NonDraggableHostingView(rootView: UpdateAccessoryView(
+                        viewModel: viewModel,
+                        model: appDelegate.updateViewModel
+                    ))
+                    addTitlebarAccessoryViewController(updateAccessory)
+                    updateAccessory.view.translatesAutoresizingMaskIntoConstraints = false
+                }
+            }
+
+            // Setup the accessory view for tabs that shows our keyboard shortcuts,
+            // zoomed state, etc. Note I tried to use SwiftUI here but ran into issues
+            // where buttons were not clickable on macOS 15.
+            tabColorIndicator.rootView = TabColorIndicatorView(tabColor: tabColor)
+
+            let stackView = NSStackView()
+            stackView.orientation = .horizontal
+            stackView.setHuggingPriority(.defaultHigh, for: .horizontal)
+            stackView.spacing = 4
+            stackView.alignment = .centerY
+            stackView.addArrangedSubview(tabColorIndicator)
+            stackView.addArrangedSubview(keyEquivalentLabel)
+            stackView.addArrangedSubview(resetZoomTabButton)
+            tab.accessoryView = stackView
+
+            // Get our saved level
+            level = UserDefaults.termi.value(forKey: Self.defaultLevelKey) as? NSWindow.Level ?? .normal
         }
-
-        // Setup the accessory view for tabs that shows our keyboard shortcuts,
-        // zoomed state, etc. Note I tried to use SwiftUI here but ran into issues
-        // where buttons were not clickable on macOS 15.
-        tabColorIndicator.rootView = TabColorIndicatorView(tabColor: tabColor)
-
-        let stackView = NSStackView()
-        stackView.orientation = .horizontal
-        stackView.setHuggingPriority(.defaultHigh, for: .horizontal)
-        stackView.spacing = 4
-        stackView.alignment = .centerY
-        stackView.addArrangedSubview(tabColorIndicator)
-        stackView.addArrangedSubview(keyEquivalentLabel)
-        stackView.addArrangedSubview(resetZoomTabButton)
-        tab.accessoryView = stackView
-
-        // Get our saved level
-        level = UserDefaults.termi.value(forKey: Self.defaultLevelKey) as? NSWindow.Level ?? .normal
     }
 
     // Both of these must be true for windows without decorations to be able to
@@ -627,10 +625,10 @@ class TerminalWindow: NSWindow {
         standardWindowButton(.zoomButton)?.isHidden = true
     }
 
-    deinit {
-        if let observer = tabMenuObserver {
-            NotificationCenter.default.removeObserver(observer)
-        }
+    // Menus open on the main thread.
+    @objc private func menuWillOpen(_ notification: Notification) {
+        guard let menu = notification.object as? NSMenu else { return }
+        configureTabContextMenuIfNeeded(menu)
     }
 
     // MARK: Config
@@ -839,6 +837,7 @@ extension TerminalWindow {
     }
 }
 
+@MainActor
 private func makeTabColorPaletteView(
     selectedColor: TerminalTabColor,
     selectionHandler: @escaping (TerminalTabColor) -> Void

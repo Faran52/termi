@@ -31,14 +31,16 @@ class TitlebarTabsVenturaTerminalWindow: TerminalWindow {
 
     override func awakeFromNib() {
         super.awakeFromNib()
+        // Nibs load on the main thread; awakeFromNib is not annotated @MainActor in the SDK.
+        MainActor.assumeIsolated {
+            titlebarTabs = true
 
-        titlebarTabs = true
+            // Set the background color of the window
+            backgroundColor = derivedConfig.backgroundColor
 
-        // Set the background color of the window
-        backgroundColor = derivedConfig.backgroundColor
-
-        // This makes sure our titlebar renders correctly when there is a transparent background
-        titlebarColor = derivedConfig.backgroundColor.withAlphaComponent(derivedConfig.backgroundOpacity)
+            // This makes sure our titlebar renders correctly when there is a transparent background
+            titlebarColor = derivedConfig.backgroundColor.withAlphaComponent(derivedConfig.backgroundOpacity)
+        }
     }
 
     // We only need to set this once, but need to do it after the window has been created in order

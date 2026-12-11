@@ -14,7 +14,10 @@ class TitlebarTabsTahoeTerminalWindow: TransparentTitlebarTerminalWindow, NSTool
     override var supportsUpdateAccessory: Bool { false }
 
     deinit {
-        tabBarObserver = nil
+        // AppKit releases windows on the main thread; isolated deinit needs macOS 15.4.
+        MainActor.assumeIsolated {
+            tabBarObserver = nil
+        }
     }
 
     // MARK: NSWindow
@@ -39,17 +42,19 @@ class TitlebarTabsTahoeTerminalWindow: TransparentTitlebarTerminalWindow, NSTool
 
     override func awakeFromNib() {
         super.awakeFromNib()
+        // Nibs load on the main thread; awakeFromNib is not annotated @MainActor in the SDK.
+        MainActor.assumeIsolated {
+            // We must hide the title since we're going to be moving tabs into
+            // the titlebar which have their own title.
+            titleVisibility = .hidden
 
-        // We must hide the title since we're going to be moving tabs into
-        // the titlebar which have their own title.
-        titleVisibility = .hidden
-
-        // Create a toolbar
-        let toolbar = NSToolbar(identifier: "TerminalToolbar")
-        toolbar.delegate = self
-        toolbar.centeredItemIdentifiers.insert(.title)
-        self.toolbar = toolbar
-        toolbarStyle = .unifiedCompact
+            // Create a toolbar
+            let toolbar = NSToolbar(identifier: "TerminalToolbar")
+            toolbar.delegate = self
+            toolbar.centeredItemIdentifiers.insert(.title)
+            self.toolbar = toolbar
+            toolbarStyle = .unifiedCompact
+        }
     }
     // Called after new tab finishes adjusting and setupTabBar is called in order to prevent Tab Bar hiding/size bug that occurs with some interactions with Mac UI
     override func syncAppearance(_ surfaceConfig: Termi.SurfaceView.DerivedConfig) {
@@ -222,14 +227,17 @@ class TitlebarTabsTahoeTerminalWindow: TransparentTitlebarTerminalWindow, NSTool
             object: tabBarView,
             queue: .main
         ) { [weak self] _ in
-            guard let self else { return }
+            // Delivered on the main queue.
+            MainActor.assumeIsolated {
+                guard let self else { return }
 
-            // Remove the observer so we can call setup again.
-            self.tabBarObserver = nil
+                // Remove the observer so we can call setup again.
+                self.tabBarObserver = nil
 
-            // Wait a tick to let the new tab bars appear and then set them up.
-            DispatchQueue.main.async {
-                self.setupTabBar()
+                // Wait a tick to let the new tab bars appear and then set them up.
+                DispatchQueue.main.async {
+                    self.setupTabBar()
+                }
             }
         }
     }
