@@ -113,7 +113,7 @@ extension Termi {
         isolated deinit {
             guard let surface, let completion else { return }
             self.completion = nil
-            DispatchQueue.main.async {
+            Task { @MainActor in
                 completion(surface, false, false)
             }
         }

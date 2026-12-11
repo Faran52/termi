@@ -21,7 +21,7 @@ class TitlebarTabsTahoeTerminalWindow: TransparentTitlebarTerminalWindow, NSTool
 
     override var titlebarFont: NSFont? {
         didSet {
-            DispatchQueue.main.async { [weak self] in
+            Task { @MainActor [weak self] in
                 guard let self else { return }
                 self.viewModel.titleFont = self.titlebarFont
             }
@@ -30,7 +30,7 @@ class TitlebarTabsTahoeTerminalWindow: TransparentTitlebarTerminalWindow, NSTool
 
     override var title: String {
         didSet {
-            DispatchQueue.main.async { [weak self] in
+            Task { @MainActor [weak self] in
                 guard let self else { return }
                 self.viewModel.title = self.title
             }
@@ -56,7 +56,7 @@ class TitlebarTabsTahoeTerminalWindow: TransparentTitlebarTerminalWindow, NSTool
     // Called after new tab finishes adjusting and setupTabBar is called in order to prevent Tab Bar hiding/size bug that occurs with some interactions with Mac UI
     override func syncAppearance(_ surfaceConfig: Termi.SurfaceView.DerivedConfig) {
         super.syncAppearance(surfaceConfig)
-        DispatchQueue.main.async {
+        Task { @MainActor in
             // HACK: wait a tick before doing anything, to avoid edge cases during startup... :/
             // If we don't do this then on launch windows with restored state with tabs will end
             // up with messed up tab bars that don't show all tabs.
@@ -105,7 +105,7 @@ class TitlebarTabsTahoeTerminalWindow: TransparentTitlebarTerminalWindow, NSTool
         super.addTitlebarAccessoryViewController(childViewController)
 
         // Setup the tab bar to go into the titlebar.
-        DispatchQueue.main.async {
+        Task { @MainActor in
             // HACK: wait a tick before doing anything, to avoid edge cases during startup... :/
             // If we don't do this then on launch windows with restored state with tabs will end
             // up with messed up tab bars that don't show all tabs.
@@ -161,7 +161,7 @@ class TitlebarTabsTahoeTerminalWindow: TransparentTitlebarTerminalWindow, NSTool
         else { return }
 
         // View model updates must happen on their own ticks.
-        DispatchQueue.main.async { [weak self] in
+        Task { @MainActor [weak self] in
             self?.viewModel.hasTabBar = true
         }
 
@@ -209,7 +209,8 @@ class TitlebarTabsTahoeTerminalWindow: TransparentTitlebarTerminalWindow, NSTool
         if #available(macOS 27.0, *) {
             // Add some delay to cover the case where:
             // AppKit resets the style after exiting fullscreen
-            DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(50)) { [weak self] in
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(50))
                 self?.reduceTabBarBackgroundGoldenGate()
             }
         }
@@ -232,7 +233,7 @@ class TitlebarTabsTahoeTerminalWindow: TransparentTitlebarTerminalWindow, NSTool
                 self.tabBarObserver = nil
 
                 // Wait a tick to let the new tab bars appear and then set them up.
-                DispatchQueue.main.async {
+                Task { @MainActor in
                     self.setupTabBar()
                 }
             }
@@ -242,7 +243,7 @@ class TitlebarTabsTahoeTerminalWindow: TransparentTitlebarTerminalWindow, NSTool
     func removeTabBar() {
         // View model needs to be updated on another tick because it
         // triggers view updates.
-        DispatchQueue.main.async {
+        Task { @MainActor in
             self.viewModel.hasTabBar = false
         }
 

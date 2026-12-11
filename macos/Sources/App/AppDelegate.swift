@@ -350,7 +350,7 @@ class AppDelegate: NSObject,
             applicationDidBecomeActive(.init(name: NSApplication.didBecomeActiveNotification))
 
             // We run in the background, this forces us to the front.
-            DispatchQueue.main.async {
+            Task { @MainActor in
                 NSApp.setActivationPolicy(.regular)
                 NSApp.activate(ignoringOtherApps: true)
                 NSApp.unhide(nil)
@@ -849,7 +849,7 @@ class AppDelegate: NSObject,
         }
 
         // Config could change keybindings, so update everything that depends on that
-        DispatchQueue.main.async {
+        Task { @MainActor in
             self.syncMenuShortcuts(config)
         }
         TerminalController.all.forEach { $0.relabelTabs() }
@@ -860,7 +860,7 @@ class AppDelegate: NSObject,
         // Config could change window appearance. We wrap this in an async queue because when
         // this is called as part of application launch it can deadlock with an internal
         // AppKit mutex on the appearance.
-        DispatchQueue.main.async { self.syncAppearance(config: config) }
+        Task { @MainActor in self.syncAppearance(config: config) }
 
         // Decide whether to hide/unhide app from dock and app switcher
         switch config.macosHidden {
@@ -891,7 +891,8 @@ class AppDelegate: NSObject,
                 // If the process just started, we wait a couple seconds to allow
                 // the initial windows and so on to load so our permissions dialog
                 // doesn't get buried.
-                DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(2)) {
+                Task { @MainActor in
+                    try? await Task.sleep(for: .seconds(2))
                     GlobalEventTap.shared.enable()
                 }
             }

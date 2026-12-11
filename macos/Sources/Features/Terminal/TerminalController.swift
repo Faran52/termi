@@ -39,7 +39,7 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
     /// The initial window presentation is deferred by one runloop turn in a few places so
     /// AppKit can settle tab/window state first. Close actions must cancel it to avoid
     /// re-showing a tab/window that was already closed.
-    private var pendingInitialPresentation: DispatchWorkItem?
+    private var pendingInitialPresentation: Task<Void, Never>?
 
     /// This is set to false by init if the window managed by this controller should not be restorable.
     /// For example, terminals executing custom scripts are not restorable.
@@ -145,17 +145,11 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
     private func scheduleInitialPresentation(_ block: @escaping () -> Void) {
         cancelPendingInitialPresentation()
 
-        var scheduledWorkItem: DispatchWorkItem?
-        scheduledWorkItem = DispatchWorkItem { [weak self] in
-            guard let self else { return }
-            defer { self.pendingInitialPresentation = nil }
-            guard pendingInitialPresentation?.isCancelled == false else { return }
+        pendingInitialPresentation = Task { @MainActor [weak self] in
+            guard !Task.isCancelled, let self else { return }
+            self.pendingInitialPresentation = nil
             block()
         }
-
-        let workItem = scheduledWorkItem!
-        pendingInitialPresentation = workItem
-        DispatchQueue.main.async(execute: workItem)
     }
 
     // MARK: Base Controller Overrides
@@ -269,7 +263,7 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
             case .nonNative, .nonNativeVisibleMenu, .nonNativePaddedNotch:
                 // If we're non-native then we have to do it on a later loop
                 // so that the content view is setup.
-                DispatchQueue.main.async {
+                Task { @MainActor in
                     c.toggleFullscreen(mode: fullscreenMode)
                 }
             }
@@ -291,7 +285,7 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
                     // We're dispatching this async because otherwise the lastCascadePoint doesn't
                     // take effect after positioning in `showWindow`. Our best theory is there is
                     // some next-event-loop-tick logic that Cocoa is doing that we need to be after.
-                    DispatchQueue.main.async {
+                    Task { @MainActor in
                         Self.applyCascade(to: window, hasFixedPos: hasFixedPos)
                     }
                 }
@@ -511,7 +505,8 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
         // consistent which causes our tab labeling to be off when the "+" button
         // is used in the tab bar. This fixes that. If we can find a more robust
         // solution we should do that.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(0.1))
             controller.relabelTabs()
         }
 
@@ -780,7 +775,7 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
                 withTarget: self,
                 expiresAfter: undoExpiration
             ) { target in
-                DispatchQueue.main.async {
+                Task { @MainActor in
                     target.window?.makeKeyAndOrderFront(nil)
                 }
 
@@ -821,7 +816,7 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
                 withTarget: self,
                 expiresAfter: undoExpiration
             ) { target in
-                DispatchQueue.main.async {
+                Task { @MainActor in
                     target.window?.makeKeyAndOrderFront(nil)
                 }
 
@@ -1050,14 +1045,14 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
             // Restore focus to the previously focused surface
             if let focusedUUID = undoState.focusedSurface,
                let focusTarget = surfaceTree.first(where: { $0.id == focusedUUID }) {
-                DispatchQueue.main.async {
+                Task { @MainActor in
                     Termi.moveFocus(to: focusTarget, from: nil)
                 }
             } else if let focusedSurface = surfaceTree.first {
                 // No prior focused surface or we can't find it, let's focus
                 // the first.
                 self.focusedSurface = focusedSurface
-                DispatchQueue.main.async {
+                Task { @MainActor in
                     Termi.moveFocus(to: focusedSurface, from: nil)
                 }
             }

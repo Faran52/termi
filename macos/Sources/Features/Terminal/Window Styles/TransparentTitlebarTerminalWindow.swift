@@ -40,7 +40,8 @@ class TransparentTitlebarTerminalWindow: TerminalWindow {
         // automatically disappears, then we need to resync our appearance because
         // at some point macOS replaces the tab views.
         if tabGroup?.windows.count ?? 0 == 2 {
-            DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(50)) { [weak self] in
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(50))
                 self?.syncAppearance(self?.lastSurfaceConfig ?? lastSurfaceConfig)
             }
         }
@@ -94,7 +95,8 @@ class TransparentTitlebarTerminalWindow: TerminalWindow {
             // Add some delay to cover the cases where:
             // 1. AppKit resets the style after exiting fullscreen
             // 2. AppKit resets the style after adding a new tab
-            DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(50)) { [weak self] in
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(50))
                 self?.reduceTabBarBackgroundGoldenGate()
             }
         }
@@ -118,7 +120,7 @@ class TransparentTitlebarTerminalWindow: TerminalWindow {
         // This can run from one of the observation callbacks below. Replacing
         // an observation before its callback returns leaves the window retained
         // by AppKit, so always rebind on the next main-queue turn.
-        DispatchQueue.main.async { [weak self] in
+        Task { @MainActor [weak self] in
             guard let self else { return }
 
             // Recheck because the tab group and observation state may have changed

@@ -63,7 +63,8 @@ enum UpdateSimulator {
             viewModel.state = .idle
         }))
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(2.0))
             viewModel.state = .updateAvailable(.init(
                 appcastItem: SUAppcastItem.empty(),
                 reply: { choice in
@@ -82,12 +83,14 @@ enum UpdateSimulator {
             viewModel.state = .idle
         }))
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(2.0))
             viewModel.state = .notFound(.init(acknowledgement: {
                 // Acknowledgement called when dismissed
             }))
 
-            DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(3.0))
                 viewModel.state = .idle
             }
         }
@@ -98,7 +101,8 @@ enum UpdateSimulator {
             viewModel.state = .idle
         }))
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(2.0))
             viewModel.state = .error(.init(
                 error: NSError(domain: "UpdateError", code: 1, userInfo: [
                     NSLocalizedDescriptionKey: "Failed to check for updates"
@@ -118,7 +122,8 @@ enum UpdateSimulator {
             viewModel.state = .idle
         }))
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(2.0))
             viewModel.state = .updateAvailable(.init(
                 appcastItem: SUAppcastItem.empty(),
                 reply: { choice in
@@ -143,7 +148,8 @@ enum UpdateSimulator {
         viewModel.state = .downloading(download)
 
         for i in 1...20 {
-            DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 0.5) {
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(Double(i) * 0.5))
                 let updatedDownload = UpdateState.Downloading(
                     cancel: download.cancel,
                     expectedLength: 2000,
@@ -152,7 +158,8 @@ enum UpdateSimulator {
                 viewModel.state = .downloading(updatedDownload)
 
                 if i == 20 {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .seconds(0.5))
                         simulateExtract(viewModel)
                     }
                 }
@@ -179,7 +186,8 @@ enum UpdateSimulator {
             viewModel.state = .idle
         }))
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(2.0))
             viewModel.state = .updateAvailable(.init(
                 appcastItem: SUAppcastItem.empty(),
                 reply: { choice in
@@ -204,7 +212,8 @@ enum UpdateSimulator {
         viewModel.state = .downloading(download)
 
         for i in 1...5 {
-            DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 0.3) {
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(Double(i) * 0.3))
                 let updatedDownload = UpdateState.Downloading(
                     cancel: download.cancel,
                     expectedLength: 1000,
@@ -213,7 +222,8 @@ enum UpdateSimulator {
                 viewModel.state = .downloading(updatedDownload)
 
                 if i == 5 {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .seconds(0.5))
                         viewModel.state = .idle
                     }
                 }
@@ -226,7 +236,8 @@ enum UpdateSimulator {
             viewModel.state = .idle
         }))
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(1.0))
             viewModel.state = .idle
         }
     }
@@ -242,7 +253,8 @@ enum UpdateSimulator {
         viewModel.state = .downloading(download)
 
         for i in 1...10 {
-            DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 0.3) {
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(Double(i) * 0.3))
                 let updatedDownload = UpdateState.Downloading(
                     cancel: download.cancel,
                     expectedLength: 1000,
@@ -251,7 +263,8 @@ enum UpdateSimulator {
                 viewModel.state = .downloading(updatedDownload)
 
                 if i == 10 {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .seconds(0.5))
                         simulateExtract(viewModel)
                     }
                 }
@@ -263,11 +276,13 @@ enum UpdateSimulator {
         viewModel.state = .extracting(.init(progress: 0.0))
 
         for j in 1...5 {
-            DispatchQueue.main.asyncAfter(deadline: .now() + Double(j) * 0.3) {
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(Double(j) * 0.3))
                 viewModel.state = .extracting(.init(progress: Double(j) / 5.0))
 
                 if j == 5 {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .seconds(0.5))
                         simulateInstalling(viewModel)
                     }
                 }

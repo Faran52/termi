@@ -517,7 +517,8 @@ extension Termi {
         /// Triggers a brief highlight animation on this surface.
         func highlight() {
             highlighted = true
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(0.4))
                 self?.highlighted = false
             }
         }
@@ -582,10 +583,9 @@ extension Termi {
 
             // Update our cached size metrics
             let size = termi_surface_size(surface)
-            DispatchQueue.main.async {
-                // DispatchQueue required since this may be called by SwiftUI off
-                // the main thread and Published changes need to be on the main
-                // thread. This caused a crash on macOS <= 14.
+            Task { @MainActor in
+                // Hop to the main actor: this may be called by SwiftUI off the
+                // main thread and observed state must change on the main thread.
                 self.surfaceSize = size
             }
         }
@@ -830,7 +830,7 @@ extension Termi {
         @objc private func onUpdateRendererHealth(notification: SwiftUI.Notification) {
             guard let healthAny = notification.userInfo?["health"] else { return }
             guard let health = healthAny as? termi_action_renderer_health_e else { return }
-            DispatchQueue.main.async { [weak self] in
+            Task { @MainActor [weak self] in
                 self?.healthy = health == TERMI_RENDERER_HEALTH_HEALTHY
             }
         }
@@ -838,13 +838,13 @@ extension Termi {
         @objc private func termiDidContinueKeySequence(notification: SwiftUI.Notification) {
             guard let keyAny = notification.userInfo?[Termi.Notification.KeySequenceKey] else { return }
             guard let key = keyAny as? KeyboardShortcut else { return }
-            DispatchQueue.main.async { [weak self] in
+            Task { @MainActor [weak self] in
                 self?.keySequence.append(key)
             }
         }
 
         @objc private func termiDidEndKeySequence(notification: SwiftUI.Notification) {
-            DispatchQueue.main.async { [weak self] in
+            Task { @MainActor [weak self] in
                 self?.keySequence = []
             }
         }
@@ -852,7 +852,7 @@ extension Termi {
         @objc private func termiDidChangeKeyTable(notification: SwiftUI.Notification) {
             guard let action = notification.userInfo?[Termi.Notification.KeyTableKey] as? Termi.Action.KeyTable else { return }
 
-            DispatchQueue.main.async { [weak self] in
+            Task { @MainActor [weak self] in
                 guard let self else { return }
                 switch action {
                 case .activate(let name):
@@ -872,7 +872,7 @@ extension Termi {
             ] as? Termi.Config else { return }
 
             // Update our derived config
-            DispatchQueue.main.async { [weak self] in
+            Task { @MainActor [weak self] in
                 guard let self else { return }
                 self.derivedConfig = DerivedConfig(config)
 
@@ -895,7 +895,7 @@ extension Termi {
 
             switch change.kind {
             case .background:
-                DispatchQueue.main.async { [weak self] in
+                Task { @MainActor [weak self] in
                     self?.backgroundColor = change.color
                 }
 
@@ -924,7 +924,7 @@ extension Termi {
             // We also just trigger a backing property change. Just in case the screen has
             // a different scaling factor, this ensures that we update our content scale.
             // Issue: upstream #2731
-            DispatchQueue.main.async { [weak self] in
+            Task { @MainActor [weak self] in
                 self?.viewDidChangeBackingProperties()
             }
         }
@@ -2415,7 +2415,7 @@ extension Termi.SurfaceView {
         let content = pb.getOpinionatedStringContents()
 
         if let content {
-            DispatchQueue.main.async {
+            Task { @MainActor in
                 // Dropped text is untrusted, so it goes through the same
                 // paste protection as a clipboard paste.
                 self.surfaceModel?.pasteText(content)

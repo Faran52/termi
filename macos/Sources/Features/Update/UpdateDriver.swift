@@ -30,7 +30,8 @@ final class UpdateDriver: NSObject, SPUUserDriver {
         //
         // We have to do this after a short delay so that the window can fully
         // close.
-        DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(50)) { [weak self] in
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(50))
             guard let self else { return }
             guard !hasUnobtrusiveTarget else { return }
             viewModel.state.cancel()
@@ -90,7 +91,7 @@ final class UpdateDriver: NSObject, SPUUserDriver {
             error: error,
             retry: { [weak self, weak viewModel] in
                 viewModel?.state = .idle
-                DispatchQueue.main.async { [weak self] in
+                Task { @MainActor [weak self] in
                     guard let self else { return }
                     guard let delegate = NSApp.delegate as? AppDelegate else { return }
                     delegate.checkForUpdates(self)

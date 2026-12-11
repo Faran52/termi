@@ -61,7 +61,7 @@ class DockTilePlugin: NSObject, NSDockTilePlugIn {
 private extension NSDockTile {
     func setIcon(_ newIcon: NSImage?) {
         // Update the Dock tile on the main thread.
-        DispatchQueue.main.async {
+        Task { @MainActor in
             guard let newIcon else {
                 self.contentView = nil
                 self.display()
@@ -76,6 +76,5 @@ private extension NSDockTile {
     }
 }
 
-// This is required because of the DispatchQueue call above. This doesn't
-// feel right but I don't know a better way to solve this.
+// Required because setIcon hands the tile to a main-actor Task above.
 extension NSDockTile: @unchecked @retroactive Sendable {}

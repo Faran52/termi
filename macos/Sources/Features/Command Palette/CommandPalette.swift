@@ -240,7 +240,7 @@ private struct CommandPaletteQuery: View {
                     // Fixes: upstream #8497
                     // SearchOverlay works magically as expected, I don't know
                     // why it's different here, but dispatching to next loop fixes it
-                    DispatchQueue.main.async {
+                    Task { @MainActor in
                         isTextFieldFocused = true
                     }
                 }

@@ -63,7 +63,7 @@ struct TerminalCommandPaletteView: View {
             if !newValue {
                 // Has to be on queue because onChange happens on a user-interactive
                 // thread and Xcode is mad about this call on that.
-                DispatchQueue.main.async {
+                Task { @MainActor in
                     surfaceView.window?.makeFirstResponder(surfaceView)
                 }
             }
@@ -190,7 +190,7 @@ private struct ResponderChainInjector: NSViewRepresentable {
 
     func makeNSView(context: Context) -> NSView {
         let dummy = NSView()
-        DispatchQueue.main.async {
+        Task { @MainActor in
             dummy.nextResponder = responder
         }
         return dummy

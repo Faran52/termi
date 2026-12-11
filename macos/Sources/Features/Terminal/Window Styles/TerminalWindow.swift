@@ -69,7 +69,7 @@ class TerminalWindow: NSWindow {
 
     override var toolbar: NSToolbar? {
         didSet {
-            DispatchQueue.main.async {
+            Task { @MainActor in
                 // When we have a toolbar, our SwiftUI view needs to know for layout
                 self.viewModel.hasToolbar = self.toolbar != nil
             }
@@ -95,7 +95,7 @@ class TerminalWindow: NSWindow {
             // again. I'm not sure why this is required. If you don't do this, then
             // tabs restore as separate windows.
             tabbingMode = .preferred
-            DispatchQueue.main.async {
+            Task { @MainActor in
                 self.tabbingMode = .automatic
             }
 
@@ -244,7 +244,8 @@ class TerminalWindow: NSWindow {
 
         // It takes an event loop cycle to merge all the windows so we set a
         // short timer to relabel the tabs (issue #1902)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(0.1))
             self?.terminalController?.relabelTabs()
         }
     }
@@ -355,7 +356,7 @@ class TerminalWindow: NSWindow {
             // We want to show it if we are zoomed.
             resetZoomTabButton.isHidden = !surfaceIsZoomed
 
-            DispatchQueue.main.async {
+            Task { @MainActor in
                 self.viewModel.isSurfaceZoomed = self.surfaceIsZoomed
             }
         }

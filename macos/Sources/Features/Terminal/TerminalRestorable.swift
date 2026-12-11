@@ -203,17 +203,18 @@ class TerminalWindowRestoration: NSObject, NSWindowRestoration {
     private static func restoreFocus(to: Termi.SurfaceView, inWindow: NSWindow, attempts: Int = 0) {
         // For the first attempt, we schedule it immediately. Subsequent events wait a bit
         // so we don't just spin the CPU at 100%. Give up after some period of time.
-        let after: DispatchTime
+        let delay: Duration
         if attempts == 0 {
-            after = .now()
+            delay = .zero
         } else if attempts > 40 {
             // 2 seconds, give up
             return
         } else {
-            after = .now() + .milliseconds(50)
+            delay = .milliseconds(50)
         }
 
-        DispatchQueue.main.asyncAfter(deadline: after) {
+        Task { @MainActor in
+            if delay > .zero { try? await Task.sleep(for: delay) }
             // If the view is not attached to a window yet then we repeat.
             guard let viewWindow = to.window else {
                 restoreFocus(to: to, inWindow: inWindow, attempts: attempts + 1)

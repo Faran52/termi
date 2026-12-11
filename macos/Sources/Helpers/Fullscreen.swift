@@ -238,7 +238,7 @@ class NonNativeFullscreen: FullscreenBase, FullscreenStyle {
         // We do this async so that all the style edits above (title removal, dock
         // hide, menu hide, etc.) take effect. This fixes:
         // upstream #1996
-        DispatchQueue.main.async {
+        Task { @MainActor in
             self.window.setFrame(self.fullscreenFrame(screen), display: true)
             if let firstResponder {
                 self.window.makeFirstResponder(firstResponder)

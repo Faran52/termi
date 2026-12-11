@@ -59,7 +59,7 @@ enum UntrustedURLAlert {
     /// presentation for the next main-loop turn so AppKit cannot reenter a
     /// render callback before that mutex is released.
     private static func deferPresentation(_ action: @escaping @MainActor @Sendable () -> Void) {
-        DispatchQueue.main.async { action() }
+        Task { @MainActor in action() }
     }
 
     private static func present(

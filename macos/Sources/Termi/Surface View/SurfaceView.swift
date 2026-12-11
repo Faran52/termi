@@ -255,7 +255,7 @@ extension Termi {
                 if d < .milliseconds(500) {
                     // Avoid this size completely. We can't set values during
                     // view updates so we have to defer this to another tick.
-                    DispatchQueue.main.async {
+                    Task { @MainActor in
                         lastSize = geoSize
                     }
 
@@ -429,7 +429,7 @@ extension Termi {
                 }
                 .onReceive(NotificationCenter.default.publisher(for: .termiSearchFocus)) { notification in
                     guard notification.object as? SurfaceView === surfaceView else { return }
-                    DispatchQueue.main.async {
+                    Task { @MainActor in
                         isSearchFieldFocused = true
                     }
                 }
@@ -1094,11 +1094,12 @@ extension Termi {
         // Same-thread deferral on purpose: the focus change must land after the
         // current layout pass (and after the given delay).
         if let delay {
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(delay))
                 applyFocus(to: to, from: from, nextDelay: nextDelay)
             }
         } else {
-            DispatchQueue.main.async {
+            Task { @MainActor in
                 applyFocus(to: to, from: from, nextDelay: nextDelay)
             }
         }

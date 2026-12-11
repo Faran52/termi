@@ -44,7 +44,7 @@ extension Termi {
                 // When we hide the inspector, we want to move focus back to the surface.
                 if inspectorVisible {
                     // We need to delay this until SwiftUI shows the inspector.
-                    DispatchQueue.main.async {
+                    Task { @MainActor in
                         _ = surfaceView.resignFirstResponder()
                         inspectorFocus = true
                     }

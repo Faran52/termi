@@ -562,7 +562,7 @@ extension Termi {
             // from the main thread. There is probably some improvements we can make
             // to coalesce multiple ticks but I don't think it matters from a performance
             // standpoint since we don't do this much.
-            DispatchQueue.main.async { state.appTick() }
+            Task { @MainActor in state.appTick() }
         }
 
         /// Determine if a given notification should be presented to the user when Termi is running in the foreground.
@@ -1592,7 +1592,7 @@ extension Termi {
             // The action data is borrowed for the duration of this callback,
             // so copy it before presenting the asynchronous save panel.
             let data = Data(bytes: contents, count: v.len)
-            DispatchQueue.main.async {
+            Task { @MainActor in
                 let panel = NSSavePanel()
                 panel.allowedContentTypes = [.plainText]
                 panel.canCreateDirectories = true
@@ -2138,7 +2138,7 @@ extension Termi {
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
                 let backingSize = NSSize(width: Double(v.width), height: Double(v.height))
-                DispatchQueue.main.async { [weak surfaceView] in
+                Task { @MainActor [weak surfaceView] in
                     guard let surfaceView else { return }
                     surfaceView.cellSize = surfaceView.convertFromBacking(backingSize)
                 }
@@ -2206,7 +2206,7 @@ extension Termi {
             case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
-                DispatchQueue.main.async {
+                Task { @MainActor in
                     if v.active {
                         NotificationCenter.default.post(
                             name: Notification.didContinueKeySequence,
@@ -2269,14 +2269,14 @@ extension Termi {
 
                 guard config.progressStyle else {
                     Termi.logger.debug("progress_report action blocked by config")
-                    DispatchQueue.main.async {
+                    Task { @MainActor in
                         surfaceView.progressReport = nil
                     }
                     return
                 }
 
                 let progressReport = Termi.Action.ProgressReport(c: v)
-                DispatchQueue.main.async {
+                Task { @MainActor in
                     if progressReport.state == .remove {
                         surfaceView.progressReport = nil
                     } else {
@@ -2330,7 +2330,7 @@ extension Termi {
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
 
                 let startSearch = Termi.Action.StartSearch(c: v)
-                DispatchQueue.main.async {
+                Task { @MainActor in
                     if let searchState = surfaceView.searchState {
                         if let needle = startSearch.needle, !needle.isEmpty {
                             searchState.setNeedle(needle)
@@ -2359,7 +2359,7 @@ extension Termi {
                 guard let surface = target.target.surface else { return false }
                 guard let surfaceView = self.surfaceView(from: surface) else { return false }
 
-                DispatchQueue.main.async {
+                Task { @MainActor in
                     surfaceView.endSearch()
                 }
                 return true
@@ -2383,7 +2383,7 @@ extension Termi {
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
 
                 let total: UInt? = v.total >= 0 ? UInt(v.total) : nil
-                DispatchQueue.main.async {
+                Task { @MainActor in
                     surfaceView.searchState?.total = total
                 }
 
@@ -2406,7 +2406,7 @@ extension Termi {
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
 
                 let selected: UInt? = v.selected >= 0 ? UInt(v.selected) : nil
-                DispatchQueue.main.async {
+                Task { @MainActor in
                     surfaceView.searchState?.selected = selected
                 }
 

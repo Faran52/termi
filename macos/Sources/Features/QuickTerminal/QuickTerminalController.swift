@@ -206,13 +206,13 @@ class QuickTerminalController: BaseTerminalController {
                     // bounds may have changed causing a new behavior.
                     if let fullscreenStyle, fullscreenStyle.isFullscreen {
                         fullscreenStyle.exit()
-                        DispatchQueue.main.async {
+                        Task { @MainActor in
                             self.onToggleFullscreen()
                         }
                     }
 
                     // Make the window visible again on this space
-                    DispatchQueue.main.async {
+                    Task { @MainActor in
                         self.window?.makeKeyAndOrderFront(nil)
                     }
 
@@ -257,7 +257,7 @@ class QuickTerminalController: BaseTerminalController {
         // Check if target surface belongs to this quick terminal
         guard surfaceTree.contains(view) else { return }
         // Set the target surface as focused
-        DispatchQueue.main.async {
+        Task { @MainActor in
             Termi.moveFocus(to: view)
         }
         // Animation completion handler will handle window/app activation
@@ -368,7 +368,8 @@ class QuickTerminalController: BaseTerminalController {
                 // Add a short delay to check if the correct surface is focused.
                 // Each SurfaceWrapper defaults its FocusedValue to itself; without this delay,
                 // the tree often focuses the first surface instead of the intended one.
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                Task { @MainActor in
+                    try? await Task.sleep(for: .seconds(0.2))
                     if !view.focused {
                         self.focusedSurface = view
                         self.makeWindowKey(window)
@@ -441,7 +442,7 @@ class QuickTerminalController: BaseTerminalController {
         window.level = .popUpMenu
 
         // Move it to the visible position since animation requires this
-        DispatchQueue.main.async {
+        Task { @MainActor in
             window.makeKeyAndOrderFront(nil)
         }
 
@@ -472,7 +473,7 @@ class QuickTerminalController: BaseTerminalController {
         }, completionHandler: {
             // There is a very minor delay here so waiting at least an event loop tick
             // keeps us safe from the view not being on the window.
-            DispatchQueue.main.async {
+            Task { @MainActor in
                 // If we canceled our animation clean up some state.
                 guard self.visible else {
                     self.hiddenDock = nil
@@ -506,7 +507,7 @@ class QuickTerminalController: BaseTerminalController {
                     // We wait one event loop tick to try it because under the happy
                     // path (we have windows on this screen) it takes one event loop
                     // tick for window.isKeyWindow to return true.
-                    DispatchQueue.main.async {
+                    Task { @MainActor in
                         guard !window.isKeyWindow else { return }
                         self.makeWindowKey(window, retries: 10)
                     }
@@ -540,7 +541,8 @@ class QuickTerminalController: BaseTerminalController {
         // If we don't have retries then we're done
         guard retries > 0 else { return }
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(25)) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(25))
             self.makeWindowKey(window, retries: retries - 1)
         }
     }
