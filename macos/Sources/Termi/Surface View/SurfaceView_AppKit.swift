@@ -9,10 +9,56 @@ extension Termi {
     // @preconcurrency Codable: state restoration encodes and decodes surfaces on main through
     // nonisolated NSCoder/Codable generics (SplitTree, CodableBridge); the runtime check asserts main.
     /// The NSView implementation for a terminal surface.
-    class SurfaceView: OSSurfaceView, @preconcurrency Codable, Identifiable, Sendable {
+    @Observable
+    class SurfaceView: NSView, @preconcurrency Codable, Identifiable, Sendable {
+        typealias ID = UUID
+
+        /// Unique ID per surface
+        let id: UUID
+
+        // The current pwd of the surface as defined by the pty. This can be
+        // changed with escape codes.
+        var pwd: String?
+
+        // The cell size of this surface. This is set by the core when the
+        // surface is first created and any time the cell size changes (i.e.
+        // when the font size changes). This is used to allow windows to be
+        // resized in discrete steps of a single cell.
+        var cellSize: CGSize = .zero
+
+        // The health state of the surface. This currently only reflects the
+        // renderer health. In the future we may want to make this an enum.
+        var healthy: Bool = true
+
+        // Any error while initializing the surface.
+        var error: Error?
+
+        // The hovered URL string
+        var hoverUrl: String?
+
+        // The currently active key tables. Empty if no tables are active.
+        var keyTables: [String] = []
+
+        // The time this surface last became focused. This is a ContinuousClock.Instant
+        // on supported platforms.
+        var focusInstant: ContinuousClock.Instant?
+
+        // Returns sizing information for the surface. This is the raw C
+        // structure because I'm lazy.
+        var surfaceSize: termi_surface_size_s?
+
+        /// True when the surface is in readonly mode.
+        private(set) var readonly: Bool = false
+
+        /// True when the surface should show a highlight effect (e.g., when presented via goto_split).
+        private(set) var highlighted: Bool = false
+
+        /// A message sent from `termi_surface_t` when a child process exited
+        private(set) var childExitedMessage: ChildExitedMessage?
+
         // The current title of the surface as defined by the pty. This can be
         // changed with escape codes.
-        @Published private(set) var title: String = "" {
+        private(set) var title: String = "" {
             didSet {
                 if !title.isEmpty {
                     titleFallbackTimer?.invalidate()
@@ -22,7 +68,7 @@ extension Termi {
         }
 
         // The progress report (if any)
-        override var progressReport: Action.ProgressReport? {
+        var progressReport: Action.ProgressReport? {
             didSet {
                 // Cancel any existing timer
                 progressReportTimer?.invalidate()
@@ -42,10 +88,10 @@ extension Termi {
         }
 
         // The currently active key sequence. The sequence is not active if this is empty.
-        @Published var keySequence: [KeyboardShortcut] = []
+        var keySequence: [KeyboardShortcut] = []
 
         // The current search state. When non-nil, the search overlay should be shown.
-        override var searchState: SearchState? {
+        var searchState: SearchState? {
             didSet {
                 if let searchState {
                     // Send the latest needle to the engine. Needles shorter than
@@ -94,17 +140,17 @@ extension Termi {
         private var accessibilitySelectionCancellable: AnyCancellable?
 
         // Whether the pointer should be visible or not
-        @Published private(set) var pointerStyle: CursorStyle = .horizontalText
+        private(set) var pointerStyle: CursorStyle = .horizontalText
 
         // Whether the mouse is currently over this surface
-        @Published private(set) var mouseOverSurface: Bool = false
+        private(set) var mouseOverSurface: Bool = false
 
         // The last known mouse location in the surface's local coordinate space,
         // used by overlays such as the split drag handle reveal region.
-        @Published private(set) var mouseLocationInSurface: CGPoint?
+        private(set) var mouseLocationInSurface: CGPoint?
 
         // Whether the cursor is currently visible (not hidden by typing, etc.)
-        @Published private(set) var cursorVisible: Bool = true
+        private(set) var cursorVisible: Bool = true
 
         /// Whether the belonging window is visible
         ///
@@ -113,17 +159,17 @@ extension Termi {
         var isWindowVisible = false
 
         /// The configuration derived from the Termi config so we don't need to rely on references.
-        @Published private(set) var derivedConfig: DerivedConfig
+        private(set) var derivedConfig: DerivedConfig
 
         /// The background color within the color palette of the surface. This is only set if it is
         /// dynamically updated. Otherwise, the background color is the default background color.
-        @Published private(set) var backgroundColor: Color?
+        private(set) var backgroundColor: Color?
 
         /// True when the bell is active. This is set inactive on focus or event.
-        @Published private(set) var bell: Bool = false
+        private(set) var bell: Bool = false
 
         /// A clipboard confirmation waiting to be handled by its controller.
-        @Published var pendingClipboardConfirmation: ClipboardConfirmationRequest? {
+        var pendingClipboardConfirmation: ClipboardConfirmationRequest? {
             didSet {
                 pendingClipboardConfirmationDidChange(from: oldValue)
             }
@@ -178,7 +224,7 @@ extension Termi {
         }
 
         // True if the inspector should be visible
-        @Published var inspectorVisible: Bool = false {
+        var inspectorVisible: Bool = false {
             didSet {
                 if oldValue && !inspectorVisible {
                     guard let surface = self.surface else { return }
@@ -194,7 +240,7 @@ extension Termi {
         private(set) var surfaceModel: Termi.Surface?
 
         /// Returns the underlying C value for the surface. See "note" on surfaceModel.
-        override var surface: termi_surface_t? {
+        var surface: termi_surface_t? {
             surfaceModel?.unsafeCValue
         }
         /// Current scrollbar state, cached here for persistence across rebuilds
@@ -233,8 +279,8 @@ extension Termi {
         private var titleFromTerminal: String?
 
         // The cached contents of the screen.
-        private(set) var cachedScreenContents: CachedValue<String>
-        private(set) var cachedVisibleContents: CachedValue<String>
+        @ObservationIgnored private(set) var cachedScreenContents: CachedValue<String>
+        @ObservationIgnored private(set) var cachedVisibleContents: CachedValue<String>
 
         /// Event monitor (see individual events for why)
         private var eventMonitor: Any?
@@ -261,7 +307,16 @@ extension Termi {
             // Initialize with some default frame size. The important thing is that this
             // is non-zero so that our layer bounds are non-zero so that our renderer
             // can do SOMETHING.
-            super.init(id: uuid, frame: NSRect(x: 0, y: 0, width: 800, height: 600))
+            self.id = uuid ?? UUID()
+            super.init(frame: NSRect(x: 0, y: 0, width: 800, height: 600))
+
+            // Register before the surface exists so no readonly change is missed.
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(termiDidChangeReadonly(_:)),
+                name: .termiDidChangeReadonly,
+                object: self,
+            )
 
             // Our cache of screen data
             cachedScreenContents = .init(duration: .milliseconds(500)) { [weak self] in
@@ -456,12 +511,29 @@ extension Termi {
             progressReportTimer?.invalidate()
         }
 
-        override func endSearch() {
+        func endSearch() {
             Termi.moveFocus(to: self)
-            super.endSearch()
+            searchState = nil
         }
 
-        override func focusDidChange(_ focused: Bool) {
+        @objc private func termiDidChangeReadonly(_ notification: Foundation.Notification) {
+            guard let value = notification.userInfo?[Foundation.Notification.Name.ReadonlyKey] as? Bool else { return }
+            readonly = value
+        }
+
+        /// Triggers a brief highlight animation on this surface.
+        func highlight() {
+            highlighted = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
+                self?.highlighted = false
+            }
+        }
+
+        func setChildExitedMessage(_ message: ChildExitedMessage) {
+            self.childExitedMessage = message
+        }
+
+        func focusDidChange(_ focused: Bool) {
             guard let surface = self.surface else { return }
             guard self.focused != focused else { return }
             self.focused = focused
@@ -498,7 +570,7 @@ extension Termi {
             }
         }
 
-        override func sizeDidChange(_ size: CGSize) {
+        func sizeDidChange(_ size: CGSize) {
             // Termi wants to know the actual framebuffer size... It is very important
             // here that we use "size" and NOT the view frame. If we're in the middle of
             // an animation (i.e. a fullscreen animation), the frame will not yet be updated.

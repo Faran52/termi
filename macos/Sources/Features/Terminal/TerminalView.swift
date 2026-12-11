@@ -27,9 +27,9 @@ protocol TerminalViewDelegate: AnyObject {
 /// the main state between the TerminalView caller and SwiftUI. This abstraction is what
 /// allows AppKit to own most of the data in SwiftUI.
 @MainActor
-protocol TerminalViewModel: ObservableObject {
+protocol TerminalViewModel: AnyObject, Observable {
     /// The tree of terminal surfaces (splits) within the view. This is mutated by TerminalView
-    /// and children. This should be @Published.
+    /// and children. The model must be @Observable.
     var surfaceTree: SplitTree<Termi.SurfaceView> { get set }
 
     /// The command palette state.
@@ -44,7 +44,7 @@ struct TerminalView<ViewModel: TerminalViewModel>: View {
     var termi: Termi.App
 
     // The required view model
-    @ObservedObject var viewModel: ViewModel
+    @Bindable var viewModel: ViewModel
 
     // An optional delegate to receive information about terminal changes.
     weak var delegate: (any TerminalViewDelegate)?

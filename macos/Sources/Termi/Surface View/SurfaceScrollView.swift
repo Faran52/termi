@@ -1,5 +1,4 @@
 import SwiftUI
-import Combine
 
 /// Wraps a Termi surface view in an NSScrollView to provide native macOS scrollbar support.
 ///
@@ -17,7 +16,7 @@ class SurfaceScrollView: NSView {
     private let documentView: NSView
     private let surfaceView: Termi.SurfaceView
     private var observers: [NSObjectProtocol] = []
-    private var cancellables: Set<AnyCancellable> = []
+    private var surfaceObservationTasks: [Task<Void, Never>] = []
     private var isLiveScrolling = false
 
     /// The last row position sent via scroll_to_row action. Used to avoid
@@ -140,19 +139,17 @@ class SurfaceScrollView: NSView {
         }
 
         // Listen for derived config changes to update scrollbar settings live
-        surfaceView.$derivedConfig
-            .sink { [weak self] _ in
-                DispatchQueue.main.async { [weak self] in
-                    self?.handleConfigChange()
-                }
+        surfaceObservationTasks.append(Task { @MainActor [weak self, weak surfaceView] in
+            for await _ in Observations({ _ = surfaceView?.derivedConfig }) {
+                self?.handleConfigChange()
             }
-            .store(in: &cancellables)
-        surfaceView.$pointerStyle
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] newStyle in
-                self?.scrollView.documentCursor = newStyle.cursor
+        })
+        surfaceObservationTasks.append(Task { @MainActor [weak self, weak surfaceView] in
+            for await style in Observations({ surfaceView?.pointerStyle }) {
+                guard let style else { continue }
+                self?.scrollView.documentCursor = style.cursor
             }
-            .store(in: &cancellables)
+        })
     }
 
     required init?(coder: NSCoder) {
@@ -160,6 +157,7 @@ class SurfaceScrollView: NSView {
     }
 
     isolated deinit {
+        surfaceObservationTasks.forEach { $0.cancel() }
         observers.forEach { NotificationCenter.default.removeObserver($0) }
     }
 

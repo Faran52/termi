@@ -9,7 +9,7 @@ extension Termi {
         @Environment(Termi.App.self) private var termi
 
         /// Same as SurfaceWrapper, see the doc comments there.
-        @ObservedObject var surfaceView: SurfaceView
+        var surfaceView: SurfaceView
         var isSplit: Bool = false
 
         // Maintain whether our view has focus or not

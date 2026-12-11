@@ -1,6 +1,5 @@
 import Cocoa
 import SwiftUI
-import Combine
 import TermiKit
 
 /// A base class for windows that can contain Termi windows. This base class implements
@@ -26,6 +25,7 @@ import TermiKit
 ///
 /// The primary idea of all the behaviors we don't implement here are that subclasses may not
 /// want these behaviors.
+@Observable
 class BaseTerminalController: NSWindowController,
                               NSWindowDelegate,
                               TerminalViewDelegate,
@@ -46,7 +46,7 @@ class BaseTerminalController: NSWindowController,
     }
 
     /// The tree of splits within this terminal window.
-    @Published var surfaceTree: SplitTree<Termi.SurfaceView> = .init() {
+    var surfaceTree: SplitTree<Termi.SurfaceView> = .init() {
         didSet {
             Self.updateSurfaceControllers(self, from: oldValue, to: surfaceTree)
             surfaceTreeDidChange(from: oldValue, to: surfaceTree)
@@ -54,13 +54,13 @@ class BaseTerminalController: NSWindowController,
     }
 
     /// This can be set to show/hide the command palette.
-    @Published var commandPaletteIsShowing: Bool = false
+    var commandPaletteIsShowing: Bool = false
 
     /// Set if the terminal view should show the update overlay.
-    @Published var updateOverlayIsVisible: Bool = false
+    var updateOverlayIsVisible: Bool = false
 
     /// True when any surface in this controller currently has an active bell.
-    @Published private(set) var bell: Bool = false
+    private(set) var bell: Bool = false
 
     /// Whether the terminal surface should focus when the mouse is over it.
     var focusFollowsMouse: Bool {
@@ -91,14 +91,14 @@ class BaseTerminalController: NSWindowController,
     /// Track whether background is forced opaque (true) or using config transparency (false)
     var isBackgroundOpaque: Bool = false
 
-    /// The cancellables related to our focused surface.
-    private var focusedSurfaceCancellables: Set<AnyCancellable> = []
+    /// Watches the title and bell of the focused (or last focused) surface.
+    @ObservationIgnored private var titleTask: Task<Void, Never>?
 
-    /// Cancellable for aggregating bell state across all surfaces in this controller.
-    private var bellStateCancellable: AnyCancellable?
+    /// Aggregates the bell state across all surfaces in this controller.
+    @ObservationIgnored private var bellStateTask: Task<Void, Never>?
 
-    /// Cancellable for clipboard confirmation requests from surfaces in this controller.
-    private var clipboardConfirmationCancellable: AnyCancellable?
+    /// Watches clipboard confirmation requests from surfaces in this controller.
+    @ObservationIgnored private var clipboardConfirmationTask: Task<Void, Never>?
 
     /// An override title for the tab/window set by the user via prompt_tab_title.
     /// When set, this takes precedence over the computed title from the terminal.
@@ -154,8 +154,8 @@ class BaseTerminalController: NSWindowController,
         Self.updateSurfaceControllers(self, from: .init(), to: surfaceTree)
 
         // Setup our bell state for the window
-        setupBellNotificationPublisher()
-        setupClipboardConfirmationPublisher()
+        setupBellObservation()
+        setupClipboardConfirmationObservation()
 
         // Setup our notifications for behaviors
         let center = NotificationCenter.default
@@ -230,6 +230,9 @@ class BaseTerminalController: NSWindowController,
     }
 
     isolated deinit {
+        titleTask?.cancel()
+        bellStateTask?.cancel()
+        clipboardConfirmationTask?.cancel()
         NotificationCenter.default.removeObserver(self)
         undoManager?.removeAllActions(withTarget: self)
         if let eventMonitor {
@@ -879,7 +882,8 @@ class BaseTerminalController: NSWindowController,
         focusedSurface = to
 
         // Important to cancel any prior subscriptions
-        focusedSurfaceCancellables = []
+        titleTask?.cancel()
+        titleTask = nil
 
         // Setup our title listener. If we have a focused surface we always use that.
         // Otherwise, we try to use our last focused surface. In either case, we only
@@ -888,11 +892,13 @@ class BaseTerminalController: NSWindowController,
         if let titleSurface = focusedSurface ?? lastFocusedSurface,
            surfaceTree.contains(titleSurface) {
             // If we have a surface, we want to listen for title changes.
-            titleSurface.$title
-                .combineLatest(titleSurface.$bell)
-                .map { [weak self] in self?.computeTitle(title: $0, bell: $1) ?? "" }
-                .sink { [weak self] in self?.titleDidChange(to: $0) }
-                .store(in: &focusedSurfaceCancellables)
+            titleTask = Task { @MainActor [weak self, weak titleSurface] in
+                let values = Observations { (titleSurface?.title ?? "", titleSurface?.bell ?? false) }
+                for await (title, bell) in values {
+                    guard let self else { return }
+                    titleDidChange(to: computeTitle(title: title, bell: bell))
+                }
+            }
         } else {
             // There is no surface to listen to titles for.
             titleDidChange(to: "Termi")
@@ -1542,36 +1548,30 @@ extension BaseTerminalController: NSMenuItemValidation {
 // MARK: Clipboard Confirmation
 
 extension BaseTerminalController {
-    /// Presents clipboard confirmations published by surfaces in this controller.
-    private func setupClipboardConfirmationPublisher() {
-        clipboardConfirmationCancellable = $surfaceTree
-            // Rebuild the merged publisher whenever the split tree changes.
-            .map { tree in
-                Publishers.MergeMany(tree.map { surface in
-                    // Carry the stable value-type ID rather than capturing the
-                    // surface in the operator chain. The subscription therefore
-                    // cannot extend the SurfaceView's lifetime.
-                    let id = surface.id
-                    return surface.$pendingClipboardConfirmation
-                        .map { (id, $0) }
-                        .eraseToAnyPublisher()
-                })
-                .eraseToAnyPublisher()
+    /// Presents clipboard confirmations requested by surfaces in this controller.
+    private func setupClipboardConfirmationObservation() {
+        clipboardConfirmationTask = Task { @MainActor [weak self] in
+            // Key requests by the stable value-type ID so the loop does not
+            // extend any SurfaceView's lifetime. Observations delivers changes
+            // after the libtermi callback that set them has returned, so
+            // completing a request cannot invalidate that callback's state.
+            var previous: [Termi.SurfaceView.ID: Termi.ClipboardConfirmationRequest?] = [:]
+            let requests = Observations { [weak self] in
+                Dictionary(
+                    (self?.surfaceTree ?? .init()).map { ($0.id, $0.pendingClipboardConfirmation) },
+                    uniquingKeysWith: { first, _ in first })
             }
-            // Cancelling the old MergeMany releases every subscription for
-            // surfaces removed from the current tree.
-            .switchToLatest()
-            // Published emits synchronously from the libtermi callback. Hop
-            // to the main queue both for AppKit and so completing a request
-            // cannot invalidate callback state while that callback is active.
-            .receive(on: DispatchQueue.main)
-            // The cancellable is controller-owned, so capture it weakly here to
-            // avoid controller -> cancellable -> sink -> controller.
-            .sink { [weak self] id, request in
-                guard let self,
-                      let surface = surfaceTree.first(where: { $0.id == id }) else { return }
-                onConfirmClipboardRequest(request, for: surface)
+            for await current in requests {
+                guard let self else { return }
+                for (id, request) in current {
+                    // Only surfaces that are new to the tree or whose request changed.
+                    if let old = previous[id], old === request { continue }
+                    guard let surface = surfaceTree.first(where: { $0.id == id }) else { continue }
+                    onConfirmClipboardRequest(request, for: surface)
+                }
+                previous = current
             }
+        }
     }
 
     private func onConfirmClipboardRequest(
@@ -1686,18 +1686,21 @@ extension BaseTerminalController {
     }
 }
 
-// MARK: Combine Methods
+// MARK: Bell Observation
 
 extension BaseTerminalController {
-    /// Publishes an app-wide notification whenever this terminal window's aggregate
+    /// Posts an app-wide notification whenever this terminal window's aggregate
     /// bell state changes.
-    private func setupBellNotificationPublisher() {
-        bellStateCancellable = surfaceValuesPublisher(valueKeyPath: \.bell, publisherKeyPath: \.$bell)
-            .map { $0.values.contains(true) }
-            .removeDuplicates()
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] hasBell in
+    private func setupBellObservation() {
+        bellStateTask = Task { @MainActor [weak self] in
+            var last: Bool?
+            let hasBells = Observations { [weak self] in
+                self?.surfaceTree.contains { $0.bell } ?? false
+            }
+            for await hasBell in hasBells {
                 guard let self else { return }
+                guard hasBell != last else { continue }
+                last = hasBell
                 bell = hasBell
                 NotificationCenter.default.post(
                     name: .terminalWindowBellDidChangeNotification,
@@ -1705,30 +1708,7 @@ extension BaseTerminalController {
                     userInfo: [Notification.Name.terminalWindowHasBellKey: hasBell]
                 )
             }
-    }
-
-    /// Creates a publisher for values on all surfaces in this controller's tree.
-    ///
-    /// The publisher emits a dictionary of surface IDs to values whenever the tree changes
-    /// or any surface publishes a new value for the key path.
-    func surfaceValuesPublisher<Value>(
-        valueKeyPath: KeyPath<Termi.SurfaceView, Value>,
-        publisherKeyPath: KeyPath<Termi.SurfaceView, Published<Value>.Publisher>
-    ) -> AnyPublisher<[Termi.SurfaceView.ID: Value], Never> {
-        // `surfaceTree` can be replaced entirely when splits are added/removed/closed.
-        // For each tree snapshot we build a fresh publisher that watches all surfaces
-        // in that snapshot.
-        $surfaceTree
-            .map { tree in
-                tree.valuesPublisher(
-                    valueKeyPath: valueKeyPath,
-                    publisherKeyPath: publisherKeyPath
-                )
-            }
-            // Keep only the latest tree publisher active. This automatically cancels
-            // subscriptions for old/removed surfaces when the tree changes.
-            .switchToLatest()
-            .eraseToAnyPublisher()
+        }
     }
 }
 

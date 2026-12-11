@@ -1,7 +1,6 @@
 import Foundation
 import Cocoa
 import SwiftUI
-import Combine
 import TermiKit
 
 /// A classic, tabbed terminal experience.
@@ -50,7 +49,7 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
     private(set) var derivedConfig: DerivedConfig
 
     /// The notification cancellable for focused surface property changes.
-    private var surfaceAppearanceCancellables: Set<AnyCancellable> = []
+    private var surfaceAppearanceTask: Task<Void, Never>?
 
     init(_ termi: Termi.App,
          withBaseConfig base: Termi.SurfaceConfiguration? = nil,
@@ -131,6 +130,8 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
     }
 
     isolated deinit {
+        surfaceAppearanceTask?.cancel()
+
         // Remove all of our notificationcenter subscriptions
         let center = NotificationCenter.default
         center.removeObserver(self)
@@ -1505,7 +1506,8 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
         super.focusedSurfaceDidChange(to: to)
 
         // We always cancel our event listener
-        surfaceAppearanceCancellables.removeAll()
+        surfaceAppearanceTask?.cancel()
+        surfaceAppearanceTask = nil
 
         // When our focus changes, we update our window appearance based on the
         // currently focused surface.
@@ -1513,24 +1515,23 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
         syncAppearance(focusedSurface.derivedConfig)
 
         // We also want to get notified of certain changes to update our appearance.
-        focusedSurface.$derivedConfig
-            .dropFirst()
-            .sink { [weak self, weak focusedSurface] _ in self?.syncAppearanceOnPropertyChange(focusedSurface) }
-            .store(in: &surfaceAppearanceCancellables)
-        focusedSurface.$backgroundColor
-            .dropFirst()
-            .sink { [weak self, weak focusedSurface] _ in self?.syncAppearanceOnPropertyChange(focusedSurface) }
-            .store(in: &surfaceAppearanceCancellables)
+        surfaceAppearanceTask = Task { @MainActor [weak self, weak focusedSurface] in
+            let changes = Observations {
+                // Read both so a change to either delivers a new value.
+                _ = focusedSurface?.derivedConfig
+                _ = focusedSurface?.backgroundColor
+            }
+            // The first value is the current state, synced above.
+            for await _ in changes.dropFirst() {
+                self?.syncAppearanceOnPropertyChange(focusedSurface)
+            }
+        }
     }
 
     private func syncAppearanceOnPropertyChange(_ surface: Termi.SurfaceView?) {
-        guard let surface else { return }
-        DispatchQueue.main.async { [weak self, weak surface] in
-            guard let surface else { return }
-            guard let self else { return }
-            guard self.focusedSurface == surface else { return }
-            self.syncAppearance(surface.derivedConfig)
-        }
+        // Observations delivers after the change, so the new values are set.
+        guard let surface, focusedSurface == surface else { return }
+        syncAppearance(surface.derivedConfig)
     }
 
     // MARK: - Notifications

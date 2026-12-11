@@ -1,6 +1,5 @@
 import AppKit
 import AppIntents
-import Combine
 import SwiftUI
 import os
 
@@ -78,11 +77,11 @@ struct TerminalEntity: AppEntity {
     /// Wait for the surface to be updated then create an entity
     ///
     /// The PTY/Config sets the title and pwd asynchronously shortly after the
-    /// surface is created, so concurrently wait for the second published
-    /// value of each (the first is the current value) before returning.
+    /// surface is created, so concurrently wait for the next change of each
+    /// before returning.
     ///
-    /// If a value never arrives, the timeout completes the publisher and
-    /// we fall back to the current value.
+    /// If a change never arrives, the timeout ends the wait and we fall back
+    /// to the current value.
     ///
     /// Waiting for the title and pwd also gives the SurfaceView time to lay
     /// out, so the screenshot we capture afterwards reflects the rendered view.
@@ -91,34 +90,11 @@ struct TerminalEntity: AppEntity {
         self.id = view.id
         self.tty = view.surfaceModel?.ttyName
 
-        let waitTimeout = DispatchQueue.SchedulerTimeType.Stride.seconds(1)
-        let titleValues = view.$title.dropFirst()
-            .setFailureType(to: Error.self)
-            .timeout(waitTimeout, scheduler: DispatchQueue.main, customError: { EntityTimeoutError() })
-            .handleEvents(receiveCompletion: { completion in
-                if case .failure = completion {
-                    logger.error("failed to get terminal's title: timeout")
-                }
-            })
-            .replaceError(with: view.title)
-        let pwdValues = view.$pwd.dropFirst()
-            .setFailureType(to: Error.self)
-            .timeout(waitTimeout, scheduler: DispatchQueue.main, customError: { EntityTimeoutError() })
-            .handleEvents(receiveCompletion: { completion in
-                if case .failure = completion {
-                    logger.error("failed to get terminal's pwd: timeout")
-                }
-            })
-            .replaceError(with: view.pwd)
-
-        // Zip waits for both values concurrently, each bounded by its own timeout.
-        // `for await` iterates on the main actor; `first(where:)` would send the publisher away.
-        var title = "", pwd = ""
-        for await (newTitle, newPwd) in titleValues.zip(pwdValues).values {
-            title = newTitle
-            pwd = newPwd ?? ""
-            break
-        }
+        // Wait for both values concurrently, each bounded by its own timeout.
+        async let newTitle = Self.nextChange(of: { view.title }, label: "title")
+        async let newPwd = Self.nextChange(of: { view.pwd }, label: "pwd")
+        let title = await newTitle ?? view.title
+        let pwd = await newPwd ?? view.pwd ?? ""
         self.title = title
         self.workingDirectory = pwd
 
@@ -196,4 +172,29 @@ struct TerminalQuery: EntityStringQuery, EnumerableEntityQuery {
     }
 }
 
-private struct EntityTimeoutError: Error {}
+extension TerminalEntity {
+    /// Returns the next value of `value` after its current one, or nil if none
+    /// arrives within one second.
+    @MainActor
+    fileprivate static func nextChange<T: Sendable>(
+        of value: @escaping @MainActor @Sendable () -> T,
+        label: String
+    ) async -> T? {
+        let wait = Task { @MainActor in
+            var values = Observations(value).makeAsyncIterator()
+            _ = await values.next(isolation: MainActor.shared)  // the current value
+            return await values.next(isolation: MainActor.shared)
+        }
+        // Cancelling the wait ends the iteration with nil.
+        let timeout = Task {
+            try? await Task.sleep(for: .seconds(1))
+            wait.cancel()
+        }
+        let result = await wait.value
+        timeout.cancel()
+        if result == nil {
+            logger.error("failed to get terminal's \(label, privacy: .public): timeout")
+        }
+        return result
+    }
+}

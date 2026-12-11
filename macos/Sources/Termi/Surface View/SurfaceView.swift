@@ -7,7 +7,7 @@ extension Termi {
     struct SurfaceWrapper: View {
         // The surface to create a view for. This must be created upstream. As long as this
         // remains the same, the surface that is being rendered remains the same.
-        @ObservedObject var surfaceView: SurfaceView
+        var surfaceView: SurfaceView
 
         // True if this surface is part of a split view. This is important to know so
         // we know whether to dim the surface out of focus.

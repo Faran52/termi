@@ -9,7 +9,7 @@ extension Termi {
         // Reveal the handle anywhere within the top % of the pane height.
         private static let hoverHeightFactor: CGFloat = 0.2
 
-        @ObservedObject var surfaceView: SurfaceView
+        var surfaceView: SurfaceView
         let dragHandle: Termi.Config.DragHandle
 
         @State private var isHovering: Bool = false
