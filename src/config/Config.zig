@@ -3424,20 +3424,8 @@ keybind: Keybinds = .{},
 /// Valid values:
 ///
 ///  * `official` - Use the official Termi icon.
-///  * `blueprint`, `chalkboard`, `microchip`, `glass`, `holographic`,
-///    `paper`, `retro`, `xray` - Official variants of the Termi icon
-///    hand-created by artists (no AI).
 ///  * `custom` - Use a completely custom icon. The location must be specified
 ///    using the additional `macos-custom-icon` configuration
-///  * `custom-style` - Use the official Termi icon but with custom
-///    styles applied to various layers. The custom styles must be
-///    specified using the additional `macos-icon`-prefixed configurations.
-///    The `macos-icon-ghost-color` and `macos-icon-screen-color`
-///    configurations are required for this style.
-///
-/// WARNING: The `custom-style` option is _experimental_. We may change
-/// the format of the custom styles in the future. We're still finalizing
-/// the exact layers and customization options that will be available.
 ///
 /// Other caveats:
 ///
@@ -3452,39 +3440,6 @@ keybind: Keybinds = .{},
 ///
 /// Defaults to `~/.config/termi/Termi.icns`
 @"macos-custom-icon": ?[:0]const u8 = null,
-
-/// The material to use for the frame of the macOS app icon.
-///
-/// Valid values:
-///
-///  * `aluminum` - A brushed aluminum frame. This is the default.
-///  * `beige` - A classic 90's computer beige frame.
-///  * `plastic` - A glossy, dark plastic frame.
-///  * `chrome` - A shiny chrome frame.
-///
-/// Note: This configuration is required when `macos-icon` is set to
-/// `custom-style`.
-@"macos-icon-frame": MacAppIconFrame = .aluminum,
-
-/// The color of the ghost in the macOS app icon.
-///
-/// Note: This configuration is required when `macos-icon` is set to
-/// `custom-style`.
-///
-/// Specified as either hex (`#RRGGBB` or `RRGGBB`) or a named X11 color.
-@"macos-icon-ghost-color": ?Color = null,
-
-/// The color of the screen in the macOS app icon.
-///
-/// The screen is a linear gradient so you can specify multiple colors
-/// that make up the gradient. Up to 64 comma-separated colors may be
-/// specified as either hex (`#RRGGBB` or `RRGGBB`) or as named X11
-/// colors. The first color is the bottom of the gradient and the last
-/// color is the top of the gradient.
-///
-/// Note: This configuration is required when `macos-icon` is set to
-/// `custom-style`.
-@"macos-icon-screen-color": ?ColorList = null,
 
 /// Whether macOS Shortcuts are allowed to control Termi.
 ///
@@ -8784,24 +8739,7 @@ pub const MacHidden = enum {
 /// format at all.
 pub const MacAppIcon = enum {
     official,
-    blueprint,
-    chalkboard,
-    microchip,
-    glass,
-    holographic,
-    paper,
-    retro,
-    xray,
     custom,
-    @"custom-style",
-};
-
-/// See macos-icon-frame
-pub const MacAppIconFrame = enum {
-    aluminum,
-    beige,
-    plastic,
-    chrome,
 };
 
 /// See macos-shortcuts

@@ -73,7 +73,11 @@ struct AboutView: View {
 
     var body: some View {
         VStack(alignment: .center) {
-            CyclingIconView()
+            termiIconImage()
+                .resizable()
+                .scaledToFit()
+                .frame(height: 128)
+                .accessibilityLabel("Termi Application Icon")
 
             VStack(alignment: .center, spacing: 32) {
                 VStack(alignment: .center, spacing: 8) {

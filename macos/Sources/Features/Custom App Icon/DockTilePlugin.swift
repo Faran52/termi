@@ -49,15 +49,7 @@ class DockTilePlugin: NSObject, NSDockTilePlugIn {
 
     /// Reset the application icon and dock tile icon to the default.
     private func resetIcon(dockTile: NSDockTile) {
-        let appIcon: NSImage?
-        #if DEBUG
-        // Use the `Blueprint` icon to distinguish Debug from Release builds.
-        appIcon = pluginBundle.image(forResource: "BlueprintImage")!
-        #else
-        // Reset to the default app icon
-        appIcon = nil
-        #endif
-        dockTile.setIcon(appIcon)
+        dockTile.setIcon(nil)
     }
 }
 

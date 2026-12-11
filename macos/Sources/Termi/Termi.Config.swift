@@ -413,35 +413,6 @@ extension Termi {
             return path.expandingTildeInPath
         }
 
-        var macosIconFrame: MacOSIconFrame {
-            let defaultValue = MacOSIconFrame.aluminum
-            guard let config = self.config else { return defaultValue }
-            var v: UnsafePointer<Int8>?
-            let key = "macos-icon-frame"
-            guard termi_config_get(config, &v, key, UInt(key.lengthOfBytes(using: .utf8))) else { return defaultValue }
-            guard let ptr = v else { return defaultValue }
-            let str = String(cString: ptr)
-            return MacOSIconFrame(rawValue: str) ?? defaultValue
-        }
-
-        var macosIconGhostColor: NSColor? {
-            guard let config = self.config else { return nil }
-            var v: termi_config_color_s = .init()
-            let key = "macos-icon-ghost-color"
-            guard termi_config_get(config, &v, key, UInt(key.lengthOfBytes(using: .utf8))) else { return nil }
-            return .init(termi: v)
-        }
-
-        var macosIconScreenColor: [NSColor]? {
-            guard let config = self.config else { return nil }
-            var v: termi_config_color_list_s = .init()
-            let key = "macos-icon-screen-color"
-            guard termi_config_get(config, &v, key, UInt(key.lengthOfBytes(using: .utf8))) else { return nil }
-            guard v.len > 0 else { return nil }
-            let buffer = UnsafeBufferPointer(start: v.colors, count: v.len)
-            return buffer.map { .init(termi: $0) }
-        }
-
         var macosHidden: MacHidden {
             guard let config = self.config else { return .never }
             var v: UnsafePointer<Int8>?
