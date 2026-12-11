@@ -4813,7 +4813,7 @@ test "kitty clipboard write without clipboard effect responds ENOSYS" {
         "\x1B]5522;type=write:status=ENOSYS:id=x\x1B\\",
         S.responseSlice(),
     );
-    s.nextSlice("\x1B]5522;type=wdata:mime=dGV4dC9wbGFpbg==;R2hvc3Q=\x1B\\");
+    s.nextSlice("\x1B]5522;type=wdata:mime=dGV4dC9wbGFpbg==;VGVy\x1B\\");
     s.nextSlice("\x1B]5522;type=wdata\x1B\\");
     try testing.expectEqualStrings(
         "\x1B]5522;type=write:status=ENOSYS:id=x\x1B\\",
@@ -5177,8 +5177,8 @@ test "kitty clipboard malformed packets are silently dropped" {
     s.nextSlice("\x1B]5522;loc=primary\x1B\\");
     s.nextSlice("\x1B]5522;type=bobr\x1B\\");
     s.nextSlice("\x1B]5522;type=read:bare\x1B\\");
-    s.nextSlice("\x1B]5522;type=wdata:mime=!!!;R2hvc3Q=\x1B\\");
-    s.nextSlice("\x1B]5522;type=wdata:mime=dGV4dC9wbGFpbg==;R2hvc3Q=\x1B\\");
+    s.nextSlice("\x1B]5522;type=wdata:mime=!!!;VGVy\x1B\\");
+    s.nextSlice("\x1B]5522;type=wdata:mime=dGV4dC9wbGFpbg==;VGVy\x1B\\");
     s.nextSlice("\x1B]5522;type=walias:mime=dGV4dC9wbGFpbg==;VEVYVA==\x1B\\");
     try testing.expectEqual(@as(usize, 0), S.write_count);
     try testing.expectEqual(@as(usize, 0), S.responses_len);
@@ -5240,13 +5240,13 @@ test "kitty clipboard invalid write packets abort with EINVAL" {
         // Alias target MIME decodes to non-UTF-8 bytes.
         "\x1B]5522;type=walias:mime=//4=;VEVYVA==\x1B\\",
         // Write data MIME decodes to non-UTF-8 bytes.
-        "\x1B]5522;type=wdata:mime=//4=;R2hvc3Q=\x1B\\",
+        "\x1B]5522;type=wdata:mime=//4=;VGVy\x1B\\",
     };
 
     for (invalid_packets) |packet| {
         S.responses_len = 0;
         s.nextSlice("\x1B]5522;type=write:id=w\x1B\\");
-        s.nextSlice("\x1B]5522;type=wdata:mime=dGV4dC9wbGFpbg==;R2hvc3Q=\x1B\\");
+        s.nextSlice("\x1B]5522;type=wdata:mime=dGV4dC9wbGFpbg==;VGVy\x1B\\");
         s.nextSlice(packet);
         try testing.expectEqualStrings(
             "\x1B]5522;type=write:status=EINVAL:id=w\x1B\\",
@@ -5280,7 +5280,7 @@ test "kitty clipboard invalid read text does not abort a write" {
     defer s.deinit();
 
     s.nextSlice("\x1B]5522;type=write:id=w\x1B\\");
-    s.nextSlice("\x1B]5522;type=wdata:mime=dGV4dC9wbGFpbg==;R2hvc3Q=\x1B\\");
+    s.nextSlice("\x1B]5522;type=wdata:mime=dGV4dC9wbGFpbg==;VGVy\x1B\\");
 
     // The read payload decodes to a non-UTF-8 byte. It is dropped without
     // invoking the clipboard effect or disturbing the write transaction.
@@ -5437,7 +5437,7 @@ test "kitty clipboard in-flight transaction is freed on deinit" {
     // Never committed: stream deinit must free the transaction (the
     // testing allocator catches the leak otherwise).
     s.nextSlice("\x1B]5522;type=write\x1B\\");
-    s.nextSlice("\x1B]5522;type=wdata:mime=dGV4dC9wbGFpbg==;R2hvc3Q=\x1B\\");
+    s.nextSlice("\x1B]5522;type=wdata:mime=dGV4dC9wbGFpbg==;VGVy\x1B\\");
     try testing.expectEqual(@as(usize, 0), S.write_count);
 }
 
@@ -5467,7 +5467,7 @@ test "kitty clipboard allocation failure is ignored" {
     // the failed transaction never started and is not a semantic
     // failure.
     try testing.expect(!s.handler.semantic_failure);
-    s.nextSlice("\x1B]5522;type=wdata:mime=dGV4dC9wbGFpbg==;R2hvc3Q=\x1B\\");
+    s.nextSlice("\x1B]5522;type=wdata:mime=dGV4dC9wbGFpbg==;VGVy\x1B\\");
     s.nextSlice("\x1B]5522;type=wdata\x1B\\");
     try testing.expectEqual(@as(usize, 0), S.write_count);
     try testing.expectEqual(@as(usize, 0), S.responses_len);
@@ -5486,10 +5486,10 @@ test "kitty clipboard without write_pty still commits writes" {
     defer s.deinit();
 
     s.nextSlice("\x1B]5522;type=write\x1B\\");
-    s.nextSlice("\x1B]5522;type=wdata:mime=dGV4dC9wbGFpbg==;R2hvc3Q=\x1B\\");
+    s.nextSlice("\x1B]5522;type=wdata:mime=dGV4dC9wbGFpbg==;VGVy\x1B\\");
     s.nextSlice("\x1B]5522;type=wdata\x1B\\");
     try testing.expectEqual(@as(usize, 1), S.write_count);
-    try testing.expectEqualStrings("Ghost", S.dataAt(0));
+    try testing.expectEqualStrings("Ter", S.dataAt(0));
 
     // Reads are dropped without a way to respond.
     s.nextSlice("\x1B]5522;type=read\x1B\\");
