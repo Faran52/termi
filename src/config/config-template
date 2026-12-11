@@ -1,52 +1,42 @@
-# This is the configuration file for Termi.
-#
-# This template file has been automatically created at the following
-# path since Termi couldn't find any existing config files on your system:
-#
-#   {[path]s}
-#
-# The template does not set any default options, since Termi ships
-# with sensible defaults for all options.
-# Note that you should not paste the output of `termi +show-config
-# --default` into your config: some default options actually conflict with each other
-# when explicitly set in a configuration file. Instead, only set the
-# options you actually need.
-#
-# Run `termi +show-config --default --docs` to view a list of
-# all available config options and their default values.
-#
-# Additionally, each config option is also explained in detail
-# on Termi's website, at https://github.com/Faran52/termi.
-#
-# Termi can reload the configuration while running by using the menu
-# options or the bound key (default: Command + Shift + comma on macOS and
-# Control + Shift + comma on other platforms). Not all config options can be
-# reloaded while running; some only apply to new windows and others may require
-# a full restart to take effect.
-
-# Config syntax crash course
-# ==========================
-# # The config file consists of simple key-value pairs,
-# # separated by equals signs.
-# font-family = Iosevka
-# window-padding-x = 2
-#
-# # Spacing around the equals sign does not matter.
-# # All of these are identical:
-# key=value
-# key= value
-# key =value
-# key = value
-#
-# # Any line beginning with a # is a comment. It's not possible to put
-# # a comment after a config option, since it would be interpreted as a
-# # part of the value. For example, this will have a value of "#123abc":
-# background = #123abc
-#
-# # Empty values are used to reset config keys to default.
-# key =
-#
-# # Some config options have unique syntaxes for their value,
-# # which is explained in the docs for that config option.
-# # Just for example:
-# resize-overlay-duration = 4s 200ms
+// Termi settings.
+//
+// Termi created this file because it found no settings on your system:
+//
+//   {[path]s}
+//
+// It sets nothing: Termi ships with sensible defaults for every option.
+// Set only the options you need. Run `termi +show-config --default --docs`
+// for every option with its default value and documentation.
+//
+// Reload the settings while Termi runs from the menu or with
+// Command + Shift + comma (Control + Shift + comma on other platforms).
+// Some options only apply to new windows, and a few need a restart.
+//
+// Syntax
+// ======
+// This is JSON with comments: // and /* */ comments and trailing commas are
+// allowed. Each key is an option name:
+//
+//   "font-family": "Iosevka",
+//   "font-size": 14,
+//   "window-padding-balance": true,
+//
+// A value of null resets an option to its default:
+//
+//   "background": null,
+//
+// Options that can be given more than once take an array, in order:
+//
+//   "font-family": ["Iosevka", "Symbols Nerd Font"],
+//   "keybind": ["ctrl+a=new_tab", "ctrl+w=close_surface"],
+//
+// An object gives name=value pairs, for options such as palette and keybind:
+//
+//   "palette": {{ "0": "#1d1f21", "1": "#cc6666" }},
+//   "keybind": {{ "ctrl+a": "new_tab" }},
+//
+// Some options have their own value syntax, explained in their docs:
+//
+//   "resize-overlay-duration": "4s 200ms",
+{{
+}}

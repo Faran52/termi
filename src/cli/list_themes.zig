@@ -865,16 +865,16 @@ const Preview = struct {
                 child.fill(.{ .style = self.ui_standard() });
 
                 const save_instructions = [_][]const u8{
-                    "To apply this theme, add the following line to your Termi configuration:",
+                    "To apply this theme, add the following line to your Termi settings.json:",
                     "",
-                    try alloc.print("theme = {s}", .{theme.theme}),
+                    try alloc.print("\"theme\": \"{s}\",", .{theme.theme}),
                     "",
                     "Save the configuration file and then reload it to apply the new theme.",
                     "",
                     "Or press 'w' to write an auto theme file to your system's preferred default config path.",
-                    "Then add the following line to your Termi configuration and reload:",
+                    "Then add the following line to your Termi settings.json and reload:",
                     "",
-                    "config-file = ?auto/theme.termi",
+                    "\"config-file\": \"?auto/theme.termi\",",
                     "",
                     "For more details on configuration and themes, visit the Termi documentation:",
                     "",

@@ -250,12 +250,12 @@ fn skipString(s: []const u8, start: usize) usize {
 }
 
 /// Write `input`, an old key=value config file, as settings.json to
-/// `writer`. `T` is the config type, used to write booleans and numbers
-/// as JSON values instead of text. Comments are kept as `//` comments
+/// `writer`. Values that are `true`, `false` or a JSON number are written
+/// as such, the rest as strings; this is lossless because the loader turns
+/// every value back into its text. Comments are kept as `//` comments
 /// above the key that follows them. A key that appears more than once
 /// becomes an array, in file order.
 pub fn convertKeyValue(
-    comptime T: type,
     alloc: Allocator,
     input: []const u8,
     writer: *std.Io.Writer,
@@ -324,7 +324,7 @@ pub fn convertKeyValue(
         try std.json.Stringify.encodeJsonString(group.key, .{}, writer);
         try writer.writeAll(": ");
         if (group.values.items.len == 1) {
-            try writeValue(T, writer, group.key, first.text);
+            try writeValue(writer, first.text);
         } else {
             try writer.writeAll("[\n");
             for (group.values.items, 0..) |v, vi| {
@@ -333,7 +333,7 @@ pub fn convertKeyValue(
                     try writeComments(writer, v.comments, "    ");
                 }
                 try writer.writeAll("    ");
-                try writeValue(T, writer, group.key, v.text);
+                try writeValue(writer, v.text);
                 try writer.writeAll(if (vi + 1 < group.values.items.len) ",\n" else "\n");
             }
             try writer.writeAll("  ]");
@@ -347,6 +347,59 @@ pub fn convertKeyValue(
     try writer.writeAll("}\n");
 }
 
+pub const ConvertError = Allocator.Error || std.Io.Writer.Error ||
+    std.Io.Dir.ReadFileAllocError || std.Io.File.OpenError ||
+    std.Io.Dir.RenameError || std.Io.Dir.DeleteFileError ||
+    error{ InvalidJson, WriteFailed };
+
+/// Convert the old key=value files among `legacy_paths` (absolute, in
+/// load order) into one settings.json at `settings_path`, then delete
+/// them. The new file is written next to it first and renamed into place
+/// only after it parses. Returns false, changing nothing, if none of the
+/// old files exist.
+pub fn convertFiles(
+    alloc: Allocator,
+    io: std.Io,
+    legacy_paths: []const []const u8,
+    settings_path: []const u8,
+) ConvertError!bool {
+    var arena: std.heap.ArenaAllocator = .init(alloc);
+    defer arena.deinit();
+    const a = arena.allocator();
+
+    var input: std.ArrayList(u8) = .empty;
+    var found: std.ArrayList([]const u8) = .empty;
+    for (legacy_paths) |path| {
+        const text = std.Io.Dir.cwd().readFileAlloc(io, path, a, .limited(16 * 1024 * 1024)) catch |err| switch (err) {
+            error.FileNotFound => continue,
+            else => return err,
+        };
+        try input.appendSlice(a, text);
+        try input.append(a, '\n');
+        try found.append(a, path);
+    }
+    if (found.items.len == 0) return false;
+
+    var out: std.Io.Writer.Allocating = .init(a);
+    try convertKeyValue(a, input.items, &out.writer);
+    var parse_err: ParseError = .{};
+    _ = try parse(a, out.written(), &parse_err);
+
+    const tmp_path = try std.fmt.allocPrint(a, "{s}.tmp", .{settings_path});
+    {
+        const file = try std.Io.Dir.createFileAbsolute(io, tmp_path, .{ .truncate = true });
+        defer file.close(io);
+        var buf: [4096]u8 = undefined;
+        var writer = file.writer(io, &buf);
+        try writer.interface.writeAll(out.written());
+        try writer.interface.flush();
+    }
+    try std.Io.Dir.renameAbsolute(tmp_path, settings_path, io);
+
+    for (found.items) |path| try std.Io.Dir.deleteFileAbsolute(io, path);
+    return true;
+}
+
 fn writeComments(writer: *std.Io.Writer, comments: []const []const u8, indent: []const u8) std.Io.Writer.Error!void {
     for (comments) |comment| {
         try writer.writeAll(indent);
@@ -356,47 +409,12 @@ fn writeComments(writer: *std.Io.Writer, comments: []const []const u8, indent: [
     }
 }
 
-const Kind = enum { bool, number, text };
-
-/// How `key` of `T` is written in JSON.
-fn kindOf(comptime T: type, key: []const u8) Kind {
-    const info = @typeInfo(T).@"struct";
-    inline for (info.field_names, info.field_types) |name, field_type| {
-        if (name[0] != '_' and std.mem.eql(u8, name, key)) {
-            const F = switch (@typeInfo(field_type)) {
-                .optional => |o| o.child,
-                else => field_type,
-            };
-            return switch (@typeInfo(F)) {
-                .bool => .bool,
-                .int, .float => .number,
-                else => .text,
-            };
-        }
-    }
-    return .text;
-}
-
-fn writeValue(
-    comptime T: type,
-    writer: *std.Io.Writer,
-    key: []const u8,
-    text: ?[]const u8,
-) std.Io.Writer.Error!void {
-    const kind = kindOf(T, key);
-    const t = text orelse {
-        // `key` without `=`: true for booleans; anything else had no
-        // value, so reset it.
-        return writer.writeAll(if (kind == .bool) "true" else "null");
-    };
+fn writeValue(writer: *std.Io.Writer, text: ?[]const u8) std.Io.Writer.Error!void {
+    // `key` without `=` sets a boolean key to true.
+    const t = text orelse return writer.writeAll("true");
     if (t.len == 0) return writer.writeAll("null");
-
-    switch (kind) {
-        .bool => if (std.mem.eql(u8, t, "true") or std.mem.eql(u8, t, "false")) {
-            return writer.writeAll(t);
-        },
-        .number => if (isJsonNumber(t)) return writer.writeAll(t),
-        .text => {},
+    if (std.mem.eql(u8, t, "true") or std.mem.eql(u8, t, "false") or isJsonNumber(t)) {
+        return writer.writeAll(t);
     }
     try std.json.Stringify.encodeJsonString(t, .{}, writer);
 }
@@ -497,16 +515,6 @@ test "parse: errors carry a line" {
 }
 
 test "convertKeyValue" {
-    const Cfg = struct {
-        @"font-family": []const u8 = "",
-        @"font-size": f32 = 13,
-        @"window-padding-balance": bool = false,
-        @"window-padding-x": u32 = 2,
-        @"confirm-close-surface": enum { true, false, always } = .true,
-        keybind: []const u8 = "",
-        _diagnostics: u8 = 0,
-    };
-
     const input =
         \\# Font
         \\font-family = MesloLGS NF
@@ -527,7 +535,7 @@ test "convertKeyValue" {
 
     var out: std.Io.Writer.Allocating = .init(testing.allocator);
     defer out.deinit();
-    try convertKeyValue(Cfg, testing.allocator, input, &out.writer);
+    try convertKeyValue(testing.allocator, input, &out.writer);
 
     try testing.expectEqualStrings(
         \\{
@@ -538,14 +546,14 @@ test "convertKeyValue" {
         \\  // Look
         \\  "window-padding-x": 10,
         \\  "window-padding-balance": true,
-        \\  "confirm-close-surface": "false",
+        \\  "confirm-close-surface": false,
         \\  "keybind": [
         \\    "ctrl+a=new_tab",
         \\    // second binding
         \\    "ctrl+b=close_surface"
         \\  ],
         \\  "background": null,
-        \\  "unknown-key": "7"
+        \\  "unknown-key": 7
         \\
         \\  // the end
         \\}
@@ -570,4 +578,43 @@ test "convertKeyValue" {
     };
     try testing.expectEqual(args.len, entries.len);
     for (args, entries) |e, got| try testing.expectEqualStrings(e, got.arg);
+}
+
+test "convertFiles" {
+    const io = testing.io;
+
+    var tmp = testing.tmpDir(.{});
+    defer tmp.cleanup();
+    const dir = try tmp.dir.realPathFileAlloc(io, ".", testing.allocator);
+    defer testing.allocator.free(dir);
+
+    const legacy = try std.fs.path.join(testing.allocator, &.{ dir, "config.termi" });
+    defer testing.allocator.free(legacy);
+    const missing = try std.fs.path.join(testing.allocator, &.{ dir, "config" });
+    defer testing.allocator.free(missing);
+    const settings = try std.fs.path.join(testing.allocator, &.{ dir, "settings.json" });
+    defer testing.allocator.free(settings);
+
+    // Nothing to convert.
+    try testing.expect(!try convertFiles(testing.allocator, io, &.{missing}, settings));
+
+    try tmp.dir.writeFile(io, .{ .sub_path = "config.termi", .data = "# size\nfont-size = 14.5\n" });
+    try testing.expect(try convertFiles(testing.allocator, io, &.{ missing, legacy }, settings));
+
+    const got = try tmp.dir.readFileAlloc(io, "settings.json", testing.allocator, .limited(4096));
+    defer testing.allocator.free(got);
+    try testing.expectEqualStrings("{\n  // size\n  \"font-size\": 14.5\n}\n", got);
+    try testing.expectError(error.FileNotFound, tmp.dir.access(io, "config.termi", .{}));
+    try testing.expectError(error.FileNotFound, tmp.dir.access(io, "settings.json.tmp", .{}));
+}
+
+test "the settings template parses and sets nothing" {
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+    const alloc = arena.allocator();
+
+    const text = try std.fmt.allocPrint(alloc, @embedFile("config-template"), .{ .path = "/x/settings.json" });
+    var err: ParseError = .{};
+    const entries = try parse(alloc, text, &err);
+    try testing.expectEqual(0, entries.len);
 }

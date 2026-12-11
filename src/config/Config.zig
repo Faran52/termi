@@ -2496,7 +2496,8 @@ keybind: Keybinds = .{},
 
 /// When this is true, the default configuration file paths will be loaded.
 /// The default configuration file paths are currently only the XDG
-/// config path ($XDG_CONFIG_HOME/termi/config.termi).
+/// config path ($XDG_CONFIG_HOME/termi/settings.json) and, on macOS, the
+/// Application Support settings.json.
 ///
 /// If this is false, the default configuration paths will not be loaded.
 /// This is targeted directly at using Termi from the CLI in a way
@@ -3894,83 +3895,76 @@ fn writeConfigTemplate(path: []const u8) !void {
 }
 
 /// Load configurations from the default configuration files. The default
-/// configuration file is at `$XDG_CONFIG_HOME/termi/config.termi`.
+/// configuration file is `$XDG_CONFIG_HOME/termi/settings.json`.
 ///
 /// On macOS, `$HOME/Library/Application Support/$CFBundleIdentifier/`
 /// is also loaded.
 ///
-/// The legacy `config` file (without extension) is first loaded,
-/// then `config.termi`.
+/// Where a directory has no settings.json yet, its old key=value files
+/// (`config`, then `config.termi`) are converted once into settings.json
+/// and deleted.
 pub fn loadDefaultFiles(self: *Config, alloc: Allocator) !void {
-    // Load XDG first
-    const legacy_xdg_path = try file_load.legacyDefaultXdgPath(alloc);
-    defer alloc.free(legacy_xdg_path);
     const xdg_path = try file_load.defaultXdgPath(alloc);
     defer alloc.free(xdg_path);
-    const xdg_loaded: bool = xdg_loaded: {
-        const legacy_xdg_action = self.loadOptionalFile(alloc, legacy_xdg_path);
-        const xdg_action = self.loadOptionalFile(alloc, xdg_path);
-        if (xdg_action != .not_found and legacy_xdg_action != .not_found) {
-            log.warn("both config files `{s}` and `{s}` exist.", .{ legacy_xdg_path, xdg_path });
-            log.warn("loading them both in that order", .{});
-            break :xdg_loaded true;
-        }
+    const xdg_legacy = try file_load.legacyXdgPaths(alloc);
+    defer file_load.freePaths(alloc, xdg_legacy);
+    const xdg_loaded = try self.loadDefaultDir(alloc, xdg_path, xdg_legacy);
 
-        break :xdg_loaded xdg_action != .not_found or
-            legacy_xdg_action != .not_found;
-    };
-
-    // On macOS load the app support directory as well
-    if (comptime builtin.target.os.tag == .macos) {
-        const legacy_app_support_path = try file_load.legacyDefaultAppSupportPath(alloc);
-        defer alloc.free(legacy_app_support_path);
-        const app_support_path = try file_load.preferredAppSupportPath(alloc);
+    // On macOS load the app support directory as well, and create the
+    // template file only there.
+    const template_path = if (comptime builtin.target.os.tag == .macos) path: {
+        const app_support_path = try file_load.defaultAppSupportPath(alloc);
         defer alloc.free(app_support_path);
-        const app_support_loaded: bool = loaded: {
-            const legacy_app_support_action = self.loadOptionalFile(
-                alloc,
-                legacy_app_support_path,
-            );
+        const app_support_legacy = try file_load.legacyAppSupportPaths(alloc);
+        defer file_load.freePaths(alloc, app_support_legacy);
+        if (try self.loadDefaultDir(alloc, app_support_path, app_support_legacy) or xdg_loaded) return;
+        break :path try alloc.dupe(u8, app_support_path);
+    } else path: {
+        if (xdg_loaded) return;
+        break :path try alloc.dupe(u8, xdg_path);
+    };
+    defer alloc.free(template_path);
 
-            // The app support path and legacy may be the same, since we
-            // use the `preferred` call above. If its the same, avoid
-            // a double-load.
-            const app_support_action: OptionalFileAction = if (!std.mem.eql(
-                u8,
-                legacy_app_support_path,
-                app_support_path,
-            )) self.loadOptionalFile(
-                alloc,
-                app_support_path,
-            ) else .not_found;
+    writeConfigTemplate(template_path) catch |err| {
+        log.warn("error creating template config file err={}", .{err});
+    };
+}
 
-            if (app_support_action != .not_found and legacy_app_support_action != .not_found) {
-                log.warn(
-                    "both config files `{s}` and `{s}` exist.",
-                    .{ legacy_app_support_path, app_support_path },
-                );
-                log.warn("loading them both in that order", .{});
-                break :loaded true;
-            }
+/// Load the settings.json at `path`. If there is none, convert the old
+/// key=value files in `legacy` into it first; if that fails, report it and
+/// load the old files as they are. Returns whether any file was found.
+fn loadDefaultDir(
+    self: *Config,
+    alloc: Allocator,
+    path: []const u8,
+    legacy: []const []const u8,
+) !bool {
+    if (self.loadOptionalFile(alloc, path) != .not_found) return true;
 
-            break :loaded app_support_action != .not_found or
-                legacy_app_support_action != .not_found;
-        };
+    const converted = jsonpkg.convertFiles(alloc, global.io(), legacy, path) catch |err| {
+        log.warn("could not convert old config files to {s} err={}", .{ path, err });
+        if (self._arena == null) self._arena = .init(alloc);
+        const arena = self._arena.?.allocator();
+        try self._diagnostics.append(arena, .{
+            .message = try arena.printSentinel(
+                "could not convert the old config file to settings.json ({}); still reading the old file",
+                .{err},
+                0,
+            ),
+            .location = .{ .file = .{ .path = try arena.dupe(u8, path), .line = 0 } },
+        });
 
-        // If both files are not found, then we create a template file.
-        // For macOS, we only create the template file in the app support
-        if (!app_support_loaded and !xdg_loaded) {
-            writeConfigTemplate(app_support_path) catch |err| {
-                log.warn("error creating template config file err={}", .{err});
-            };
+        var found = false;
+        for (legacy) |p| {
+            if (self.loadOptionalFile(alloc, p) != .not_found) found = true;
         }
-    } else {
-        if (!xdg_loaded) {
-            writeConfigTemplate(xdg_path) catch |err| {
-                log.warn("error creating template config file err={}", .{err});
-            };
-        }
-    }
+        return found;
+    };
+    if (!converted) return false;
+
+    log.info("converted old config files to {s}", .{path});
+    _ = self.loadOptionalFile(alloc, path);
+    return true;
 }
 
 /// Load and parse the CLI args.

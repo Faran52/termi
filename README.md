@@ -21,7 +21,9 @@ zig build test       # Zig and Xcode unit tests
 
 ## Configuration
 
-`~/Library/Application Support/com.faran52.termi/config.termi`.
+`~/Library/Application Support/com.faran52.termi/settings.json`: JSON with comments
+(`//`, `/* */`) and trailing commas allowed. An old `config.termi` there is converted into it
+once, on first launch, and then deleted.
 
 ## Licence
 

@@ -31,9 +31,9 @@ pub const Options = struct {
 /// this yet.
 ///
 /// The filepath opened is the default user-specific configuration
-/// file, which is typically located at `$XDG_CONFIG_HOME/termi/config.termi`.
+/// file, which is typically located at `$XDG_CONFIG_HOME/termi/settings.json`.
 /// On macOS, this may also be located at
-/// `~/Library/Application Support/com.faran52.termi/config.termi`.
+/// `~/Library/Application Support/com.faran52.termi/settings.json`.
 /// On macOS, whichever path exists and is non-empty will be prioritized,
 /// prioritizing the Application Support directory if neither are
 /// non-empty.

@@ -1,15 +1,15 @@
 # FILES
 
-_\$XDG_CONFIG_HOME/termi/config.termi_
+_\$XDG_CONFIG_HOME/termi/settings.json_
 
 : Location of the default configuration file.
 
-_\$HOME/Library/Application Support/com.faran52.termi/config.termi_
+_\$HOME/Library/Application Support/com.faran52.termi/settings.json_
 
 : **On macOS**, location of the default configuration file. This location takes
 precedence over the XDG environment locations.
 
-_\$LOCALAPPDATA/termi/config.termi_
+_\$LOCALAPPDATA/termi/settings.json_
 
 : **On Windows**, if _\$XDG_CONFIG_HOME_ is not set, _\$LOCALAPPDATA_ will be searched
 for configuration files.

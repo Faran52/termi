@@ -7,92 +7,67 @@ const global = @import("../global.zig");
 
 const log = std.log.scoped(.config);
 
-/// Default path for the XDG home configuration file. Returned value
-/// must be freed by the caller.
+/// The user configuration file name: JSON with comments (see `json.zig`).
+pub const settings_name = "settings.json";
+
+/// Old key=value configuration file names, in load order. On first
+/// launch they are converted once into settings.json and deleted.
+pub const legacy_names = [_][]const u8{ "config", "config.termi" };
+
+fn xdgPath(alloc: Allocator, name: []const u8) ![]const u8 {
+    var environ_map = try global.environMap();
+    defer environ_map.deinit();
+    const subdir = try std.fs.path.join(alloc, &.{ "termi", name });
+    defer alloc.free(subdir);
+    return try internal_os.xdg.config(
+        global.io(),
+        alloc,
+        &environ_map,
+        .{ .subdir = subdir },
+    );
+}
+
+/// Default path for the XDG home configuration file
+/// (`$XDG_CONFIG_HOME/termi/settings.json`). Returned value must be freed
+/// by the caller.
 pub fn defaultXdgPath(alloc: Allocator) ![]const u8 {
-    var environ_map = try global.environMap();
-    defer environ_map.deinit();
-    return try internal_os.xdg.config(
-        global.io(),
-        alloc,
-        &environ_map,
-        .{ .subdir = "termi/config.termi" },
-    );
+    return try xdgPath(alloc, settings_name);
 }
 
-/// Default path for the XDG home configuration file without an extension.
-/// Returned value must be freed by the caller.
-pub fn legacyDefaultXdgPath(alloc: Allocator) ![]const u8 {
-    var environ_map = try global.environMap();
-    defer environ_map.deinit();
-    return try internal_os.xdg.config(
-        global.io(),
-        alloc,
-        &environ_map,
-        .{ .subdir = "termi/config" },
-    );
-}
-
-/// Preferred default path for the XDG home configuration file.
-/// Returned value must be freed by the caller.
-pub fn preferredXdgPath(alloc: Allocator) ![]const u8 {
-    // If the XDG path exists, use that.
-    const xdg_path = try defaultXdgPath(alloc);
-    if (open(global.io(), xdg_path)) |f| {
-        f.close(global.io());
-        return xdg_path;
-    } else |_| {}
-
-    // Try the legacy path
-    errdefer alloc.free(xdg_path);
-    const legacy_xdg_path = try legacyDefaultXdgPath(alloc);
-    if (open(global.io(), legacy_xdg_path)) |f| {
-        f.close(global.io());
-        alloc.free(xdg_path);
-        return legacy_xdg_path;
-    } else |_| {}
-
-    // Legacy path and XDG path both don't exist. Return the
-    // new one.
-    alloc.free(legacy_xdg_path);
-    return xdg_path;
+/// Paths of the old key=value files in the XDG directory, in load order.
+/// The caller frees each path and the slice.
+pub fn legacyXdgPaths(alloc: Allocator) ![]const []const u8 {
+    var paths: std.ArrayList([]const u8) = .empty;
+    errdefer {
+        for (paths.items) |p| alloc.free(p);
+        paths.deinit(alloc);
+    }
+    for (legacy_names) |name| try paths.append(alloc, try xdgPath(alloc, name));
+    return try paths.toOwnedSlice(alloc);
 }
 
 /// Default path for the macOS Application Support configuration file.
 /// Returned value must be freed by the caller.
 pub fn defaultAppSupportPath(alloc: Allocator) ![]const u8 {
-    return try internal_os.macos.appSupportDir(alloc, "config.termi");
+    return try internal_os.macos.appSupportDir(alloc, settings_name);
 }
 
-/// Default path for the macOS Application Support configuration file
-/// without an extension. Returned value must be freed by the caller.
-pub fn legacyDefaultAppSupportPath(alloc: Allocator) ![]const u8 {
-    return try internal_os.macos.appSupportDir(alloc, "config");
+/// Paths of the old key=value files in Application Support, in load
+/// order. The caller frees each path and the slice.
+pub fn legacyAppSupportPaths(alloc: Allocator) ![]const []const u8 {
+    var paths: std.ArrayList([]const u8) = .empty;
+    errdefer {
+        for (paths.items) |p| alloc.free(p);
+        paths.deinit(alloc);
+    }
+    for (legacy_names) |name| try paths.append(alloc, try internal_os.macos.appSupportDir(alloc, name));
+    return try paths.toOwnedSlice(alloc);
 }
 
-/// Preferred default path for the macOS Application Support configuration file.
-/// Returned value must be freed by the caller.
-pub fn preferredAppSupportPath(alloc: Allocator) ![]const u8 {
-    // If the app support path exists, use that.
-    const app_support_path = try defaultAppSupportPath(alloc);
-    if (open(global.io(), app_support_path)) |f| {
-        f.close(global.io());
-        return app_support_path;
-    } else |_| {}
-
-    // Try the legacy path
-    errdefer alloc.free(app_support_path);
-    const legacy_app_support_path = try legacyDefaultAppSupportPath(alloc);
-    if (open(global.io(), legacy_app_support_path)) |f| {
-        f.close(global.io());
-        alloc.free(app_support_path);
-        return legacy_app_support_path;
-    } else |_| {}
-
-    // Legacy path and app support path both don't exist. Return the
-    // new one.
-    alloc.free(legacy_app_support_path);
-    return app_support_path;
+/// Free a slice returned by `legacyXdgPaths` or `legacyAppSupportPaths`.
+pub fn freePaths(alloc: Allocator, paths: []const []const u8) void {
+    for (paths) |p| alloc.free(p);
+    alloc.free(paths);
 }
 
 /// Returns the path to the preferred default configuration file.
@@ -105,27 +80,28 @@ pub fn preferredAppSupportPath(alloc: Allocator) ![]const u8 {
 pub fn preferredDefaultFilePath(alloc: Allocator) ![]const u8 {
     switch (builtin.target.os.tag) {
         .macos => {
-            // macOS prefers the Application Support directory
-            // if it exists.
-            const app_support_path = try preferredAppSupportPath(alloc);
-            const app_support_file = open(global.io(), app_support_path) catch {
-                // Try the XDG path if it exists
-                const xdg_path = try preferredXdgPath(alloc);
-                const xdg_file = open(global.io(), xdg_path) catch {
-                    // If neither file exists, use app support
-                    alloc.free(xdg_path);
-                    return app_support_path;
-                };
-                xdg_file.close(global.io());
+            // macOS prefers the Application Support directory, then XDG
+            // if only that exists.
+            const app_support_path = try defaultAppSupportPath(alloc);
+            if (open(global.io(), app_support_path)) |f| {
+                f.close(global.io());
+                return app_support_path;
+            } else |_| {}
+
+            errdefer alloc.free(app_support_path);
+            const xdg_path = try defaultXdgPath(alloc);
+            if (open(global.io(), xdg_path)) |f| {
+                f.close(global.io());
                 alloc.free(app_support_path);
                 return xdg_path;
-            };
-            app_support_file.close(global.io());
+            } else |_| {}
+
+            alloc.free(xdg_path);
             return app_support_path;
         },
 
         // All other platforms use XDG only
-        else => return try preferredXdgPath(alloc),
+        else => return try defaultXdgPath(alloc),
     }
 }
 

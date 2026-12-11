@@ -6,64 +6,54 @@
 
 # DESCRIPTION
 
-To configure Termi, you must use a configuration file. GUI-based configuration
-is on the roadmap but not yet supported. The configuration file must be placed
-at `$XDG_CONFIG_HOME/termi/config.termi`, which defaults to `~/.config/termi/config.termi`
-if the [XDG environment is not set](https://specifications.freedesktop.org/basedir-spec/basedir-spec-latest.html).
+To configure Termi, edit the configuration file, `settings.json`. It must be placed at `$XDG_CONFIG_HOME/termi/settings.json`,
+which defaults to `~/.config/termi/settings.json` if the
+[XDG environment is not set](https://specifications.freedesktop.org/basedir-spec/basedir-spec-latest.html).
 
 **If you are using macOS, the configuration file can also be placed at
-`$HOME/Library/Application Support/com.faran52.termi/config.termi`.** This is the
+`$HOME/Library/Application Support/com.faran52.termi/settings.json`.** This is the
 default configuration location for macOS. It will be searched before any of the
 XDG environment locations listed above.
 
-The file format is documented below as an example:
+An old key=value `config.termi` (or `config`) in either location, with no
+`settings.json` beside it, is converted into `settings.json` once and deleted.
 
-    # The syntax is "key = value". The whitespace around the equals doesn't matter.
-    background = 282c34
-    foreground= ffffff
+The file is JSON with comments: `//` and `/* */` comments and trailing commas
+are allowed. Each key is an option name. An array gives an option that can be
+repeated once per element, an object gives `name=value` pairs, and `null`
+resets an option to its default. For example:
 
-    # Blank lines are ignored!
+    {
+      // Each key is an option name.
+      "background": "282c34",
+      "foreground": "ffffff",
 
-    keybind = ctrl+z=close_surface
-    keybind = ctrl+d=new_split:right
+      "keybind": ["ctrl+z=close_surface", "ctrl+d=new_split:right"],
 
-    # Colors can be changed by setting the 16 colors of `palette`, which each color
-    # being defined as regular and bold.
-    #
-    # black
-    palette = 0=#1d2021
-    palette = 8=#7c6f64
-    # red
-    palette = 1=#cc241d
-    palette = 9=#fb4934
-    # green
-    palette = 2=#98971a
-    palette = 10=#b8bb26
-    # yellow
-    palette = 3=#d79921
-    palette = 11=#fabd2f
-    # blue
-    palette = 4=#458588
-    palette = 12=#83a598
-    # purple
-    palette = 5=#b16286
-    palette = 13=#d3869b
-    # aqua
-    palette = 6=#689d6a
-    palette = 14=#8ec07c
-    # white
-    palette = 7=#a89984
-    palette = 15=#fbf1c7
+      // Colors can be changed by setting the 16 colors of `palette`.
+      "palette": {
+        "0": "#1d2021", "8": "#7c6f64",  // black
+        "1": "#cc241d", "9": "#fb4934",  // red
+        "2": "#98971a", "10": "#b8bb26", // green
+        "3": "#d79921", "11": "#fabd2f", // yellow
+        "4": "#458588", "12": "#83a598", // blue
+        "5": "#b16286", "13": "#d3869b", // purple
+        "6": "#689d6a", "14": "#8ec07c", // aqua
+        "7": "#a89984", "15": "#fbf1c7", // white
+      },
+    }
+
+Files named with `config-file` and theme files keep the key=value format
+(`key = value` per line, `#` comments).
 
 You can view all available configuration options and their documentation by
 executing the command `termi +show-config --default --docs`. Note that this will
 output the full default configuration with docs to stdout, so you may want to
 pipe that through a pager, an editor, etc.
 
-Note: You'll see a lot of weird blank configurations like `font-family =`. This
-is a valid syntax to specify the default behavior (no value). The `+show-config`
-outputs it so it's clear that key is defaulting and also to have something to
-attach the doc comment to.
+Note: `+show-config` prints the key=value format, and you'll see a lot of blank
+configurations like `font-family =`. That is how it shows a key at its default
+(no value); in settings.json the same is `"font-family": null`.
 
 You can also see and read all available configuration options in the source
 Config structure. The available keys are the keys verbatim, and their possible

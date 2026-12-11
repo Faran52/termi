@@ -13,7 +13,7 @@ struct SettingsView: View {
                     .font(.title)
                     .symbolRenderingMode(.hierarchical)
                 Text("You can't configure settings in the GUI yet. To modify settings, " +
-                     "edit ~/Library/Application Support/com.faran52.termi/config.termi and reload the configuration.")
+                     "edit ~/Library/Application Support/com.faran52.termi/settings.json and reload the configuration.")
                 .multilineTextAlignment(.leading)
                 .lineLimit(nil)
             }
