@@ -2,7 +2,7 @@
 
 A clean, minimal terminal for macOS: a fast terminal engine written in Zig, behind a native Swift interface.
 
-Apple Silicon only.
+Requires macOS 26 or later on Apple Silicon.
 
 ## Planned
 
