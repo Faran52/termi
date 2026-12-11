@@ -1152,11 +1152,3 @@ msgstr "Повтори го последното вратено дејство."
 #: src/input/command.zig:703
 msgid "Quit the application."
 msgstr "Прекини ја апликацијата."
-
-#: src/input/command.zig:708
-msgid "Termi"
-msgstr "Termi"
-
-#: src/input/command.zig:709
-msgid "Put a little Termi in your terminal."
-msgstr "Внеси мал Termi во твојот терминал."

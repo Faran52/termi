@@ -7,7 +7,7 @@
 # On mismatch, the candidate is copied to the repository root.
 
 # offset 0x00000000: snapshot envelope
-47 48 4f 53 54 53 4e 50 01 00 # 0x00000000
+54 45 52 4d 49 53 4e 50 01 00 # 0x00000000
 
 # offset 0x0000000a: terminal record, payload 912 bytes
 01 00 90 03 00 00 ec 96 15 62 04 00 02 00 28 00 # 0x0000000a

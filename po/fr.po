@@ -1154,11 +1154,3 @@ msgstr "Rétablir la dernière action annulée."
 #: src/input/command.zig:703
 msgid "Quit the application."
 msgstr "Quitter l'application."
-
-#: src/input/command.zig:708
-msgid "Termi"
-msgstr "Termi"
-
-#: src/input/command.zig:709
-msgid "Put a little Termi in your terminal."
-msgstr "Mettre un petit Termi dans votre terminal."

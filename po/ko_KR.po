@@ -1110,11 +1110,3 @@ msgstr "마지막으로 실행 취소한 작업을 다시 실행합니다."
 #: src/input/command.zig:703
 msgid "Quit the application."
 msgstr "애플리케이션을 종료합니다."
-
-#: src/input/command.zig:708
-msgid "Termi"
-msgstr "Termi"
-
-#: src/input/command.zig:709
-msgid "Put a little Termi in your terminal."
-msgstr "터미널에 작은 유령 하나를 입력합니다."

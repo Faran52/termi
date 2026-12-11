@@ -1125,11 +1125,3 @@ msgstr "Pakartoti paskutinį atšauktą veiksmą."
 #: src/input/command.zig:703
 msgid "Quit the application."
 msgstr "Išeiti iš programos."
-
-#: src/input/command.zig:708
-msgid "Termi"
-msgstr "Termi"
-
-#: src/input/command.zig:709
-msgid "Put a little Termi in your terminal."
-msgstr "Įleiskite truputį Termi į savo terminalą."

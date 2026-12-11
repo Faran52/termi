@@ -13,7 +13,7 @@
 //!
 //! | Offset | Size | Field                |
 //! | -----: | ---: | :------------------- |
-//! |      0 |    8 | Magic (`GHOSTSNP`)   |
+//! |      0 |    8 | Magic (`TERMISNP`)   |
 //! |      8 |    2 | Version (`u16`)      |
 
 const std = @import("std");
@@ -22,7 +22,7 @@ const io = @import("io.zig");
 
 /// Identifies a Termi terminal snapshot and rejects unrelated input before
 /// any record decoding begins. All eight bytes are part of the wire value.
-pub const magic = "GHOSTSNP";
+pub const magic = "TERMISNP";
 
 /// The complete compatibility boundary for snapshot layout and behavior.
 /// Version 1 readers require this value to match exactly.
@@ -86,10 +86,10 @@ test "golden encoding" {
 }
 
 test "reject invalid magic and version" {
-    var invalid_magic: std.Io.Reader = .fixed("GHOSTSNX\x01\x00");
+    var invalid_magic: std.Io.Reader = .fixed("TERMISNX\x01\x00");
     try std.testing.expectError(error.InvalidMagic, decode(&invalid_magic));
 
-    var invalid_version: std.Io.Reader = .fixed("GHOSTSNP\x00\x00");
+    var invalid_version: std.Io.Reader = .fixed("TERMISNP\x00\x00");
     try std.testing.expectError(
         error.UnsupportedVersion,
         decode(&invalid_version),

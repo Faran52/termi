@@ -1150,11 +1150,3 @@ msgstr "Athdhéan an gníomh deireanach a cealaíodh."
 #: src/input/command.zig:703
 msgid "Quit the application."
 msgstr "Scoir an feidhmchlár."
-
-#: src/input/command.zig:708
-msgid "Termi"
-msgstr "Termi"
-
-#: src/input/command.zig:709
-msgid "Put a little Termi in your terminal."
-msgstr "Cuir Ghosttín i do teirminéal."

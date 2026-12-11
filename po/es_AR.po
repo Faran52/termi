@@ -1135,11 +1135,3 @@ msgstr "Rehace la última acción deshecha."
 #: src/input/command.zig:703
 msgid "Quit the application."
 msgstr "Sale de la aplicación."
-
-#: src/input/command.zig:708
-msgid "Termi"
-msgstr "Termi"
-
-#: src/input/command.zig:709
-msgid "Put a little Termi in your terminal."
-msgstr "Poné un pequeño Termi en tu terminal."

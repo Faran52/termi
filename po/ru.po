@@ -1123,11 +1123,3 @@ msgstr "Повторить последнее отменённое действ�
 #: src/input/command.zig:703
 msgid "Quit the application."
 msgstr "Выйти из приложения."
-
-#: src/input/command.zig:708
-msgid "Termi"
-msgstr "Termi"
-
-#: src/input/command.zig:709
-msgid "Put a little Termi in your terminal."
-msgstr "Вставить в терминал маленького Termi."

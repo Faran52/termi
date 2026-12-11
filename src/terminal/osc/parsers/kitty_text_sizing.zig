@@ -234,12 +234,12 @@ test "OSC 66: UTF-8" {
 
     var p: Parser = .init(null);
 
-    const input = "66;;👻魑魅魍魉ゴースッティ";
+    const input = "66;;→魑魅魍魉テルミ";
     for (input) |ch| p.next(ch);
 
     const cmd = p.end('\x1b').?.*;
     try testing.expect(cmd == .kitty_text_sizing);
-    try testing.expectEqualStrings("👻魑魅魍魉ゴースッティ", cmd.kitty_text_sizing.text);
+    try testing.expectEqualStrings("→魑魅魍魉テルミ", cmd.kitty_text_sizing.text);
 }
 
 test "OSC 66: unsafe UTF-8" {

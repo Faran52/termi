@@ -1150,11 +1150,3 @@ msgstr "Berregin desegindako azken eragiketa."
 #: src/input/command.zig:703
 msgid "Quit the application."
 msgstr "Itxi aplikazioa"
-
-#: src/input/command.zig:708
-msgid "Termi"
-msgstr "Termi"
-
-#: src/input/command.zig:709
-msgid "Put a little Termi in your terminal."
-msgstr "Jarri Termi txiki bat zure terminalean."

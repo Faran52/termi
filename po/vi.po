@@ -1118,11 +1118,3 @@ msgstr "Làm lại hành động vừa hoàn tác."
 #: src/input/command.zig:703
 msgid "Quit the application."
 msgstr "Thoát ứng dụng."
-
-#: src/input/command.zig:708
-msgid "Termi"
-msgstr "Termi"
-
-#: src/input/command.zig:709
-msgid "Put a little Termi in your terminal."
-msgstr "Mang một chút Termi vào terminal của bạn."

@@ -1148,11 +1148,3 @@ msgstr "Повтаряне на последното отменено дейст
 #: src/input/command.zig:703
 msgid "Quit the application."
 msgstr "Излизане от приложението."
-
-#: src/input/command.zig:708
-msgid "Termi"
-msgstr "Termi"
-
-#: src/input/command.zig:709
-msgid "Put a little Termi in your terminal."
-msgstr "Добавете малко Termi в терминала си."

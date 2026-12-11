@@ -213,7 +213,7 @@ extension Termi {
         // A small delay that is introduced before a title change to avoid flickers
         private var titleChangeTimer: Timer?
 
-        // A timer to fallback to ghost emoji if no title is set within the grace period
+        // A timer to fall back to "Termi" if no title is set within the grace period
         private var titleFallbackTimer: Timer?
 
         // Timer to remove progress report after 15 seconds
@@ -297,12 +297,12 @@ extension Termi {
                 return String(cString: text.text)
             }
 
-            // Set a timer to show the ghost emoji after 500ms if no title is set
+            // Set a timer to show "Termi" after 500ms if no title is set
             // Scheduled on the main run loop, so the block runs on main.
             titleFallbackTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: false) { [weak self] _ in
                 MainActor.assumeIsolated {
                     if let self, self.title.isEmpty {
-                        self.title = "👻"
+                        self.title = "Termi"
                     }
                 }
             }

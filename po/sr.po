@@ -1114,11 +1114,3 @@ msgstr "Понови последњу опозвану радњу."
 #: src/input/command.zig:703
 msgid "Quit the application."
 msgstr "Изађи из програма."
-
-#: src/input/command.zig:708
-msgid "Termi"
-msgstr "Termi"
-
-#: src/input/command.zig:709
-msgid "Put a little Termi in your terminal."
-msgstr "Убаци мало Termi-ја у свој терминал."

@@ -1117,11 +1117,3 @@ msgstr "Аднавіць апошняе адмененае дзеянне."
 #: src/input/command.zig:703
 msgid "Quit the application."
 msgstr "Выйсці з праграмы."
-
-#: src/input/command.zig:708
-msgid "Termi"
-msgstr "Termi"
-
-#: src/input/command.zig:709
-msgid "Put a little Termi in your terminal."
-msgstr "Дадаць трохі Termi ў свой тэрмінал."

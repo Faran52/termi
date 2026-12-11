@@ -697,16 +697,11 @@ fn actionCommands(action: Action.Key) []const Command {
             .description = i18n.N_("Quit the application."),
         }},
 
-        .text => comptime &.{.{
-            .action = .{ .text = "👻" },
-            .title = i18n.N_("Termi"),
-            .description = i18n.N_("Put a little Termi in your terminal."),
-        }},
-
         // No commands because they're parameterized and there
         // aren't obvious values users would use. It is possible that
         // these may have commands in the future if there are very
         // common values that users tend to use.
+        .text,
         .csi,
         .esc,
         .cursor_key,

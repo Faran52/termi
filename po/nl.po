@@ -1139,11 +1139,3 @@ msgstr "Voer de laatst ongedaan gemaakte actie opnieuw uit."
 #: src/input/command.zig:703
 msgid "Quit the application."
 msgstr "Sluit de applicatie af."
-
-#: src/input/command.zig:708
-msgid "Termi"
-msgstr "Termi"
-
-#: src/input/command.zig:709
-msgid "Put a little Termi in your terminal."
-msgstr "Een beetje Termi in je terminal."

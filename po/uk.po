@@ -1120,11 +1120,3 @@ msgstr "Повторити останню скасовану дію."
 #: src/input/command.zig:703
 msgid "Quit the application."
 msgstr "Вийти із застосунку."
-
-#: src/input/command.zig:708
-msgid "Termi"
-msgstr "Привид Termi"
-
-#: src/input/command.zig:709
-msgid "Put a little Termi in your terminal."
-msgstr "Вставити маленького Termi у ваш термінал."

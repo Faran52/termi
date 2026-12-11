@@ -1123,11 +1123,3 @@ msgstr "Son geri alınmış eylemi yineleyin."
 #: src/input/command.zig:703
 msgid "Quit the application."
 msgstr "Uygulamadan çıkın."
-
-#: src/input/command.zig:708
-msgid "Termi"
-msgstr "Termi"
-
-#: src/input/command.zig:709
-msgid "Put a little Termi in your terminal."
-msgstr "Uçbiriminize minik bir Termi koyun."

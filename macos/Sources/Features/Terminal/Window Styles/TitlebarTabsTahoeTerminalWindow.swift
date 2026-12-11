@@ -287,7 +287,7 @@ class TitlebarTabsTahoeTerminalWindow: TransparentTitlebarTerminalWindow, NSTool
     @Observable
     class ViewModel {
         var titleFont: NSFont?
-        var title: String = "👻 Termi"
+        var title: String = "Termi"
         var hasTabBar: Bool = false
         var isMainWindow: Bool = true
     }
@@ -335,7 +335,7 @@ extension TitlebarTabsTahoeTerminalWindow {
     }
 }
 
-/// A "Ghosting" Hosting View, that acts like it's not there
+/// A hosting view that ignores clicks, so they pass through to the views below
 private class ClickThroughHostingView<Content: View>: NSHostingView<Content> {
     override func hitTest(_ point: NSPoint) -> NSView? {
         nil

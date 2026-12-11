@@ -1131,11 +1131,3 @@ msgstr "Gjør om den siste angrede handlingen."
 #: src/input/command.zig:703
 msgid "Quit the application."
 msgstr "Avslutt programmet."
-
-#: src/input/command.zig:708
-msgid "Termi"
-msgstr "Termi"
-
-#: src/input/command.zig:709
-msgid "Put a little Termi in your terminal."
-msgstr "Legg en liten Termi i terminalen din."
