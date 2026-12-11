@@ -1,5 +1,4 @@
 import AppKit
-import Combine
 import SwiftUI
 import CoreText
 import UserNotifications
@@ -137,7 +136,7 @@ extension Termi {
         }
 
         // Cancellable for the debounced accessibility selection-change post.
-        private var accessibilitySelectionCancellable: AnyCancellable?
+        @ObservationIgnored private var accessibilitySelectionTask: Task<Void, Never>?
 
         // Whether the pointer should be visible or not
         private(set) var pointerStyle: CursorStyle = .horizontalText
@@ -370,33 +369,17 @@ extension Termi {
                 }
             }
 
-            // A drag can emit multiple selection changes. Debounce so screen
-            // readers hear one announcement once the selection settles.
-            accessibilitySelectionCancellable = NotificationCenter.default
-                // The publisher retains its object, so filtering with a weak capture
-                // avoids a cycle between self and the stored cancellable.
-                // But we also need to be careful to do the map below (see
-                // comment below)
-                .publisher(for: .termiSelectionDidChange)
-                .filter { [weak self] notification in
-                    guard let self else { return false }
-                    return notification.object as AnyObject? === self
-                }
-                .map { _ in
-                    // Debounce retains its latest upstream value. In this
-                    // case its a Notification, which retains its object,
-                    // which is a surface. So this creates a retain cycle.
-                    // This discards the notification before debounce.
-                }
-                .debounce(for: .milliseconds(100), scheduler: DispatchQueue.main)
-                .sink { [weak self] in
-                    guard let self else { return }
-                    NSAccessibility.post(element: self, notification: .selectedTextChanged)
-                }
-
             // Before we initialize the surface we want to register our notifications
             // so there is no window where we can't receive them.
             let center = NotificationCenter.default
+            // A drag can emit multiple selection changes. Debounce so screen
+            // readers hear one announcement once the selection settles.
+            center.addObserver(
+                self,
+                selector: #selector(termiSelectionDidChange(_:)),
+                name: .termiSelectionDidChange,
+                object: self,
+            )
             center.addObserver(
                 self,
                 selector: #selector(onUpdateRendererHealth),
@@ -484,6 +467,7 @@ extension Termi {
 
             // The needle task holds the search state; stop it with the view.
             searchNeedleTask?.cancel()
+            accessibilitySelectionTask?.cancel()
 
             // Remove all of our notificationcenter subscriptions
             let center = NotificationCenter.default
@@ -514,6 +498,15 @@ extension Termi {
         func endSearch() {
             Termi.moveFocus(to: self)
             searchState = nil
+        }
+
+        @objc private func termiSelectionDidChange(_ notification: Foundation.Notification) {
+            accessibilitySelectionTask?.cancel()
+            accessibilitySelectionTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(100))
+                guard !Task.isCancelled, let self else { return }
+                NSAccessibility.post(element: self, notification: .selectedTextChanged)
+            }
         }
 
         @objc private func termiDidChangeReadonly(_ notification: Foundation.Notification) {

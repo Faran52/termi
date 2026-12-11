@@ -15,27 +15,32 @@ class DockTilePlugin: NSObject, NSDockTilePlugIn {
     private let termiUserDefaults = UserDefaults(suiteName: "com.faran52.termi")
     #endif
 
-    private var iconChangeObserver: Any?
+    /// The dock tile whose icon follows Termi's icon setting.
+    private var dockTile: NSDockTile?
 
     /// The primary NSDockTilePlugin function.
     func setDockTile(_ dockTile: NSDockTile?) {
         // If no dock tile or no access to Termi defaults, we can't do anything.
-        guard let dockTile, let termiUserDefaults else {
-            iconChangeObserver = nil
-            return
-        }
+        let center = DistributedNotificationCenter.default()
+        center.removeObserver(self, name: .termiIconDidChange, object: nil)
+        self.dockTile = dockTile
+        guard let dockTile, let termiUserDefaults else { return }
 
         // Try to restore the previous icon on launch.
         iconDidChange(termiUserDefaults.appIcon, dockTile: dockTile)
 
         // Setup a new observer for when the icon changes so we can update. This message
         // is sent by the primary Termi app.
-        iconChangeObserver = DistributedNotificationCenter
-            .default()
-            .publisher(for: .termiIconDidChange)
-            .map { [weak self] _ in self?.termiUserDefaults?.appIcon }
-            .receive(on: DispatchQueue.global())
-            .sink { [weak self] newIcon in self?.iconDidChange(newIcon, dockTile: dockTile) }
+        center.addObserver(
+            self,
+            selector: #selector(termiIconDidChange(_:)),
+            name: .termiIconDidChange,
+            object: nil)
+    }
+
+    @objc private func termiIconDidChange(_ notification: Notification) {
+        guard let dockTile else { return }
+        iconDidChange(termiUserDefaults?.appIcon, dockTile: dockTile)
     }
 
     private func iconDidChange(_ newIcon: AppIcon?, dockTile: NSDockTile) {

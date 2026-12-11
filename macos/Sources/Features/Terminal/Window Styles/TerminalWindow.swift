@@ -1,5 +1,4 @@
 import AppKit
-import Combine
 import SwiftUI
 import TermiKit
 
@@ -419,7 +418,6 @@ class TerminalWindow: NSWindow {
     }
 
     // Cancellables for the frame change of the text fields in the titlebar.
-    private var titlebarTextFieldFrameCancellables = Set<AnyCancellable>()
 
     // Return a styled representation of our title property.
     var attributedTitle: NSAttributedString? {
@@ -464,7 +462,7 @@ class TerminalWindow: NSWindow {
             }
         }
 
-        titlebarTextFieldFrameCancellables.removeAll()
+        NotificationCenter.default.removeObserver(self, name: NSView.frameDidChangeNotification, object: nil)
 
         // macOS 15 doesn't seem to need to adjust the frame.
         //
@@ -491,14 +489,17 @@ class TerminalWindow: NSWindow {
 
         titlebarTextFields.forEach { field in
             field.postsFrameChangedNotifications = true
-            NotificationCenter.default
-                .publisher(for: NSView.frameDidChangeNotification, object: field)
-                .compactMap { $0.object as? NSTextField }
-                .sink { [weak self] in
-                    self?.setWindowTitleFrameSize($0)
-                }
-                .store(in: &titlebarTextFieldFrameCancellables)
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(titlebarTextFieldFrameDidChange(_:)),
+                name: NSView.frameDidChangeNotification,
+                object: field)
         }
+    }
+
+    @objc private func titlebarTextFieldFrameDidChange(_ notification: Notification) {
+        guard let field = notification.object as? NSTextField else { return }
+        setWindowTitleFrameSize(field)
     }
 
     private func setWindowTitleFrameSize(_ textfield: NSTextField) {

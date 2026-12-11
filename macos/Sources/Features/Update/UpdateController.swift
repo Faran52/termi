@@ -1,6 +1,5 @@
 import Sparkle
 import Cocoa
-import Combine
 import SwiftUI
 
 /// Standard controller for managing Sparkle updates in Termi.
