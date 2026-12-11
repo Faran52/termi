@@ -1,7 +1,7 @@
 import Testing
 import Foundation
 import Sparkle
-@testable import Ghostty
+@testable import Termi
 
 struct UpdateStateTests {
     // MARK: - Equatable Tests

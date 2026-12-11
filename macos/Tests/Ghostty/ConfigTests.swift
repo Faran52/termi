@@ -1,5 +1,5 @@
 import Testing
-@testable import Ghostty
+@testable import Termi
 import SwiftUI
 
 @Suite

@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import Ghostty
+@testable import Termi
 
 @Suite
 struct UntrustedURLTests {

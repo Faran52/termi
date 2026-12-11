@@ -1,7 +1,7 @@
 import AppKit
 import Testing
 
-@testable import Ghostty
+@testable import Termi
 
 /// Tests for `ScriptKeyEventCommand.parse`, which turns the scripting
 /// arguments of the `send key` AppleScript command into the

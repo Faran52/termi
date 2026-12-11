@@ -8,7 +8,7 @@
 
 import Testing
 import AppKit
-@testable import Ghostty
+@testable import Termi
 import GhosttyKit
 
 struct NSPasteboardTypeExtensionTests {

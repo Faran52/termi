@@ -7,7 +7,7 @@
 
 import SwiftUI
 import Testing
-@testable import Ghostty
+@testable import Termi
 
 class MockTerminalViewContainer: TerminalViewContainer {
     var _windowCornerRadius: CGFloat?

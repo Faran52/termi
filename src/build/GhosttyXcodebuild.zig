@@ -40,7 +40,7 @@ pub fn init(
     };
 
     const env = b.graph.environ_map;
-    const app_path = b.fmt("macos/build/{s}/Ghostty.app", .{xc_config});
+    const app_path = b.fmt("macos/build/{s}/Termi.app", .{xc_config});
 
     // Our step to build the Ghostty macOS app.
     const build = build: {
@@ -57,7 +57,7 @@ pub fn init(
         step.addArgs(&.{
             "xcodebuild",
             "-target",
-            "Ghostty",
+            "Termi",
             "-configuration",
             xc_config,
         });
@@ -94,9 +94,9 @@ pub fn init(
             "xcodebuild",
             "test",
             "-scheme",
-            "Ghostty",
+            "Termi",
             "-skip-testing",
-            "GhosttyUITests",
+            "TermiUITests",
         });
         if (xc_arch) |arch| step.addArgs(&.{ "-arch", arch });
 

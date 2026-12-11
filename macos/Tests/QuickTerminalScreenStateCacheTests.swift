@@ -1,6 +1,6 @@
 import Testing
 import AppKit
-@testable import Ghostty
+@testable import Termi
 
 struct QuickTerminalScreenStateCacheTests {
     private typealias DisplayEntry = QuickTerminalScreenStateCache.DisplayEntry
