@@ -878,7 +878,7 @@ const Preview = struct {
                     "",
                     "For more details on configuration and themes, visit the Termi documentation:",
                     "",
-                    "https://ghostty.org/docs/config/reference",
+                    "https://github.com/Faran52/termi",
                 };
 
                 for (save_instructions, 0..) |instruction, captured_i| {

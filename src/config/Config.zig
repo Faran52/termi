@@ -3859,9 +3859,6 @@ fn writeConfigTemplate(path: []const u8) !void {
 /// The legacy `config` file (without extension) is first loaded,
 /// then `config.termi`.
 pub fn loadDefaultFiles(self: *Config, alloc: Allocator) !void {
-    // Bring over an existing Termi config the first time Termi runs.
-    file_load.importOldConfigOnce(alloc);
-
     // Load XDG first
     const legacy_xdg_path = try file_load.legacyDefaultXdgPath(alloc);
     defer alloc.free(legacy_xdg_path);

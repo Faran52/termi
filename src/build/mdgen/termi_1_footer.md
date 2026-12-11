@@ -52,12 +52,12 @@ destinations. Setting `TERMI_LOG` to `false` will disable all destinations.
 
 # BUGS
 
-See GitHub issues: <https://github.com/ghostty-org/ghostty/issues>
+See GitHub issues: <https://github.com/Faran52/termi/issues>
 
 # AUTHOR
 
 Mitchell Hashimoto <m@mitchellh.com>
-Termi contributors <https://github.com/ghostty-org/ghostty/graphs/contributors>
+Termi contributors <https://github.com/Faran52/termi/graphs/contributors>
 
 # SEE ALSO
 

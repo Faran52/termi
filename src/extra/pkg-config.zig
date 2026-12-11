@@ -24,7 +24,7 @@ pub fn main(init: std.process.Init) !void {
         \\libdir=${{prefix}}/lib
         \\
         \\Name: {[name]s}
-        \\URL: https://github.com/ghostty-org/ghostty
+        \\URL: https://github.com/Faran52/termi
         \\Description: {[description]s}
         \\Version: {[version]f}
         \\Cflags: -I${{includedir}}

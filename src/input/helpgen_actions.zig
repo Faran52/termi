@@ -48,7 +48,7 @@ pub const Format = enum {
             \\---
             \\title: Keybinding Action Reference
             \\description: Reference of all Termi keybinding actions.
-            \\editOnGithubLink: https://github.com/ghostty-org/ghostty/edit/main/src/input/Binding.zig
+            \\editOnGithubLink: https://github.com/Faran52/termi/edit/main/src/input/Binding.zig
             \\---
             \\
             \\This is a reference of all Termi keybinding actions.

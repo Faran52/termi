@@ -6,7 +6,7 @@ pub const syntax = comptimeGenSyntax();
 pub const ftdetect =
     \\" Vim filetype detect file
     \\" Language: Termi config file
-    \\" Maintainer: Termi <https://github.com/ghostty-org/ghostty>
+    \\" Maintainer: Termi <https://github.com/Faran52/termi>
     \\"
     \\" THIS FILE IS AUTO-GENERATED
     \\
@@ -16,7 +16,7 @@ pub const ftdetect =
 pub const ftplugin =
     \\" Vim filetype plugin file
     \\" Language: Termi config file
-    \\" Maintainer: Termi <https://github.com/ghostty-org/ghostty>
+    \\" Maintainer: Termi <https://github.com/Faran52/termi>
     \\"
     \\" THIS FILE IS AUTO-GENERATED
     \\
@@ -45,7 +45,7 @@ pub const ftplugin =
 pub const compiler =
     \\" Vim compiler file
     \\" Language: Termi config file
-    \\" Maintainer: Termi <https://github.com/ghostty-org/ghostty>
+    \\" Maintainer: Termi <https://github.com/Faran52/termi>
     \\"
     \\" THIS FILE IS AUTO-GENERATED
     \\
@@ -79,7 +79,7 @@ fn writeSyntax(writer: *std.Io.Writer) !void {
     try writer.writeAll(
         \\" Vim syntax file
         \\" Language: Termi config file
-        \\" Maintainer: Termi <https://github.com/ghostty-org/ghostty>
+        \\" Maintainer: Termi <https://github.com/Faran52/termi>
         \\"
         \\" THIS FILE IS AUTO-GENERATED
         \\

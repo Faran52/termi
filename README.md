@@ -21,9 +21,10 @@ zig build test       # Zig and Xcode unit tests
 
 ## Configuration
 
-`~/Library/Application Support/com.faran52.termi/config.termi`. On first launch, an existing config
-from a previous install is copied there once.
+`~/Library/Application Support/com.faran52.termi/config.termi`.
 
 ## Licence
 
 MIT. See [LICENSE](LICENSE).
+
+Third-party code and its licences: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

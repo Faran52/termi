@@ -211,7 +211,7 @@ test "compressed Page retained mapping round trip" {
 
     const hyperlink_id = try resident.insertHyperlink(.{
         .id = .{ .explicit = "compressed-page" },
-        .uri = "https://ghostty.org/docs",
+        .uri = "https://github.com/Faran52/termi",
     });
     try resident.setHyperlink(rac.row, rac.cell, hyperlink_id);
     try resident.verifyIntegrity(testing.allocator);
@@ -293,7 +293,7 @@ test "compressed Page retained mapping round trip" {
         restored_hyperlink_id,
     );
     try testing.expectEqualStrings(
-        "https://ghostty.org/docs",
+        "https://github.com/Faran52/termi",
         restored_hyperlink.uri.slice(restored.memory),
     );
 }
