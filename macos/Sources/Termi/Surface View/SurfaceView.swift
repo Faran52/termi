@@ -365,7 +365,7 @@ extension Termi {
                                 .padding(.trailing, 8)
                         }
                     }
-                    .onChange(of: searchState.needle.text) { _ in
+                    .onChange(of: searchState.needle.text) {
                         searchState.writePasteboardNeedle()
                     }
                     .onReceive(
@@ -882,7 +882,7 @@ extension Termi {
                                 .opacity(dotOpacity(for: index))
                         }
                     }
-                    .onChange(of: context.date.timeIntervalSinceReferenceDate) { newValue in
+                    .onChange(of: context.date.timeIntervalSinceReferenceDate) { _, newValue in
                         animationPhase = newValue
                     }
                 }
@@ -955,7 +955,7 @@ extension Termi {
             .allowsHitTesting(false)
             .opacity(highlighted ? 1.0 : 0.0)
             .animation(.easeOut(duration: 0.4), value: highlighted)
-            .onChange(of: highlighted) { newValue in
+            .onChange(of: highlighted) { _, newValue in
                 if newValue {
                     withAnimation(.easeInOut(duration: 0.4).repeatForever(autoreverses: true)) {
                         borderPulse = true
