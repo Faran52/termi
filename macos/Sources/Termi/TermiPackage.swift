@@ -1,0 +1,408 @@
+import os
+import SwiftUI
+import GhosttyKit
+
+// MARK: C Extensions
+
+extension Termi {
+    // The user notification category identifier
+    static let userNotificationCategory = "com.faran52.termi.userNotification"
+
+    // The user notification "Show" action
+    static let userNotificationActionShow = "com.faran52.termi.userNotification.Show"
+}
+
+// MARK: Build Info
+
+extension Termi {
+    struct Info {
+        var mode: ghostty_build_mode_e
+        var version: String
+    }
+
+    static var info: Info {
+        let raw = ghostty_info()
+        let version = NSString(
+            bytes: raw.version,
+            length: Int(raw.version_len),
+            encoding: NSUTF8StringEncoding
+        ) ?? "unknown"
+
+        return Info(mode: raw.build_mode, version: String(version))
+    }
+}
+
+// MARK: General Helpers
+
+extension Termi {
+    enum LaunchSource: String {
+        case cli
+        case app
+        case zig_run
+    }
+
+    /// Returns the mechanism that launched the app. This is based on an env var so
+    /// its up to the env var being set in the correct circumstance.
+    static var launchSource: LaunchSource {
+        guard let envValue = ProcessInfo.processInfo.environment["GHOSTTY_MAC_LAUNCH_SOURCE"] else {
+            // We default to the CLI because the app bundle always sets the
+            // source. If its unset we assume we're in a CLI environment.
+            return .cli
+        }
+
+        // If the env var is set but its unknown then we default back to the app.
+        return LaunchSource(rawValue: envValue) ?? .app
+    }
+}
+
+// MARK: Swift Types for C Types
+
+extension Termi {
+    class AllocatedString {
+        private let cString: ghostty_string_s
+
+        init(_ c: ghostty_string_s) {
+            self.cString = c
+        }
+
+        var string: String {
+            guard let ptr = cString.ptr else { return "" }
+            let data = Data(bytes: ptr, count: Int(cString.len))
+            return String(data: data, encoding: .utf8) ?? ""
+        }
+
+        deinit {
+            ghostty_string_free(cString)
+        }
+    }
+}
+
+extension Termi {
+    enum SetFloatWIndow {
+        case on
+        case off
+        case toggle
+
+        static func from(_ c: ghostty_action_float_window_e) -> Self? {
+            switch c {
+            case GHOSTTY_FLOAT_WINDOW_ON:
+                return .on
+
+            case GHOSTTY_FLOAT_WINDOW_OFF:
+                return .off
+
+            case GHOSTTY_FLOAT_WINDOW_TOGGLE:
+                return .toggle
+
+            default:
+                return nil
+            }
+        }
+    }
+
+    enum SetSecureInput {
+        case on
+        case off
+        case toggle
+
+        static func from(_ c: ghostty_action_secure_input_e) -> Self? {
+            switch c {
+            case GHOSTTY_SECURE_INPUT_ON:
+                return .on
+
+            case GHOSTTY_SECURE_INPUT_OFF:
+                return .off
+
+            case GHOSTTY_SECURE_INPUT_TOGGLE:
+                return .toggle
+
+            default:
+                return nil
+            }
+        }
+    }
+
+    /// An enum that is used for the directions that a split focus event can change.
+    enum SplitFocusDirection {
+        case previous, next, up, down, left, right
+
+        /// Initialize from a Termi API enum.
+        static func from(direction: ghostty_action_goto_split_e) -> Self? {
+            switch direction {
+            case GHOSTTY_GOTO_SPLIT_PREVIOUS:
+                return .previous
+
+            case GHOSTTY_GOTO_SPLIT_NEXT:
+                return .next
+
+            case GHOSTTY_GOTO_SPLIT_UP:
+                return .up
+
+            case GHOSTTY_GOTO_SPLIT_DOWN:
+                return .down
+
+            case GHOSTTY_GOTO_SPLIT_LEFT:
+                return .left
+
+            case GHOSTTY_GOTO_SPLIT_RIGHT:
+                return .right
+
+            default:
+                return nil
+            }
+        }
+
+        func toNative() -> ghostty_action_goto_split_e {
+            switch self {
+            case .previous:
+                return GHOSTTY_GOTO_SPLIT_PREVIOUS
+
+            case .next:
+                return GHOSTTY_GOTO_SPLIT_NEXT
+
+            case .up:
+                return GHOSTTY_GOTO_SPLIT_UP
+
+            case .down:
+                return GHOSTTY_GOTO_SPLIT_DOWN
+
+            case .left:
+                return GHOSTTY_GOTO_SPLIT_LEFT
+
+            case .right:
+                return GHOSTTY_GOTO_SPLIT_RIGHT
+            }
+        }
+    }
+
+    /// Enum used for resizing splits. This is the direction the split divider will move.
+    enum SplitResizeDirection {
+        case up, down, left, right
+
+        static func from(direction: ghostty_action_resize_split_direction_e) -> Self? {
+            switch direction {
+            case GHOSTTY_RESIZE_SPLIT_UP:
+                return .up
+            case GHOSTTY_RESIZE_SPLIT_DOWN:
+                return .down
+            case GHOSTTY_RESIZE_SPLIT_LEFT:
+                return .left
+            case GHOSTTY_RESIZE_SPLIT_RIGHT:
+                return .right
+            default:
+                return nil
+            }
+        }
+
+        func toNative() -> ghostty_action_resize_split_direction_e {
+            switch self {
+            case .up:
+                return GHOSTTY_RESIZE_SPLIT_UP
+            case .down:
+                return GHOSTTY_RESIZE_SPLIT_DOWN
+            case .left:
+                return GHOSTTY_RESIZE_SPLIT_LEFT
+            case .right:
+                return GHOSTTY_RESIZE_SPLIT_RIGHT
+            }
+        }
+    }
+}
+
+// MARK: SplitFocusDirection Extensions
+
+extension Termi.SplitFocusDirection {
+    /// Convert to a SplitTree.FocusDirection for the given ViewType.
+    func toSplitTreeFocusDirection<ViewType>() -> SplitTree<ViewType>.FocusDirection {
+        switch self {
+        case .previous:
+            return .previous
+
+        case .next:
+            return .next
+
+        case .up:
+            return .spatial(.up)
+
+        case .down:
+            return .spatial(.down)
+
+        case .left:
+            return .spatial(.left)
+
+        case .right:
+            return .spatial(.right)
+        }
+    }
+}
+
+extension Termi {
+    /// One representation of clipboard contents. The data is binary-safe;
+    /// textual consumers use `string`.
+    struct ClipboardContent {
+        let mime: String
+        let data: Data
+
+        /// The data as text, if it is valid UTF-8.
+        var string: String? { String(data: data, encoding: .utf8) }
+
+        static func from(content: ghostty_clipboard_content_s) -> ClipboardContent? {
+            guard let mimePtr = content.mime,
+                  let dataPtr = content.data else {
+                return nil
+            }
+
+            let data: Data = if content.len > 0 {
+                Data(bytes: dataPtr, count: content.len)
+            } else {
+                Data()
+            }
+
+            return ClipboardContent(
+                mime: String(cString: mimePtr),
+                data: data
+            )
+        }
+    }
+
+    /// Enum for the macos-window-buttons config option
+    enum MacOSWindowButtons: String {
+        case visible
+        case hidden
+    }
+
+    /// Enum for the macos-titlebar-proxy-icon config option
+    enum MacOSTitlebarProxyIcon: String {
+        case visible
+        case hidden
+    }
+
+    /// Enum for auto-update-channel config option
+    enum AutoUpdateChannel: String {
+        case tip
+        case stable
+    }
+}
+
+// MARK: Surface Notification
+
+extension Notification.Name {
+    /// Configuration change. If the object is nil then it is app-wide. Otherwise its surface-specific.
+    static let termiConfigDidChange = Notification.Name("com.faran52.termi.configDidChange")
+    static let TermiConfigChangeKey = termiConfigDidChange.rawValue
+
+    /// Color change. Object is the surface changing.
+    static let termiColorDidChange = Notification.Name("com.faran52.termi.termiColorDidChange")
+    static let TermiColorChangeKey = termiColorDidChange.rawValue
+
+    /// Goto tab. Has tab index in the userinfo.
+    static let termiMoveTab = Notification.Name("com.faran52.termi.moveTab")
+    static let TermiMoveTabKey = termiMoveTab.rawValue
+
+    /// Close tab
+    static let termiCloseTab = Notification.Name("com.faran52.termi.closeTab")
+
+    /// Close other tabs
+    static let termiCloseOtherTabs = Notification.Name("com.faran52.termi.closeOtherTabs")
+
+    /// Close tabs to the right of the focused tab
+    static let termiCloseTabsOnTheRight = Notification.Name("com.faran52.termi.closeTabsOnTheRight")
+
+    /// Close window
+    static let termiCloseWindow = Notification.Name("com.faran52.termi.closeWindow")
+
+    /// Resize the window to a default size.
+    static let termiResetWindowSize = Notification.Name("com.faran52.termi.resetWindowSize")
+
+    /// Ring the bell
+    static let termiBellDidRing = Notification.Name("com.faran52.termi.termiBellDidRing")
+
+    /// The active selection changed
+    static let termiSelectionDidChange = Notification.Name("com.faran52.termi.termiSelectionDidChange")
+
+    /// Readonly mode changed
+    static let termiDidChangeReadonly = Notification.Name("com.faran52.termi.didChangeReadonly")
+    static let ReadonlyKey = termiDidChangeReadonly.rawValue + ".readonly"
+    static let termiCommandPaletteDidToggle = Notification.Name("com.faran52.termi.commandPaletteDidToggle")
+
+    /// Toggle maximize of current window
+    static let termiMaximizeDidToggle = Notification.Name("com.faran52.termi.maximizeDidToggle")
+
+    /// Notification sent when scrollbar updates
+    static let termiDidUpdateScrollbar = Notification.Name("com.faran52.termi.didUpdateScrollbar")
+    static let ScrollbarKey = termiDidUpdateScrollbar.rawValue + ".scrollbar"
+
+    /// Focus the search field
+    static let termiSearchFocus = Notification.Name("com.faran52.termi.searchFocus")
+}
+
+// NOTE: I am moving all of these to Notification.Name extensions over time. This
+// namespace was the old namespace.
+extension Termi.Notification {
+    /// Used to pass a configuration along when creating a new tab/window/split.
+    static let NewSurfaceConfigKey = "com.faran52.termi.newSurfaceConfig"
+
+    /// Posted when a new split is requested. The sending object will be the surface that had focus. The
+    /// userdata has one key "direction" with the direction to split to.
+    static let termiNewSplit = Notification.Name("com.faran52.termi.newSplit")
+
+    /// Close the calling surface.
+    static let termiCloseSurface = Notification.Name("com.faran52.termi.closeSurface")
+
+    /// Focus previous/next split. Has a SplitFocusDirection in the userinfo.
+    static let termiFocusSplit = Notification.Name("com.faran52.termi.focusSplit")
+    static let SplitDirectionKey = termiFocusSplit.rawValue
+
+    /// Goto tab. Has tab index in the userinfo.
+    static let termiGotoTab = Notification.Name("com.faran52.termi.gotoTab")
+    static let GotoTabKey = termiGotoTab.rawValue
+
+    /// New tab. Has base surface config requested in userinfo.
+    static let termiNewTab = Notification.Name("com.faran52.termi.newTab")
+
+    /// New window. Has base surface config requested in userinfo.
+    static let termiNewWindow = Notification.Name("com.faran52.termi.newWindow")
+
+    /// Present terminal. Bring the surface's window to focus without activating the app.
+    static let termiPresentTerminal = Notification.Name("com.faran52.termi.presentTerminal")
+
+    /// Toggle fullscreen of current window
+    static let termiToggleFullscreen = Notification.Name("com.faran52.termi.toggleFullscreen")
+    static let FullscreenModeKey = termiToggleFullscreen.rawValue
+
+    /// Notification sent to toggle split maximize/unmaximize.
+    static let didToggleSplitZoom = Notification.Name("com.faran52.termi.didToggleSplitZoom")
+
+    /// Notification
+    static let didReceiveInitialWindowFrame = Notification.Name("com.faran52.termi.didReceiveInitialWindowFrame")
+    static let FrameKey = "com.faran52.termi.frame"
+
+    /// Notification to render the inspector for a surface
+    static let inspectorNeedsDisplay = Notification.Name("com.faran52.termi.inspectorNeedsDisplay")
+
+    /// Notification to show/hide the inspector
+    static let didControlInspector = Notification.Name("com.faran52.termi.didControlInspector")
+
+    /// Notification sent to the active split view to resize the split.
+    static let didResizeSplit = Notification.Name("com.faran52.termi.didResizeSplit")
+    static let ResizeSplitDirectionKey = didResizeSplit.rawValue + ".direction"
+    static let ResizeSplitAmountKey = didResizeSplit.rawValue + ".amount"
+
+    /// Notification sent to the split root to equalize split sizes
+    static let didEqualizeSplits = Notification.Name("com.faran52.termi.didEqualizeSplits")
+
+    /// Notification that renderer health changed
+    static let didUpdateRendererHealth = Notification.Name("com.faran52.termi.didUpdateRendererHealth")
+
+    /// Notifications related to key sequences
+    static let didContinueKeySequence = Notification.Name("com.faran52.termi.didContinueKeySequence")
+    static let didEndKeySequence = Notification.Name("com.faran52.termi.didEndKeySequence")
+    static let KeySequenceKey = didContinueKeySequence.rawValue + ".key"
+
+    /// Notifications related to key tables
+    static let didChangeKeyTable = Notification.Name("com.faran52.termi.didChangeKeyTable")
+    static let KeyTableKey = didChangeKeyTable.rawValue + ".action"
+}
+
+// Make the input enum hashable.
+extension ghostty_input_key_e: @retroactive Hashable {}

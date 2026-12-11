@@ -20,11 +20,11 @@ struct FocusTerminalIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult {
         guard await requestIntentPermission() else {
-            throw GhosttyIntentError.permissionDenied
+            throw TermiIntentError.permissionDenied
         }
 
         guard let surfaceView = terminal.surfaceView else {
-            throw GhosttyIntentError.surfaceNotFound
+            throw TermiIntentError.surfaceNotFound
         }
 
         guard let controller = BaseTerminalController.controller(owning: surfaceView) else {

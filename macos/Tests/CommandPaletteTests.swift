@@ -1,6 +1,6 @@
 //
 //  CommandPaletteTests.swift
-//  GhosttyTests
+//  TermiTests
 //
 //  Tests for command palette query filtering and match ranking.
 //

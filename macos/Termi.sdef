@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE dictionary SYSTEM "file://localhost/System/Library/DTDs/sdef.dtd">
 
-<dictionary title="Ghostty Scripting Dictionary">
-  <suite name="Ghostty Suite" code="Ghst" description="Ghostty scripting support.">
-    <class name="application" code="capp" description="The Ghostty application.">
+<dictionary title="Termi Scripting Dictionary">
+  <suite name="Termi Suite" code="Trmi" description="Termi scripting support.">
+    <class name="application" code="capp" description="The Termi application.">
       <cocoa class="NSApplication"/>
       <property name="name" code="pnam" type="text" access="r" description="The name of the application."/>
       <property name="frontmost" code="pisf" type="boolean" access="r" description="Is this the active application?">
         <cocoa key="isActive"/>
       </property>
-      <property name="front window" code="GFWn" type="window" access="r" description="The frontmost Ghostty window.">
+      <property name="front window" code="GFWn" type="window" access="r" description="The frontmost Termi window.">
         <cocoa key="frontWindow"/>
       </property>
       <property name="version" code="vers" type="text" access="r" description="The version number of the application."/>
@@ -38,8 +38,8 @@
       </element>
     </class>
 
-    <class name="window" code="Gwnd" plural="windows" description="A Ghostty window containing one or more tabs.">
-      <cocoa class="GhosttyScriptWindow"/>
+    <class name="window" code="Gwnd" plural="windows" description="A Termi window containing one or more tabs.">
+      <cocoa class="TermiScriptWindow"/>
       <property name="id" code="ID  " type="text" access="r" description="Stable ID for this window."/>
       <property name="name" code="pnam" type="text" access="r" description="The title of the window.">
         <cocoa key="title"/>
@@ -61,8 +61,8 @@
       </element>
     </class>
 
-    <class name="tab" code="Gtab" plural="tabs" description="A tab within a Ghostty window.">
-      <cocoa class="GhosttyScriptTab"/>
+    <class name="tab" code="Gtab" plural="tabs" description="A tab within a Termi window.">
+      <cocoa class="TermiScriptTab"/>
       <property name="id" code="ID  " type="text" access="r" description="Stable ID for this tab."/>
       <property name="name" code="pnam" type="text" access="r" description="The title of the tab.">
         <cocoa key="title"/>
@@ -87,7 +87,7 @@
     </class>
 
     <class name="terminal" code="Gtrm" plural="terminals" description="An individual terminal surface.">
-      <cocoa class="GhosttyScriptTerminal"/>
+      <cocoa class="TermiScriptTerminal"/>
       <property name="id" code="ID  " type="text" access="r" description="Stable ID for this terminal surface."/>
       <property name="name" code="pnam" type="text" access="r" description="Current terminal title.">
         <cocoa key="title"/>
@@ -159,27 +159,27 @@
       <enumerator name="stationary" code="SMst" description="Stationary."/>
     </enumeration>
 
-    <command name="perform action" code="GhstPfAc" description="Perform a Ghostty action string on a terminal.">
-      <direct-parameter type="text" description="The Ghostty action string."/>
+    <command name="perform action" code="TrmiPfAc" description="Perform a Termi action string on a terminal.">
+      <direct-parameter type="text" description="The Termi action string."/>
       <parameter name="on" code="GonT" type="terminal" description="Target terminal."/>
       <result type="boolean" description="True when the action was performed."/>
     </command>
 
-    <command name="new surface configuration" code="GhstNSCf" description="Create a reusable surface configuration object.">
+    <command name="new surface configuration" code="TrmiNSCf" description="Create a reusable surface configuration object.">
       <parameter name="from" code="GScS" type="surface configuration" optional="yes" description="Surface configuration to copy.">
         <cocoa key="configuration"/>
       </parameter>
       <result type="surface configuration" description="The newly created surface configuration."/>
     </command>
 
-    <command name="new window" code="GhstNWin" description="Create a new Ghostty window.">
+    <command name="new window" code="TrmiNWin" description="Create a new Termi window.">
       <parameter name="with configuration" code="GNwS" type="surface configuration" optional="yes" description="Base surface configuration for the initial terminal.">
         <cocoa key="configuration"/>
       </parameter>
       <result type="window" description="The newly created window."/>
     </command>
 
-    <command name="new tab" code="GhstNTab" description="Create a new Ghostty tab.">
+    <command name="new tab" code="TrmiNTab" description="Create a new Termi tab.">
       <parameter name="in" code="GNtW" type="window" optional="yes" description="Target window for the new tab.">
         <cocoa key="window"/>
       </parameter>
@@ -189,7 +189,7 @@
       <result type="tab" description="The newly created tab."/>
     </command>
 
-    <command name="split" code="GhstSplt" description="Split a terminal in the given direction.">
+    <command name="split" code="TrmiSplt" description="Split a terminal in the given direction.">
       <direct-parameter type="specifier" description="The terminal to split."/>
       <parameter name="direction" code="GSpd" type="split direction" description="The direction to split.">
         <cocoa key="direction"/>
@@ -200,40 +200,40 @@
       <result type="terminal" description="The newly created terminal."/>
     </command>
 
-    <command name="focus" code="GhstFcus" description="Focus a terminal, bringing its window to the front.">
+    <command name="focus" code="TrmiFcus" description="Focus a terminal, bringing its window to the front.">
       <direct-parameter type="specifier" description="The terminal to focus."/>
     </command>
 
-    <command name="close" code="GhstClos" description="Close a terminal.">
+    <command name="close" code="TrmiClos" description="Close a terminal.">
       <direct-parameter type="specifier" description="The terminal to close."/>
     </command>
 
-    <command name="activate window" code="GhstAcWn" description="Activate a Ghostty window, bringing it to the front.">
+    <command name="activate window" code="TrmiAcWn" description="Activate a Termi window, bringing it to the front.">
       <direct-parameter type="specifier" description="The window to activate."/>
     </command>
 
-    <command name="select tab" code="GhstSlTb" description="Select a tab in its window.">
+    <command name="select tab" code="TrmiSlTb" description="Select a tab in its window.">
       <direct-parameter type="specifier" description="The tab to select."/>
     </command>
 
-    <command name="close tab" code="GhstClTb" description="Close a tab.">
+    <command name="close tab" code="TrmiClTb" description="Close a tab.">
       <direct-parameter type="specifier" description="The tab to close."/>
     </command>
 
-    <command name="close window" code="GhstClWn" description="Close a window.">
+    <command name="close window" code="TrmiClWn" description="Close a window.">
       <direct-parameter type="specifier" description="The window to close."/>
     </command>
 
-    <command name="input text" code="GhstInTx" description="Input text to a terminal as if it was pasted.">
-      <cocoa class="GhosttyScriptInputTextCommand"/>
+    <command name="input text" code="TrmiInTx" description="Input text to a terminal as if it was pasted.">
+      <cocoa class="TermiScriptInputTextCommand"/>
       <direct-parameter type="text" description="The text to input."/>
       <parameter name="to" code="GItT" type="terminal" description="The terminal to input text to.">
         <cocoa key="terminal"/>
       </parameter>
     </command>
 
-    <command name="send key" code="GhstSKey" description="Send a keyboard event to a terminal. Keys are translated once through the current keyboard layout. Dead keys do not compose with subsequent keys.">
-      <cocoa class="GhosttyScriptKeyEventCommand"/>
+    <command name="send key" code="TrmiSKey" description="Send a keyboard event to a terminal. Keys are translated once through the current keyboard layout. Dead keys do not compose with subsequent keys.">
+      <cocoa class="TermiScriptKeyEventCommand"/>
       <direct-parameter type="text" description="The key name (e.g. &quot;enter&quot;, &quot;a&quot;, &quot;space&quot;)."/>
       <parameter name="action" code="GKeA" type="input action" optional="yes" description="Press or release (default: press).">
         <cocoa key="action"/>
@@ -246,8 +246,8 @@
       </parameter>
     </command>
 
-    <command name="send mouse button" code="GhstSMBt" description="Send a mouse button event to a terminal.">
-      <cocoa class="GhosttyScriptMouseButtonCommand"/>
+    <command name="send mouse button" code="TrmiSMBt" description="Send a mouse button event to a terminal.">
+      <cocoa class="TermiScriptMouseButtonCommand"/>
       <direct-parameter type="mouse button" description="The mouse button."/>
       <parameter name="action" code="GMbA" type="input action" optional="yes" description="Press or release (default: press).">
         <cocoa key="action"/>
@@ -260,8 +260,8 @@
       </parameter>
     </command>
 
-    <command name="send mouse position" code="GhstSMPs" description="Send a mouse position event to a terminal.">
-      <cocoa class="GhosttyScriptMousePosCommand"/>
+    <command name="send mouse position" code="TrmiSMPs" description="Send a mouse position event to a terminal.">
+      <cocoa class="TermiScriptMousePosCommand"/>
       <parameter name="x" code="GMpX" type="real" description="Horizontal position in pixels.">
         <cocoa key="x"/>
       </parameter>
@@ -276,8 +276,8 @@
       </parameter>
     </command>
 
-    <command name="send mouse scroll" code="GhstSMSc" description="Send a mouse scroll event to a terminal.">
-      <cocoa class="GhosttyScriptMouseScrollCommand"/>
+    <command name="send mouse scroll" code="TrmiSMSc" description="Send a mouse scroll event to a terminal.">
+      <cocoa class="TermiScriptMouseScrollCommand"/>
       <parameter name="x" code="GMsX" type="real" description="Horizontal scroll delta.">
         <cocoa key="x"/>
       </parameter>

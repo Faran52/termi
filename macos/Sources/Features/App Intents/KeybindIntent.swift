@@ -24,11 +24,11 @@ struct KeybindIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<Bool> {
         guard await requestIntentPermission() else {
-            throw GhosttyIntentError.permissionDenied
+            throw TermiIntentError.permissionDenied
         }
 
         guard let surface = terminal.surfaceModel else {
-            throw GhosttyIntentError.surfaceNotFound
+            throw TermiIntentError.surfaceNotFound
         }
 
         let performed = surface.perform(action: action)

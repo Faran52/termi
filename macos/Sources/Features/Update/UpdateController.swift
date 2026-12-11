@@ -3,10 +3,10 @@ import Cocoa
 import Combine
 import SwiftUI
 
-/// Standard controller for managing Sparkle updates in Ghostty.
+/// Standard controller for managing Sparkle updates in Termi.
 ///
 /// This controller wraps SPUStandardUpdaterController to provide a simpler interface
-/// for managing updates with Ghostty's custom driver and delegate. It handles
+/// for managing updates with Termi's custom driver and delegate. It handles
 /// initialization, starting the updater, and provides the check for updates action.
 class UpdateController {
     /// False until Termi publishes its own update feed. While false the updater

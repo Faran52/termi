@@ -1,6 +1,6 @@
 //
-//  GhosttyTests.swift
-//  GhosttyTests
+//  TermiTests.swift
+//  TermiTests
 //
 //  Created by Mitchell Hashimoto on 7/9/25.
 //

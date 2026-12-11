@@ -148,16 +148,16 @@ private func cgEventFlagsChangedHandler(
     // that processes all local events.
     guard !NSApp.isActive else { return result }
 
-    // We need an app delegate to get the Ghostty app instance
+    // We need an app delegate to get the Termi app instance
     guard let appDelegate = NSApplication.shared.delegate as? AppDelegate else { return result }
-    guard let ghostty = appDelegate.ghostty.app else { return result }
+    guard let termi = appDelegate.termi.app else { return result }
 
     // We need an NSEvent for our logic below
     guard let event: NSEvent = .init(cgEvent: cgEvent) else { return result }
 
-    // Build our event input and call ghostty
-    let key_ev = event.ghosttyKeyEvent(GHOSTTY_ACTION_PRESS)
-    if ghostty_app_key(ghostty, key_ev) {
+    // Build our event input and call termi
+    let key_ev = event.termiKeyEvent(GHOSTTY_ACTION_PRESS)
+    if ghostty_app_key(termi, key_ev) {
         GlobalEventTap.logger.info("global key event handled event=\(event, privacy: .public)")
         return nil
     }

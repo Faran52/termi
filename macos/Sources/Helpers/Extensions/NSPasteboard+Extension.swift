@@ -27,8 +27,8 @@ extension NSPasteboard.PasteboardType {
 }
 
 extension NSPasteboard {
-    /// The pasteboard to used for Ghostty selection.
-    static var ghosttySelection: NSPasteboard = {
+    /// The pasteboard to used for Termi selection.
+    static var termiSelection: NSPasteboard = {
         NSPasteboard(name: .init("com.faran52.termi.selection"))
     }()
 
@@ -42,7 +42,7 @@ extension NSPasteboard {
             if let plist = item.propertyList(forType: .fileURL),
                let fileURL = NSURL(pasteboardPropertyList: plist, ofType: .fileURL) as URL?,
                fileURL.isFileURL {
-                return Ghostty.Shell.escape(fileURL.path)
+                return Termi.Shell.escape(fileURL.path)
             } else {
                 return item.string(forType: .string)
             }
@@ -55,7 +55,7 @@ extension NSPasteboard {
     }
 
     /// The file URLs on the pasteboard, e.g. files copied in Finder.
-    private var ghosttyFileURLs: [URL] {
+    private var termiFileURLs: [URL] {
         (pasteboardItems ?? []).compactMap { item in
             guard let plist = item.propertyList(forType: .fileURL),
                   let url = NSURL(pasteboardPropertyList: plist, ofType: .fileURL) as URL?,
@@ -72,14 +72,14 @@ extension NSPasteboard {
     /// files are additionally served as "text/uri-list" (RFC 2483, the
     /// type X11/Wayland clipboards carry file copies under). All other
     /// types are mapped through UTType.
-    func ghosttyData(forMime mime: String) -> Data? {
+    func termiData(forMime mime: String) -> Data? {
         switch mime {
         case "text/plain":
             guard let str = getOpinionatedStringContents() else { return nil }
             return Data(str.utf8)
 
         case "text/uri-list":
-            let urls = ghosttyFileURLs
+            let urls = termiFileURLs
             guard !urls.isEmpty else { return nil }
             return Data(urls.map { $0.absoluteString + "\r\n" }.joined().utf8)
 
@@ -93,7 +93,7 @@ extension NSPasteboard {
     /// from the pasteboard types. Types without a MIME mapping are not
     /// reported. This only inspects declared types and never reads data,
     /// since mode 5522 paste events must remain metadata-only.
-    func ghosttyAvailableMimes() -> [String] {
+    func termiAvailableMimes() -> [String] {
         var result: [String] = []
         var seen = Set<String>()
         let availableTypes = types ?? []
@@ -132,15 +132,15 @@ extension NSPasteboard {
         return result
     }
 
-    /// The pasteboard for the Ghostty enum type. Returns nil for locations
+    /// The pasteboard for the Termi enum type. Returns nil for locations
     /// macOS can't serve; callers report those as unsupported.
-    static func ghostty(_ clipboard: ghostty_clipboard_e) -> NSPasteboard? {
+    static func termi(_ clipboard: ghostty_clipboard_e) -> NSPasteboard? {
         switch clipboard {
         case GHOSTTY_CLIPBOARD_STANDARD:
             return Self.general
 
         case GHOSTTY_CLIPBOARD_SELECTION:
-            return Self.ghosttySelection
+            return Self.termiSelection
 
         case GHOSTTY_CLIPBOARD_PRIMARY:
             // macOS has no primary selection.

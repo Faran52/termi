@@ -52,7 +52,7 @@ class TitlebarTabsTahoeTerminalWindow: TransparentTitlebarTerminalWindow, NSTool
         toolbarStyle = .unifiedCompact
     }
     // Called after new tab finishes adjusting and setupTabBar is called in order to prevent Tab Bar hiding/size bug that occurs with some interactions with Mac UI
-    override func syncAppearance(_ surfaceConfig: Ghostty.SurfaceView.DerivedConfig) {
+    override func syncAppearance(_ surfaceConfig: Termi.SurfaceView.DerivedConfig) {
         super.syncAppearance(surfaceConfig)
         DispatchQueue.main.async {
             // HACK: wait a tick before doing anything, to avoid edge cases during startup... :/
@@ -281,7 +281,7 @@ class TitlebarTabsTahoeTerminalWindow: TransparentTitlebarTerminalWindow, NSTool
 
     class ViewModel: ObservableObject {
         @Published var titleFont: NSFont?
-        @Published var title: String = "👻 Ghostty"
+        @Published var title: String = "👻 Termi"
         @Published var hasTabBar: Bool = false
         @Published var isMainWindow: Bool = true
     }

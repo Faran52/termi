@@ -1,6 +1,6 @@
 //
 //  WindowPositionTests.swift
-//  GhosttyTests
+//  TermiTests
 //
 //  Tests for window positioning coordinate conversion functionality.
 //

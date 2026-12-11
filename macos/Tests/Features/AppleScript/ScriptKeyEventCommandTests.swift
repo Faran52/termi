@@ -5,7 +5,7 @@ import Testing
 
 /// Tests for `ScriptKeyEventCommand.parse`, which turns the scripting
 /// arguments of the `send key` AppleScript command into the
-/// `Ghostty.Input.KeyEvent` delivered to the surface.
+/// `Termi.Input.KeyEvent` delivered to the surface.
 ///
 /// Printable keys must carry the text and codepoints a real NSEvent-based key
 /// press would, derived from the current keyboard layout; otherwise the key
@@ -20,8 +20,8 @@ struct ScriptKeyEventCommandTests {
         _ keyName: Any?,
         modifiers: String? = nil,
         action: UInt32? = nil,
-        translationMods: (Ghostty.Input.Mods) -> Ghostty.Input.Mods = { $0 },
-    ) throws -> Ghostty.Input.KeyEvent {
+        translationMods: (Termi.Input.Mods) -> Termi.Input.Mods = { $0 },
+    ) throws -> Termi.Input.KeyEvent {
         var arguments: [String: Any] = [:]
         if let modifiers { arguments["modifiers"] = modifiers }
         if let action { arguments["action"] = action }
@@ -56,7 +56,7 @@ struct ScriptKeyEventCommandTests {
 
     @Test(
         arguments: [
-            ("shift", Ghostty.Input.Mods.shift),
+            ("shift", Termi.Input.Mods.shift),
             ("control", .ctrl),
             ("option", .alt),
             ("command", .super),
@@ -64,9 +64,9 @@ struct ScriptKeyEventCommandTests {
             ("SHIFT,Option", [.shift, .alt]),
             (" control , shift ", [.ctrl, .shift]),
             ("", []),
-        ] as [(String, Ghostty.Input.Mods)]
+        ] as [(String, Termi.Input.Mods)]
     )
-    func parsesModifiers(string: String, expected: Ghostty.Input.Mods) throws {
+    func parsesModifiers(string: String, expected: Termi.Input.Mods) throws {
         try #expect(parse("a", modifiers: string).mods == expected)
     }
 
@@ -171,10 +171,10 @@ struct ScriptKeyEventCommandTests {
     /// function-key character) must carry no text and no unshifted codepoint;
     /// core encodes them from the key enum.
     @Test(arguments: [
-        Ghostty.Input.Key.enter, .escape, .tab, .backspace, .arrowUp, .f1,
+        Termi.Input.Key.enter, .escape, .tab, .backspace, .arrowUp, .f1,
         .home, .delete,
     ])
-    func functionalKeysCarryNoTextOrCodepoint(key: Ghostty.Input.Key) throws {
+    func functionalKeysCarryNoTextOrCodepoint(key: Termi.Input.Key) throws {
         let event = try parse(key.rawValue)
         #expect(event.text == nil)
         #expect(event.unshiftedCodepoint == 0)

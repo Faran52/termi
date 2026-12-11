@@ -46,9 +46,9 @@
 			</array>
 		</dict>
 	</array>
-	<key>GhosttyBuild</key>
+	<key>TermiBuild</key>
 	<string></string>
-	<key>GhosttyCommit</key>
+	<key>TermiCommit</key>
 	<string></string>
 	<key>LSEnvironment</key>
 	<dict>
@@ -62,7 +62,7 @@
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>OSAScriptingDefinition</key>
-	<string>Ghostty.sdef</string>
+	<string>Termi.sdef</string>
 	<key>NSServices</key>
 	<array>
 		<dict>
@@ -114,7 +114,7 @@
 			<key>UTTypeIdentifier</key>
 			<string>com.faran52.termiSurfaceId</string>
 			<key>UTTypeDescription</key>
-			<string>Ghostty Surface Identifier</string>
+			<string>Termi Surface Identifier</string>
 			<key>UTTypeConformsTo</key>
 			<array>
 				<string>public.data</string>

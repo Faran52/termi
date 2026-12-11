@@ -96,12 +96,12 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				"Features/Custom App Icon/AppIcon.swift",
-				"Features/Custom App Icon/ColorizedGhosttyIcon.swift",
+				"Features/Custom App Icon/ColorizedTermiIcon.swift",
 				"Features/Custom App Icon/DockTilePlugin.swift",
 				"Features/Custom App Icon/Extensions/Notification+AppIcon.swift",
 				"Features/Custom App Icon/Extensions/UserDefaults+AppIcon.swift",
-				Ghostty/Ghostty.ConfigTypes.swift,
-				Ghostty/GhosttyPackageMeta.swift,
+				Termi/Termi.ConfigTypes.swift,
+				Termi/TermiPackageMeta.swift,
 				"Helpers/Extensions/NSImage+Extension.swift",
 				"Helpers/Extensions/OSColor+Extension.swift",
 				"Helpers/Extensions/OSPasteboard+Extension.swift",

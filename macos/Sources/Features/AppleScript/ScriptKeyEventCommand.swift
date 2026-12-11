@@ -1,12 +1,12 @@
 import AppKit
 
-/// Handler for the `send key` AppleScript command defined in `Ghostty.sdef`.
+/// Handler for the `send key` AppleScript command defined in `Termi.sdef`.
 ///
 /// Cocoa scripting instantiates this class because the command's `<cocoa>` element
-/// specifies `class="GhosttyScriptKeyEventCommand"`. The runtime calls
+/// specifies `class="TermiScriptKeyEventCommand"`. The runtime calls
 /// `performDefaultImplementation()` to execute the command.
 @MainActor
-@objc(GhosttyScriptKeyEventCommand)
+@objc(TermiScriptKeyEventCommand)
 final class ScriptKeyEventCommand: NSScriptCommand {
     override func performDefaultImplementation() -> Any? {
         guard NSApp.validateScript(command: self) else { return nil }
@@ -29,7 +29,7 @@ final class ScriptKeyEventCommand: NSScriptCommand {
             return nil
         }
 
-        let keyEvent: Ghostty.Input.KeyEvent
+        let keyEvent: Termi.Input.KeyEvent
         do {
             keyEvent = try Self.parse(
                 directParameter: directParameter,
@@ -78,17 +78,17 @@ extension ScriptKeyEventCommand {
     static func parse(
         directParameter: Any?,
         evaluatedArguments: [String: Any]?,
-        translationMods: (Ghostty.Input.Mods) -> Ghostty.Input.Mods = { $0 },
-    ) throws -> Ghostty.Input.KeyEvent {
+        translationMods: (Termi.Input.Mods) -> Termi.Input.Mods = { $0 },
+    ) throws -> Termi.Input.KeyEvent {
         guard let keyName = directParameter as? String else {
             throw ArgumentError.missingKey
         }
 
-        guard let key = Ghostty.Input.Key(rawValue: keyName) else {
+        guard let key = Termi.Input.Key(rawValue: keyName) else {
             throw ArgumentError.unknownKey(keyName)
         }
 
-        let action: Ghostty.Input.Action
+        let action: Termi.Input.Action
         if let actionCode = evaluatedArguments?["action"] as? UInt32 {
             switch actionCode {
             case "GIpr".fourCharCode: action = .press
@@ -99,9 +99,9 @@ extension ScriptKeyEventCommand {
             action = .press
         }
 
-        let mods: Ghostty.Input.Mods
+        let mods: Termi.Input.Mods
         if let modsString = evaluatedArguments?["modifiers"] as? String {
-            guard let parsed = Ghostty.Input.Mods(scriptModifiers: modsString) else {
+            guard let parsed = Termi.Input.Mods(scriptModifiers: modsString) else {
                 throw ArgumentError.unknownModifiers(modsString)
             }
             mods = parsed
@@ -109,7 +109,7 @@ extension ScriptKeyEventCommand {
             mods = []
         }
 
-        return Ghostty.Input.KeyEvent(
+        return Termi.Input.KeyEvent(
             synthesizing: key,
             action: action,
             mods: mods,

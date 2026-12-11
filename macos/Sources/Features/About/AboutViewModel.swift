@@ -1,12 +1,12 @@
 import Combine
 
 class AboutViewModel: ObservableObject {
-    @Published var currentIcon: Ghostty.MacOSIcon?
+    @Published var currentIcon: Termi.MacOSIcon?
     @Published var isHovering: Bool = false
 
     private var timerCancellable: AnyCancellable?
 
-    private let icons: [Ghostty.MacOSIcon] = [
+    private let icons: [Termi.MacOSIcon] = [
         .official,
         .blueprint,
         .chalkboard,

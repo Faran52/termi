@@ -1,8 +1,8 @@
 import AppKit
 
 extension UserDefaults {
-    private static let customIconKeyOld = "CustomGhosttyIcon"
-    private static let customIconKeyNew = "CustomGhosttyIcon2"
+    private static let customIconKeyOld = "CustomTermiIcon"
+    private static let customIconKeyNew = "CustomTermiIcon2"
 
     var appIcon: AppIcon? {
         get {
