@@ -320,9 +320,9 @@ extension Termi.Input {
 }
 
 extension Termi.Input.Action: AppEnum {
-    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Key Action")
+    static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Key Action")
 
-    static var caseDisplayRepresentations: [Termi.Input.Action: DisplayRepresentation] = [
+    static let caseDisplayRepresentations: [Termi.Input.Action: DisplayRepresentation] = [
         .release: "Release",
         .press: "Press",
         .repeat: "Repeat"
@@ -432,9 +432,9 @@ extension Termi.Input {
 }
 
 extension Termi.Input.MouseState: AppEnum {
-    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Mouse State")
+    static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Mouse State")
 
-    static var caseDisplayRepresentations: [Termi.Input.MouseState: DisplayRepresentation] = [
+    static let caseDisplayRepresentations: [Termi.Input.MouseState: DisplayRepresentation] = [
         .release: "Release",
         .press: "Press"
     ]
@@ -497,16 +497,16 @@ extension Termi.Input {
 }
 
 extension Termi.Input.MouseButton: AppEnum {
-    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Mouse Button")
+    static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Mouse Button")
 
-    static var caseDisplayRepresentations: [Termi.Input.MouseButton: DisplayRepresentation] = [
+    static let caseDisplayRepresentations: [Termi.Input.MouseButton: DisplayRepresentation] = [
         .unknown: "Unknown",
         .left: "Left",
         .right: "Right",
         .middle: "Middle"
     ]
 
-    static var allCases: [Termi.Input.MouseButton] = [
+    static let allCases: [Termi.Input.MouseButton] = [
         .left,
         .right,
         .middle,
@@ -581,9 +581,9 @@ extension Termi.Input {
 }
 
 extension Termi.Input.Momentum: AppEnum {
-    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Scroll Momentum")
+    static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Scroll Momentum")
 
-    static var caseDisplayRepresentations: [Termi.Input.Momentum: DisplayRepresentation] = [
+    static let caseDisplayRepresentations: [Termi.Input.Momentum: DisplayRepresentation] = [
         .none: "None",
         .began: "Began",
         .stationary: "Stationary",
@@ -1252,7 +1252,7 @@ extension Termi.Input {
 }
 
 extension Termi.Input.Key: AppEnum {
-    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Key")
+    static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Key")
 
     // Only include keys that have Mac keycodes for App Intents
     static var allCases: [Termi.Input.Key] {
@@ -1301,7 +1301,7 @@ extension Termi.Input.Key: AppEnum {
         ]
     }
 
-    static var caseDisplayRepresentations: [Termi.Input.Key: DisplayRepresentation] = [
+    static let caseDisplayRepresentations: [Termi.Input.Key: DisplayRepresentation] = [
         // Letters (A-Z)
         .a: "A", .b: "B", .c: "C", .d: "D", .e: "E", .f: "F", .g: "G", .h: "H", .i: "I", .j: "J",
         .k: "K", .l: "L", .m: "M", .n: "N", .o: "O", .p: "P", .q: "Q", .r: "R", .s: "S", .t: "T",
