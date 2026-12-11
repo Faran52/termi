@@ -2,7 +2,7 @@ import AppKit
 import AppIntents
 
 struct KeybindIntent: AppIntent {
-    static var title: LocalizedStringResource = "Invoke a Keybind Action"
+    static let title: LocalizedStringResource = "Invoke a Keybind Action"
 
     @Parameter(
         title: "Terminal",
@@ -16,7 +16,7 @@ struct KeybindIntent: AppIntent {
     )
     var action: String
 
-    static var supportedModes: IntentModes = [.background, .foreground]
+    static let supportedModes: IntentModes = [.background, .foreground]
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<Bool> {

@@ -3,8 +3,8 @@ import AppIntents
 import TermiKit
 
 struct CloseTerminalIntent: AppIntent {
-    static var title: LocalizedStringResource = "Close Terminal"
-    static var description = IntentDescription("Close an existing terminal.")
+    static let title: LocalizedStringResource = "Close Terminal"
+    static let description = IntentDescription("Close an existing terminal.")
 
     @Parameter(
         title: "Terminal",
@@ -12,7 +12,7 @@ struct CloseTerminalIntent: AppIntent {
     )
     var terminal: TerminalEntity
 
-    static var supportedModes: IntentModes = .background
+    static let supportedModes: IntentModes = .background
 
     @MainActor
     func perform() async throws -> some IntentResult {

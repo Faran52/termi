@@ -3,7 +3,7 @@ import AppIntents
 
 /// App intent that retrieves details about a specific terminal.
 struct GetTerminalDetailsIntent: AppIntent {
-    static var title: LocalizedStringResource = "Get Details of Terminal"
+    static let title: LocalizedStringResource = "Get Details of Terminal"
 
     @Parameter(
         title: "Detail",
@@ -17,7 +17,7 @@ struct GetTerminalDetailsIntent: AppIntent {
     )
     var terminal: TerminalEntity
 
-    static var supportedModes: IntentModes = .background
+    static let supportedModes: IntentModes = .background
 
     static var parameterSummary: some ParameterSummary {
         Summary("Get \(\.$detail) from \(\.$terminal)")
@@ -56,9 +56,9 @@ enum TerminalDetail: String {
 }
 
 extension TerminalDetail: AppEnum {
-    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Terminal Detail")
+    static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Terminal Detail")
 
-    static var caseDisplayRepresentations: [Self: DisplayRepresentation] = [
+    static let caseDisplayRepresentations: [Self: DisplayRepresentation] = [
         .title: .init(title: "Title"),
         .workingDirectory: .init(title: "Working Directory"),
         .allContents: .init(title: "Full Contents"),

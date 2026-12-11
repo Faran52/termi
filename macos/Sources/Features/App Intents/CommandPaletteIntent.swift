@@ -3,7 +3,7 @@ import AppIntents
 
 /// App intent that invokes a command palette entry.
 struct CommandPaletteIntent: AppIntent {
-    static var title: LocalizedStringResource = "Invoke Command Palette Action"
+    static let title: LocalizedStringResource = "Invoke Command Palette Action"
 
     @Parameter(
         title: "Terminal",
@@ -18,7 +18,7 @@ struct CommandPaletteIntent: AppIntent {
     )
     var command: CommandEntity
 
-    static var supportedModes: IntentModes = .background
+    static let supportedModes: IntentModes = .background
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<Bool> {

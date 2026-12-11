@@ -33,7 +33,6 @@ struct TerminalEntity: AppEntity {
         TypeDisplayRepresentation(name: "Terminal")
     }
 
-    @MainActor
     var displayRepresentation: DisplayRepresentation {
         var rep = DisplayRepresentation(title: "\(title)")
         if let screenshot,
@@ -55,7 +54,7 @@ struct TerminalEntity: AppEntity {
         surfaceView?.surfaceModel
     }
 
-    static var defaultQuery = TerminalQuery()
+    static let defaultQuery = TerminalQuery()
 
     @MainActor
     init(_ view: Termi.SurfaceView) {
@@ -102,7 +101,6 @@ struct TerminalEntity: AppEntity {
                 }
             })
             .replaceError(with: view.title)
-            .values
         let pwdValues = view.$pwd.dropFirst()
             .setFailureType(to: Error.self)
             .timeout(waitTimeout, scheduler: DispatchQueue.main, customError: { EntityTimeoutError() })
@@ -112,12 +110,17 @@ struct TerminalEntity: AppEntity {
                 }
             })
             .replaceError(with: view.pwd)
-            .values
-        async let title = titleValues.first(where: { _ in true })
-        async let pwd = pwdValues.first(where: { _ in true })
 
-        self.title = await title ?? ""
-        self.workingDirectory = await pwd ?? ""
+        // Zip waits for both values concurrently, each bounded by its own timeout.
+        // `for await` iterates on the main actor; `first(where:)` would send the publisher away.
+        var title = "", pwd = ""
+        for await (newTitle, newPwd) in titleValues.zip(pwdValues).values {
+            title = newTitle
+            pwd = newPwd ?? ""
+            break
+        }
+        self.title = title
+        self.workingDirectory = pwd
 
         // Wait for the title and pwd then get latest pid and screenshots.
         // This should gave SurfaceView enough time to layout in the window and we can get the most recent process's PID
@@ -140,9 +143,9 @@ extension TerminalEntity {
         case normal
         case quick
 
-        static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Terminal Kind")
+        static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Terminal Kind")
 
-        static var caseDisplayRepresentations: [Self: DisplayRepresentation] = [
+        static let caseDisplayRepresentations: [Self: DisplayRepresentation] = [
             .normal: .init(title: "Normal"),
             .quick: .init(title: "Quick")
         ]

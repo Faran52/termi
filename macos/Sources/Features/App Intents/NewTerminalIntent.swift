@@ -4,8 +4,8 @@ import TermiKit
 
 /// App intent that allows creating a new terminal window or tab.
 struct NewTerminalIntent: AppIntent {
-    static var title: LocalizedStringResource = "New Terminal"
-    static var description = IntentDescription("Create a new terminal.")
+    static let title: LocalizedStringResource = "New Terminal"
+    static let description = IntentDescription("Create a new terminal.")
 
     @Parameter(
         title: "Location",
@@ -156,9 +156,9 @@ enum NewTerminalLocation: String {
 }
 
 extension NewTerminalLocation: AppEnum {
-    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Terminal Location")
+    static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Terminal Location")
 
-    static var caseDisplayRepresentations: [Self: DisplayRepresentation] = [
+    static let caseDisplayRepresentations: [Self: DisplayRepresentation] = [
         .tab: .init(title: "Tab"),
         .window: .init(title: "Window"),
         .splitLeft: .init(title: "Split Left"),

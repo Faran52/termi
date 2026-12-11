@@ -36,7 +36,7 @@ struct CommandEntity: AppEntity {
         )
     }
 
-    static var defaultQuery = CommandQuery()
+    static let defaultQuery = CommandQuery()
 
     init(_ command: Termi.Command, for terminal: TerminalEntity) {
         self.id = .init(terminalId: terminal.id, actionKey: command.actionKey)
