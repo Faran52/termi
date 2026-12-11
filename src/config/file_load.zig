@@ -10,6 +10,11 @@ const log = std.log.scoped(.config);
 /// The user configuration file name: JSON with comments (see `json.zig`).
 pub const settings_name = "settings.json";
 
+/// The JSON Schema written beside settings.json (see `schema.zig`), and
+/// the `$schema` value settings.json uses to point at it.
+pub const schema_name = "settings.schema.json";
+pub const schema_reference = "./" ++ schema_name;
+
 /// Old key=value configuration file names, in load order. On first
 /// launch they are converted once into settings.json and deleted.
 pub const legacy_names = [_][]const u8{ "config", "config.termi" };

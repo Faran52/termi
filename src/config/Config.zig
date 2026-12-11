@@ -27,6 +27,7 @@ const conditional = @import("conditional.zig");
 const Conditional = conditional.Conditional;
 const file_load = @import("file_load.zig");
 const jsonpkg = @import("json.zig");
+const schemapkg = @import("schema.zig");
 const formatterpkg = @import("formatter.zig");
 const themepkg = @import("theme.zig");
 const url = @import("url.zig");
@@ -3927,7 +3928,9 @@ pub fn loadDefaultFiles(self: *Config, alloc: Allocator) !void {
 
     writeConfigTemplate(template_path) catch |err| {
         log.warn("error creating template config file err={}", .{err});
+        return;
     };
+    schemapkg.writeBeside(alloc, template_path);
 }
 
 /// Load the settings.json at `path`. If there is none, convert the old
@@ -3939,7 +3942,10 @@ fn loadDefaultDir(
     path: []const u8,
     legacy: []const []const u8,
 ) !bool {
-    if (self.loadOptionalFile(alloc, path) != .not_found) return true;
+    if (self.loadOptionalFile(alloc, path) != .not_found) {
+        schemapkg.writeBeside(alloc, path);
+        return true;
+    }
 
     const converted = jsonpkg.convertFiles(alloc, global.io(), legacy, path) catch |err| {
         log.warn("could not convert old config files to {s} err={}", .{ path, err });
@@ -3964,6 +3970,7 @@ fn loadDefaultDir(
 
     log.info("converted old config files to {s}", .{path});
     _ = self.loadOptionalFile(alloc, path);
+    schemapkg.writeBeside(alloc, path);
     return true;
 }
 

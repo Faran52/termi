@@ -21,6 +21,7 @@ const std = @import("std");
 const Allocator = std.mem.Allocator;
 const Scanner = std.json.Scanner;
 const diags = @import("../cli/diagnostics.zig");
+const schema_reference = @import("file_load.zig").schema_reference;
 
 /// One `--key=value` entry and the line of its key in the file.
 pub const Entry = struct {
@@ -82,6 +83,11 @@ const Parser = struct {
                 .allocated_string => |s| s,
                 else => unreachable, // object keys are always strings
             };
+            // The schema reference is for editors, not an option.
+            if (std.mem.eql(u8, key, "$schema")) {
+                self.scanner.skipValue() catch return self.fail("invalid JSON");
+                continue;
+            }
             const line = self.currentLine();
             try self.value(key, line);
         }
@@ -314,10 +320,11 @@ pub fn convertKeyValue(
         blank = false;
     }
 
-    try writer.writeAll("{\n");
+    try writer.writeAll("{\n  \"$schema\": \"" ++ schema_reference ++ "\"");
+    try writer.writeAll(if (groups.items.len > 0 or comments.items.len > 0) ",\n" else "\n");
     for (groups.items, 0..) |group, gi| {
         const first = group.values.items[0];
-        if (gi > 0 and first.blank_before) try writer.writeAll("\n");
+        if (first.blank_before) try writer.writeAll("\n");
         try writeComments(writer, first.comments, "  ");
 
         try writer.writeAll("  ");
@@ -458,6 +465,7 @@ test "parse: scalars, arrays, objects, comments, trailing commas" {
         \\  "keybind": ["ctrl+a=new_tab", "clear",],
         \\  "palette": { "0": "#1d1f21", "1": "#cc6666" },
         \\  "title": "a // not a comment, /* nor this */",
+        \\  "$schema": "./settings.schema.json",
         \\}
     ;
     var err: ParseError = .{};
@@ -539,6 +547,7 @@ test "convertKeyValue" {
 
     try testing.expectEqualStrings(
         \\{
+        \\  "$schema": "./settings.schema.json",
         \\  // Font
         \\  "font-family": "MesloLGS NF",
         \\  "font-size": 14.5,
@@ -603,7 +612,7 @@ test "convertFiles" {
 
     const got = try tmp.dir.readFileAlloc(io, "settings.json", testing.allocator, .limited(4096));
     defer testing.allocator.free(got);
-    try testing.expectEqualStrings("{\n  // size\n  \"font-size\": 14.5\n}\n", got);
+    try testing.expectEqualStrings("{\n  \"$schema\": \"./settings.schema.json\",\n  // size\n  \"font-size\": 14.5\n}\n", got);
     try testing.expectError(error.FileNotFound, tmp.dir.access(io, "config.termi", .{}));
     try testing.expectError(error.FileNotFound, tmp.dir.access(io, "settings.json.tmp", .{}));
 }

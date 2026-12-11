@@ -39,4 +39,5 @@
 //
 //   "resize-overlay-duration": "4s 200ms",
 {{
+  "$schema": "./settings.schema.json",
 }}
