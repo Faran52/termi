@@ -9,7 +9,9 @@ struct ErrorView: View {
                 .frame(width: 128, height: 128)
 
             VStack(alignment: .leading) {
-                Text("Oh, no. 😭").font(.title)
+                Label("Oh, no.", systemImage: "exclamationmark.triangle.fill")
+                    .font(.title)
+                    .symbolRenderingMode(.multicolor)
                 Text("Something went fatally wrong.\nCheck the logs and restart Termi.")
             }
         }

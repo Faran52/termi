@@ -9,7 +9,9 @@ struct SettingsView: View {
                 .frame(width: 128, height: 128)
 
             VStack(alignment: .leading) {
-                Text("Coming Soon. 🚧").font(.title)
+                Label("Coming Soon.", systemImage: "wrench.and.screwdriver.fill")
+                    .font(.title)
+                    .symbolRenderingMode(.hierarchical)
                 Text("You can't configure settings in the GUI yet. To modify settings, " +
                      "edit ~/Library/Application Support/com.faran52.termi/config.termi and reload the configuration.")
                 .multilineTextAlignment(.leading)

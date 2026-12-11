@@ -3152,7 +3152,7 @@ keybind: Keybinds = .{},
 ///
 ///  * `title` *(enabled by default)*
 ///
-///    Prepend a bell emoji (🔔) to the title of the alerted surface until the
+///    Prepend a bell marker (●) to the title of the alerted surface until the
 ///    terminal is re-focused or interacted with (such as on keyboard input).
 ///
 ///  * `border`

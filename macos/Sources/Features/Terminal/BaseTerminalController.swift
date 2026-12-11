@@ -908,7 +908,7 @@ class BaseTerminalController: NSWindowController,
     private func computeTitle(title: String, bell: Bool) -> String {
         var result = title
         if bell && termi.config.bellFeatures.contains(.title) {
-            result = "🔔 \(result)"
+            result = "● \(result)"
         }
 
         return result

@@ -180,7 +180,9 @@ extension Termi {
                     .frame(width: 128, height: 128)
 
                 VStack(alignment: .leading) {
-                    Text("Oh, no. 😭").font(.title)
+                    Label("Oh, no.", systemImage: "exclamationmark.triangle.fill")
+                        .font(.title)
+                        .symbolRenderingMode(.multicolor)
                     Text("""
                         The renderer has failed. This is usually due to exhausting
                         available GPU memory. Please free up available resources.
@@ -202,7 +204,9 @@ extension Termi {
                     .frame(width: 128, height: 128)
 
                 VStack(alignment: .leading) {
-                    Text("Oh, no. 😭").font(.title)
+                    Label("Oh, no.", systemImage: "exclamationmark.triangle.fill")
+                        .font(.title)
+                        .symbolRenderingMode(.multicolor)
                     Text("""
                         The terminal failed to initialize. Please check the logs for
                         more information. This is usually a bug.
