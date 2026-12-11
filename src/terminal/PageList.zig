@@ -1263,7 +1263,7 @@ pub fn resize(self: *PageList, opts: Resize) Allocator.Error!void {
 
     // Resizing forces all nodes to be decompressed today so we need to
     // reschedule compression.
-    // TODO(mitchellh): Deferred reflow on non-viewport/non-active pages.
+    // TODO: Deferred reflow on non-viewport/non-active pages.
     self.page_compression.reset();
     self.page_compression.markActivity();
 

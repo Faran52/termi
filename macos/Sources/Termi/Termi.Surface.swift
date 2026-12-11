@@ -3,7 +3,7 @@ import TermiKit
 extension Termi {
     /// Represents a single surface within Termi.
     ///
-    /// NOTE(mitchellh): This is a work-in-progress class as part of a general refactor
+    /// NOTE: This is a work-in-progress class as part of a general refactor
     /// of our Termi data model. At the time of writing there's still a ton of surface
     /// functionality that is not encapsulated in this class. It is planned to migrate that
     /// all over.

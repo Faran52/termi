@@ -146,7 +146,7 @@ pub const State = struct {
             };
 
             // Create our vertex buffer, which is always exactly one item.
-            // future(mitchellh): we can group rendering multiple instances of a single image
+            // future: we can group rendering multiple instances of a single image
             var buf = GraphicsAPI.Buffer(GraphicsAPI.shaders.Image).initFill(
                 api.imageBufferOptions(),
                 &.{.{

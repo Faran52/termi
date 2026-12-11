@@ -1,5 +1,5 @@
 # Indonesian translations for com.faran52.termi package.
-# Copyright (C) 2025 Mitchell Hashimoto, Termi contributors
+# Copyright (C) the translators; see THIRD_PARTY_NOTICES.md
 # This file is distributed under the same license as the com.faran52.termi package.
 # Satrio Bayu Aji <halosatrio@gmail.com>, 2026.
 # Mikail Muzakki <mikailmmuzakki@gmail.com>, 2026.
@@ -7,7 +7,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: com.faran52.termi\n"
-"Report-Msgid-Bugs-To: m@mitchellh.com\n"
+"Report-Msgid-Bugs-To: https://github.com/Faran52/termi/issues\n"
 "POT-Creation-Date: 2026-10-14 14:34-0500\n"
 "PO-Revision-Date: 2026-08-19 14:23+0700\n"
 "Last-Translator: Satrio Bayu Aji <halosatrio@gmail.com>\n"

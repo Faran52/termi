@@ -1097,7 +1097,7 @@ extension Termi {
                 x *= 2
                 y *= 2
 
-                // TODO(mitchellh): do we have to scale the x/y here by window scale factor?
+                // TODO: do we have to scale the x/y here by window scale factor?
             }
 
             let scrollEvent = Termi.Input.MouseScrollEvent(

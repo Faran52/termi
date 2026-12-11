@@ -77,8 +77,8 @@ fn createUpdateStep(b: *std.Build) !*std.Build.Step {
         "xgettext",
         "--add-comments=Translators",
         "--package-name=" ++ domain,
-        "--msgid-bugs-address=m@mitchellh.com",
-        "--copyright-holder=\"Mitchell Hashimoto, Termi contributors\"",
+        "--msgid-bugs-address=https://github.com/Faran52/termi/issues",
+        "--copyright-holder=the translators; see THIRD_PARTY_NOTICES.md",
         "-o",
         "-",
     });

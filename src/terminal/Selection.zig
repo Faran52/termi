@@ -11,7 +11,7 @@ const PageList = @import("PageList.zig");
 const Screen = @import("Screen.zig");
 const Pin = PageList.Pin;
 
-// NOTE(mitchellh): I'm not very happy with how this is implemented, because
+// NOTE: I'm not very happy with how this is implemented, because
 // the ordering operations which are used frequently require using
 // pointFromPin which -- at the time of writing this -- is slow. The overall
 // style of this struct is due to porting it from the previous implementation

@@ -1,13 +1,13 @@
 # Croatian translations for com.faran52.termi package
 # Hrvatski prijevod za paket com.faran52.termi.
-# Copyright (C) 2025 "Mitchell Hashimoto, Termi contributors"
+# Copyright (C) the translators; see THIRD_PARTY_NOTICES.md
 # This file is distributed under the same license as the com.faran52.termi package.
 # Filip <filipm7@protonmail.com>, 2026.
 #
 msgid ""
 msgstr ""
 "Project-Id-Version: com.faran52.termi\n"
-"Report-Msgid-Bugs-To: m@mitchellh.com\n"
+"Report-Msgid-Bugs-To: https://github.com/Faran52/termi/issues\n"
 "POT-Creation-Date: 2026-10-14 14:34-0500\n"
 "PO-Revision-Date: 2026-08-25 21:00+0200\n"
 "Last-Translator: Filip7 <filipm7@protonmail.com>\n"

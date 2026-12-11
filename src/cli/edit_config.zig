@@ -42,7 +42,7 @@ pub const Options = struct {
 /// if both are set. If neither are set, it will print an error
 /// and exit.
 pub fn run(alloc: Allocator) !u8 {
-    // Implementation note (by @mitchellh): I do proper memory cleanup
+    // Implementation note: I do proper memory cleanup
     // throughout this command, even though we plan on doing `exec`.
     // I do this out of good hygiene in case we ever change this to
     // not using `exec` anymore and because this command isn't performance

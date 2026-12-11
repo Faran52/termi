@@ -35,7 +35,6 @@ See GitHub issues: <https://github.com/Faran52/termi/issues>
 
 # AUTHOR
 
-Mitchell Hashimoto <m@mitchellh.com>
 Termi contributors <https://github.com/Faran52/termi/graphs/contributors>
 
 # SEE ALSO
