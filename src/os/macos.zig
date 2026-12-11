@@ -28,6 +28,22 @@ pub fn appSupportDir(
     return try commonDir(
         alloc,
         .NSApplicationSupportDirectory,
+        build_config.bundle_id,
+        sub_path,
+    );
+}
+
+/// Return the path to another app's Application Support directory with the
+/// given sub path joined. Used to find a Ghostty config to copy on first launch.
+pub fn appSupportDirFor(
+    alloc: Allocator,
+    bundle_id: []const u8,
+    sub_path: []const u8,
+) AppSupportDirError![]const u8 {
+    return try commonDir(
+        alloc,
+        .NSApplicationSupportDirectory,
+        bundle_id,
         sub_path,
     );
 }
@@ -43,6 +59,7 @@ pub fn cacheDir(
     return try commonDir(
         alloc,
         .NSCachesDirectory,
+        build_config.bundle_id,
         sub_path,
     );
 }
@@ -110,6 +127,7 @@ pub const NSSearchPathDomainMask = enum(c_ulong) {
 fn commonDir(
     alloc: Allocator,
     directory: NSSearchPathDirectory,
+    bundle_id: []const u8,
     sub_path: []const u8,
 ) (error{AppleAPIFailed} || Allocator.Error)![]const u8 {
     comptime assert(builtin.target.os.tag.isDarwin());
@@ -142,7 +160,7 @@ fn commonDir(
 
     return try std.fs.path.join(
         alloc,
-        &.{ base_dir, build_config.bundle_id, sub_path },
+        &.{ base_dir, bundle_id, sub_path },
     );
 }
 

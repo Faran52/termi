@@ -16,11 +16,11 @@ pub fn defaultXdgPath(alloc: Allocator) ![]const u8 {
         global.io(),
         alloc,
         &environ_map,
-        .{ .subdir = "ghostty/config.ghostty" },
+        .{ .subdir = "termi/config.termi" },
     );
 }
 
-/// Ghostty <1.3.0 default path for the XDG home configuration file.
+/// Default path for the XDG home configuration file without an extension.
 /// Returned value must be freed by the caller.
 pub fn legacyDefaultXdgPath(alloc: Allocator) ![]const u8 {
     var environ_map = try global.environMap();
@@ -29,7 +29,7 @@ pub fn legacyDefaultXdgPath(alloc: Allocator) ![]const u8 {
         global.io(),
         alloc,
         &environ_map,
-        .{ .subdir = "ghostty/config" },
+        .{ .subdir = "termi/config" },
     );
 }
 
@@ -61,11 +61,11 @@ pub fn preferredXdgPath(alloc: Allocator) ![]const u8 {
 /// Default path for the macOS Application Support configuration file.
 /// Returned value must be freed by the caller.
 pub fn defaultAppSupportPath(alloc: Allocator) ![]const u8 {
-    return try internal_os.macos.appSupportDir(alloc, "config.ghostty");
+    return try internal_os.macos.appSupportDir(alloc, "config.termi");
 }
 
-/// Ghostty <1.3.0 default path for the macOS Application Support
-/// configuration file. Returned value must be freed by the caller.
+/// Default path for the macOS Application Support configuration file
+/// without an extension. Returned value must be freed by the caller.
 pub fn legacyDefaultAppSupportPath(alloc: Allocator) ![]const u8 {
     return try internal_os.macos.appSupportDir(alloc, "config");
 }
@@ -127,6 +127,75 @@ pub fn preferredDefaultFilePath(alloc: Allocator) ![]const u8 {
         // All other platforms use XDG only
         else => return try preferredXdgPath(alloc),
     }
+}
+
+/// Ghostty's bundle id. Used only to find a Ghostty config to copy.
+const ghostty_bundle_id = "com.mitchellh.ghostty";
+
+/// Name of the marker file written once the one-time copy has been tried.
+const ghostty_copy_marker = ".ghostty-config-copied";
+
+/// On the first launch where Termi has no config file at all, copy an
+/// existing Ghostty config into Termi's Application Support directory.
+/// This runs at most once: a marker file records that it was tried.
+pub fn copyGhosttyConfigOnce(alloc: Allocator) void {
+    copyGhosttyConfigOnceImpl(alloc) catch |err| {
+        log.warn("could not copy the Ghostty config err={}", .{err});
+    };
+}
+
+fn copyGhosttyConfigOnceImpl(alloc: Allocator) !void {
+    const io = global.io();
+
+    const marker = try internal_os.macos.appSupportDir(alloc, ghostty_copy_marker);
+    defer alloc.free(marker);
+    if (std.Io.Dir.cwd().access(io, marker, .{})) {
+        return;
+    } else |_| {}
+
+    // Any Termi config at all means there is nothing to copy.
+    const termi_paths = [_][]const u8{
+        try defaultAppSupportPath(alloc),
+        try legacyDefaultAppSupportPath(alloc),
+        try defaultXdgPath(alloc),
+        try legacyDefaultXdgPath(alloc),
+    };
+    defer for (termi_paths) |p| alloc.free(p);
+    const dest = termi_paths[0];
+    const has_termi_config = for (termi_paths) |p| {
+        if (std.Io.Dir.cwd().access(io, p, .{})) break true else |_| {}
+    } else false;
+
+    if (!has_termi_config) copy: {
+        var environ_map = try global.environMap();
+        defer environ_map.deinit();
+        const sources = [_][]const u8{
+            try internal_os.macos.appSupportDirFor(alloc, ghostty_bundle_id, "config.ghostty"),
+            try internal_os.macos.appSupportDirFor(alloc, ghostty_bundle_id, "config"),
+            try internal_os.xdg.config(io, alloc, &environ_map, .{ .subdir = "ghostty/config.ghostty" }),
+            try internal_os.xdg.config(io, alloc, &environ_map, .{ .subdir = "ghostty/config" }),
+        };
+        defer for (sources) |p| alloc.free(p);
+
+        for (sources) |src| {
+            const data = std.Io.Dir.cwd().readFileAlloc(
+                io,
+                src,
+                alloc,
+                .limited(4 << 20),
+            ) catch continue;
+            defer alloc.free(data);
+            if (data.len == 0) continue;
+
+            if (std.fs.path.dirname(dest)) |dir| try std.Io.Dir.cwd().createDirPath(io, dir);
+            try std.Io.Dir.cwd().writeFile(io, .{ .sub_path = dest, .data = data });
+            log.info("copied Ghostty config from {s} to {s}", .{ src, dest });
+            break :copy;
+        }
+    }
+
+    if (std.fs.path.dirname(marker)) |dir| try std.Io.Dir.cwd().createDirPath(io, dir);
+    try std.Io.Dir.cwd().writeFile(io, .{ .sub_path = marker, .data = "" });
 }
 
 const OpenFileError = error{
