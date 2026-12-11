@@ -325,7 +325,7 @@ extension Termi {
     /// Search overlay view that displays a search bar with input field and navigation buttons.
     struct SurfaceSearchOverlay: View {
         let surfaceView: SurfaceView
-        @ObservedObject var searchState: SurfaceView.SearchState
+        @Bindable var searchState: SurfaceView.SearchState
         let onClose: () -> Void
         @State private var corner: Corner = .topRight
         @State private var dragOffset: CGSize = .zero

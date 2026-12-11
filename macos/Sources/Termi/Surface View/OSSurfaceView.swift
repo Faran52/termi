@@ -116,7 +116,9 @@ extension Termi {
 // MARK: Search State
 
 extension Termi.OSSurfaceView {
-    @MainActor class SearchState: ObservableObject {
+    @MainActor
+    @Observable
+    class SearchState {
 
         /// We should always change needle's text and its selection together
         struct Needle: Equatable {
@@ -131,10 +133,10 @@ extension Termi.OSSurfaceView {
         /// The `.find` pasteboard lets us sync our needle across the system and other find bars.
         private let pasteboard: NSPasteboard
 
-        @Published var needle = Needle.empty
+        var needle = Needle.empty
 
-        @Published var selected: UInt?
-        @Published var total: UInt?
+        var selected: UInt?
+        var total: UInt?
 
         init(
             from startSearch: Termi.Action.StartSearch,

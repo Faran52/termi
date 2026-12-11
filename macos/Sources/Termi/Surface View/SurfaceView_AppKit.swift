@@ -48,30 +48,32 @@ extension Termi {
         override var searchState: SearchState? {
             didSet {
                 if let searchState {
-                    // I'm not a Combine expert so if there is a better way to do this I'm
-                    // all ears. What we're doing here is grabbing the latest needle. If the
-                    // needle is less than 3 chars, we debounce it for a few hundred ms to
-                    // avoid kicking off expensive searches.
-                    searchNeedleCancellable = searchState.$needle
-                        .map(\.text)
-                        .removeDuplicates()
-                        .map { needle -> AnyPublisher<String, Never> in
-                            if needle.isEmpty || needle.count >= 3 {
-                                return Just(needle).eraseToAnyPublisher()
+                    // Send the latest needle to the engine. Needles shorter than
+                    // 3 characters wait 300ms (cancelled by the next keystroke)
+                    // to avoid kicking off expensive searches.
+                    searchNeedleTask?.cancel()
+                    searchNeedleTask = Task { @MainActor [weak self, searchState] in
+                        var last: String?
+                        var pending: Task<Void, Never>?
+                        defer { pending?.cancel() }
+                        for await text in Observations({ searchState.needle.text }) {
+                            guard text != last else { continue }
+                            last = text
+                            pending?.cancel()
+                            if text.isEmpty || text.count >= 3 {
+                                self?.sendSearch(text)
                             } else {
-                                return Just(needle)
-                                    .delay(for: .milliseconds(300), scheduler: DispatchQueue.main)
-                                    .eraseToAnyPublisher()
+                                pending = Task { @MainActor [weak self] in
+                                    try? await Task.sleep(for: .milliseconds(300))
+                                    guard !Task.isCancelled else { return }
+                                    self?.sendSearch(text)
+                                }
                             }
                         }
-                        .switchToLatest()
-                        .sink { [weak self] needle in
-                            guard let surface = self?.surface else { return }
-                            let action = "search:\(needle)"
-                            termi_surface_binding_action(surface, action, UInt(action.lengthOfBytes(using: .utf8)))
-                        }
+                    }
                 } else if oldValue != nil {
-                    searchNeedleCancellable = nil
+                    searchNeedleTask?.cancel()
+                    searchNeedleTask = nil
                     guard let surface = self.surface else { return }
                     let action = "end_search"
                     termi_surface_binding_action(surface, action, UInt(action.lengthOfBytes(using: .utf8)))
@@ -79,8 +81,14 @@ extension Termi {
             }
         }
 
-        // Cancellable for search state needle changes
-        private var searchNeedleCancellable: AnyCancellable?
+        // Sends search needle changes to the engine while a search is active.
+        private var searchNeedleTask: Task<Void, Never>?
+
+        private func sendSearch(_ needle: String) {
+            guard let surface else { return }
+            let action = "search:\(needle)"
+            termi_surface_binding_action(surface, action, UInt(action.lengthOfBytes(using: .utf8)))
+        }
 
         // Cancellable for the debounced accessibility selection-change post.
         private var accessibilitySelectionCancellable: AnyCancellable?
@@ -418,6 +426,9 @@ extension Termi {
             // alive. The request's weak SurfaceView reference is already nil
             // during deinit, so didSet passes this instance explicitly.
             pendingClipboardConfirmation = nil
+
+            // The needle task holds the search state; stop it with the view.
+            searchNeedleTask?.cancel()
 
             // Remove all of our notificationcenter subscriptions
             let center = NotificationCenter.default
