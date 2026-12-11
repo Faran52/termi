@@ -17,7 +17,7 @@ const log = std.log.scoped(.kitty_clipboard);
 
 /// Default maximum total decoded bytes accumulated by one write
 /// transaction. Embedders can override this per-transaction via
-/// WriteState.Options (Ghostty exposes it as the
+/// WriteState.Options (Termi exposes it as the
 /// `clipboard-write-limit-bytes` configuration).
 pub const max_write_size = 64 * 1024 * 1024;
 
@@ -337,7 +337,7 @@ test "write: basic transaction" {
     var state: WriteState = try .init(alloc, &begin_meta, .{});
     defer state.deinit(alloc);
 
-    try state.data(alloc, &.{ .op = .wdata, .mime = "text/plain" }, "R2hvc3R0eQ=="); // "Ghostty"
+    try state.data(alloc, &.{ .op = .wdata, .mime = "text/plain" }, "VGVybWk="); // "Termi"
 
     const committed = try state.commit(alloc);
     defer committed.deinit(alloc);
@@ -345,7 +345,7 @@ test "write: basic transaction" {
     try testing.expect(committed.loc == .standard);
     try testing.expectEqual(@as(usize, 1), committed.contents.len);
     try testing.expectEqualStrings("text/plain", committed.contents[0].mime);
-    try testing.expectEqualStrings("Ghostty", committed.contents[0].data);
+    try testing.expectEqualStrings("Termi", committed.contents[0].data);
 }
 
 test "write: chunked data accumulates" {
@@ -548,7 +548,7 @@ test "write: aliases resolve at commit" {
     var state: WriteState = try .init(alloc, &begin_meta, .{});
     defer state.deinit(alloc);
 
-    try state.data(alloc, &.{ .op = .wdata, .mime = "text/plain" }, "R2hvc3R0eQ=="); // "Ghostty"
+    try state.data(alloc, &.{ .op = .wdata, .mime = "text/plain" }, "VGVybWk="); // "Termi"
 
     // Alias "TEXT UTF8_STRING" -> text/plain.
     const alias_meta: Metadata = .{ .op = .walias, .mime = "text/plain" };
@@ -558,9 +558,9 @@ test "write: aliases resolve at commit" {
     defer committed.deinit(alloc);
     try testing.expectEqual(@as(usize, 3), committed.contents.len);
     try testing.expectEqualStrings("TEXT", committed.contents[1].mime);
-    try testing.expectEqualStrings("Ghostty", committed.contents[1].data);
+    try testing.expectEqualStrings("Termi", committed.contents[1].data);
     try testing.expectEqualStrings("UTF8_STRING", committed.contents[2].mime);
-    try testing.expectEqualStrings("Ghostty", committed.contents[2].data);
+    try testing.expectEqualStrings("Termi", committed.contents[2].data);
 }
 
 test "write: repeated alias updates do not grow memory" {

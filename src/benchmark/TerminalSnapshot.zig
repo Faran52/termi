@@ -7,7 +7,7 @@
 //! ## Input
 //!
 //! `--data` names a pre-generated VT byte stream (for example from
-//! `ghostty-gen ascii`). The stream is fed to a terminal of the requested
+//! `termi-gen ascii`). The stream is fed to a terminal of the requested
 //! dimensions during setup, outside the timed region. The resulting screen
 //! and scrollback contents are what each step encodes or decodes.
 //!
@@ -48,18 +48,18 @@
 //!
 //! Generate a deterministic corpus, then measure both directions:
 //!
-//!     ghostty-gen ascii | head -c 1000000 > /tmp/ascii.vt
+//!     termi-gen ascii | head -c 1000000 > /tmp/ascii.vt
 //!     hyperfine --warmup 3 \
-//!       'ghostty-bench +terminal-snapshot --mode=encode --loops=20 --data=/tmp/ascii.vt' \
-//!       'ghostty-bench +terminal-snapshot --mode=decode --loops=20 --data=/tmp/ascii.vt'
+//!       'termi-bench +terminal-snapshot --mode=encode --loops=20 --data=/tmp/ascii.vt' \
+//!       'termi-bench +terminal-snapshot --mode=decode --loops=20 --data=/tmp/ascii.vt'
 //!
 //! Measure a terminal with eight 512x512 textured images, then dump the
 //! snapshot to see how it compresses further down the line:
 //!
 //!     hyperfine --warmup 3 \
-//!       'ghostty-bench +terminal-snapshot --mode=encode --kitty-images=8 --kitty-width=512 --kitty-height=512' \
-//!       'ghostty-bench +terminal-snapshot --mode=decode --kitty-images=8 --kitty-width=512 --kitty-height=512'
-//!     ghostty-bench +terminal-snapshot --mode=report --kitty-images=8 --output=/tmp/images.snap
+//!       'termi-bench +terminal-snapshot --mode=encode --kitty-images=8 --kitty-width=512 --kitty-height=512' \
+//!       'termi-bench +terminal-snapshot --mode=decode --kitty-images=8 --kitty-width=512 --kitty-height=512'
+//!     termi-bench +terminal-snapshot --mode=report --kitty-images=8 --output=/tmp/images.snap
 //!     zstd -3 -c /tmp/images.snap | wc -c
 const TerminalSnapshot = @This();
 

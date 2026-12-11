@@ -1,7 +1,7 @@
 import SwiftUI
 import UniformTypeIdentifiers
 import UserNotifications
-import GhosttyKit
+import TermiKit
 import AppKit
 
 protocol TermiAppDelegate: AnyObject {
@@ -31,17 +31,17 @@ extension Termi {
         private var configPath: String?
         /// The termi app instance. We only have one of these for the entire app, although I guess
         /// in theory you can have multiple... I don't know why you would...
-        @Published var app: ghostty_app_t? {
+        @Published var app: termi_app_t? {
             didSet {
                 guard let old = oldValue else { return }
-                ghostty_app_free(old)
+                termi_app_free(old)
             }
         }
 
         /// True if we need to confirm before quitting.
         var needsConfirmQuit: Bool {
             guard let app = app else { return false }
-            return ghostty_app_needs_confirm_quit(app)
+            return termi_app_needs_confirm_quit(app)
         }
 
         init(configPath: String? = nil) {
@@ -55,7 +55,7 @@ extension Termi {
 
             // Create our "runtime" config. The "runtime" is the configuration that termi
             // uses to interface with the application runtime environment.
-            var runtime_cfg = ghostty_runtime_config_s(
+            var runtime_cfg = termi_runtime_config_s(
                 userdata: Unmanaged.passUnretained(self).toOpaque(),
                 supports_selection_clipboard: true,
                 wakeup_cb: { userdata in App.wakeup(userdata) },
@@ -80,14 +80,14 @@ extension Termi {
             )
 
             // Create the termi app.
-            guard let app = ghostty_app_new(&runtime_cfg, config.config) else {
-                logger.critical("ghostty_app_new failed")
+            guard let app = termi_app_new(&runtime_cfg, config.config) else {
+                logger.critical("termi_app_new failed")
                 readiness = .error
                 return
             }
             self.app = app
             // Set our initial focus state
-            ghostty_app_set_focus(app, NSApp.isActive)
+            termi_app_set_focus(app, NSApp.isActive)
 
             let center = NotificationCenter.default
             center.addObserver(
@@ -118,21 +118,21 @@ extension Termi {
 
         func appTick() {
             guard let app = self.app else { return }
-            ghostty_app_tick(app)
+            termi_app_tick(app)
         }
 
-        private static func openConfig(_ app: ghostty_app_t) {
-            guard let app_ud = ghostty_app_userdata(app) else { return }
+        private static func openConfig(_ app: termi_app_t) {
+            guard let app_ud = termi_app_userdata(app) else { return }
             let app = Unmanaged<App>.fromOpaque(app_ud).takeUnretainedValue()
             app.openConfig()
         }
 
         func openConfig() {
-            let str = configPath ?? Termi.AllocatedString(ghostty_config_open_path()).string
+            let str = configPath ?? Termi.AllocatedString(termi_config_open_path()).string
             guard !str.isEmpty else { return }
             let fileURL = URL(fileURLWithPath: str).absoluteString
-            var action = ghostty_action_open_url_s()
-            action.kind = GHOSTTY_ACTION_OPEN_URL_KIND_TEXT
+            var action = termi_action_open_url_s()
+            action.kind = TERMI_ACTION_OPEN_URL_KIND_TEXT
             fileURL.withCString { cStr in
                 action.url = cStr
                 action.len = UInt(fileURL.count)
@@ -146,7 +146,7 @@ extension Termi {
 
             // Soft updates just call with our existing config
             if soft {
-                ghostty_app_update_config(app, config.config!)
+                termi_app_update_config(app, config.config!)
                 return
             }
 
@@ -157,14 +157,14 @@ extension Termi {
                 return
             }
 
-            ghostty_app_update_config(app, newConfig.config!)
+            termi_app_update_config(app, newConfig.config!)
             /// applied config will be updated in ``Self.configChange(_:target:v:)``
         }
 
-        func reloadConfig(surface: ghostty_surface_t, soft: Bool = false) {
+        func reloadConfig(surface: termi_surface_t, soft: Bool = false) {
             // Soft updates just call with our existing config
             if soft {
-                ghostty_surface_update_config(surface, config.config!)
+                termi_surface_update_config(surface, config.config!)
                 return
             }
 
@@ -177,55 +177,55 @@ extension Termi {
                 return
             }
 
-            ghostty_surface_update_config(surface, newConfig.config!)
+            termi_surface_update_config(surface, newConfig.config!)
         }
 
         /// Request that the given surface is closed. This will trigger the full normal surface close event
         /// cycle which will call our close surface callback.
-        func requestClose(surface: ghostty_surface_t) {
-            ghostty_surface_request_close(surface)
+        func requestClose(surface: termi_surface_t) {
+            termi_surface_request_close(surface)
         }
 
-        func newTab(surface: ghostty_surface_t) {
+        func newTab(surface: termi_surface_t) {
             let action = "new_tab"
-            if !ghostty_surface_binding_action(surface, action, UInt(action.lengthOfBytes(using: .utf8))) {
+            if !termi_surface_binding_action(surface, action, UInt(action.lengthOfBytes(using: .utf8))) {
                 logger.warning("action failed action=\(action, privacy: .public)")
             }
         }
 
-        func newWindow(surface: ghostty_surface_t) {
+        func newWindow(surface: termi_surface_t) {
             let action = "new_window"
-            if !ghostty_surface_binding_action(surface, action, UInt(action.lengthOfBytes(using: .utf8))) {
+            if !termi_surface_binding_action(surface, action, UInt(action.lengthOfBytes(using: .utf8))) {
                 logger.warning("action failed action=\(action, privacy: .public)")
             }
         }
 
-        func split(surface: ghostty_surface_t, direction: ghostty_action_split_direction_e) {
-            ghostty_surface_split(surface, direction)
+        func split(surface: termi_surface_t, direction: termi_action_split_direction_e) {
+            termi_surface_split(surface, direction)
         }
 
-        func splitMoveFocus(surface: ghostty_surface_t, direction: SplitFocusDirection) {
-            ghostty_surface_split_focus(surface, direction.toNative())
+        func splitMoveFocus(surface: termi_surface_t, direction: SplitFocusDirection) {
+            termi_surface_split_focus(surface, direction.toNative())
         }
 
-        func splitResize(surface: ghostty_surface_t, direction: SplitResizeDirection, amount: UInt16) {
-            ghostty_surface_split_resize(surface, direction.toNative(), amount)
+        func splitResize(surface: termi_surface_t, direction: SplitResizeDirection, amount: UInt16) {
+            termi_surface_split_resize(surface, direction.toNative(), amount)
         }
 
-        func splitEqualize(surface: ghostty_surface_t) {
-            ghostty_surface_split_equalize(surface)
+        func splitEqualize(surface: termi_surface_t) {
+            termi_surface_split_equalize(surface)
         }
 
-        func splitToggleZoom(surface: ghostty_surface_t) {
+        func splitToggleZoom(surface: termi_surface_t) {
             let action = "toggle_split_zoom"
-            if !ghostty_surface_binding_action(surface, action, UInt(action.lengthOfBytes(using: .utf8))) {
+            if !termi_surface_binding_action(surface, action, UInt(action.lengthOfBytes(using: .utf8))) {
                 logger.warning("action failed action=\(action, privacy: .public)")
             }
         }
 
-        func toggleFullscreen(surface: ghostty_surface_t) {
+        func toggleFullscreen(surface: termi_surface_t) {
             let action = "toggle_fullscreen"
-            if !ghostty_surface_binding_action(surface, action, UInt(action.lengthOfBytes(using: .utf8))) {
+            if !termi_surface_binding_action(surface, action, UInt(action.lengthOfBytes(using: .utf8))) {
                 logger.warning("action failed action=\(action, privacy: .public)")
             }
         }
@@ -236,7 +236,7 @@ extension Termi {
             case reset
         }
 
-        func changeFontSize(surface: ghostty_surface_t, _ change: FontSizeModification) {
+        func changeFontSize(surface: termi_surface_t, _ change: FontSizeModification) {
             let action: String
             switch change {
             case .increase(let amount):
@@ -246,21 +246,21 @@ extension Termi {
             case .reset:
                 action = "reset_font_size"
             }
-            if !ghostty_surface_binding_action(surface, action, UInt(action.lengthOfBytes(using: .utf8))) {
+            if !termi_surface_binding_action(surface, action, UInt(action.lengthOfBytes(using: .utf8))) {
                 logger.warning("action failed action=\(action, privacy: .public)")
             }
         }
 
-        func toggleTerminalInspector(surface: ghostty_surface_t) {
+        func toggleTerminalInspector(surface: termi_surface_t) {
             let action = "inspector:toggle"
-            if !ghostty_surface_binding_action(surface, action, UInt(action.lengthOfBytes(using: .utf8))) {
+            if !termi_surface_binding_action(surface, action, UInt(action.lengthOfBytes(using: .utf8))) {
                 logger.warning("action failed action=\(action, privacy: .public)")
             }
         }
 
-        func resetTerminal(surface: ghostty_surface_t) {
+        func resetTerminal(surface: termi_surface_t) {
             let action = "reset"
-            if !ghostty_surface_binding_action(surface, action, UInt(action.lengthOfBytes(using: .utf8))) {
+            if !termi_surface_binding_action(surface, action, UInt(action.lengthOfBytes(using: .utf8))) {
                 logger.warning("action failed action=\(action, privacy: .public)")
             }
         }
@@ -271,19 +271,19 @@ extension Termi {
         // it can reload the keyboard mapping for input.
         @objc private func keyboardSelectionDidChange(notification: NSNotification) {
             guard let app = self.app else { return }
-            ghostty_app_keyboard_changed(app)
+            termi_app_keyboard_changed(app)
         }
 
         // Called when the app becomes active.
         @objc private func applicationDidBecomeActive(notification: NSNotification) {
             guard let app = self.app else { return }
-            ghostty_app_set_focus(app, true)
+            termi_app_set_focus(app, true)
         }
 
         // Called when the app becomes inactive.
         @objc private func applicationDidResignActive(notification: NSNotification) {
             guard let app = self.app else { return }
-            ghostty_app_set_focus(app, false)
+            termi_app_set_focus(app, false)
         }
 
         // MARK: Termi Callbacks (macOS)
@@ -297,20 +297,20 @@ extension Termi {
 
         static func readClipboard(
             _ userdata: UnsafeMutableRawPointer?,
-            location: ghostty_clipboard_e,
+            location: termi_clipboard_e,
             state: UnsafeMutableRawPointer?,
             mimes: UnsafePointer<UnsafePointer<CChar>?>?,
             mimesLen: Int,
             list: Bool
-        ) -> ghostty_clipboard_read_result_e {
+        ) -> termi_clipboard_read_result_e {
             let surfaceView = self.surfaceUserdata(from: userdata)
             guard let surface = surfaceView.surface else {
-                return GHOSTTY_CLIPBOARD_READ_UNSUPPORTED
+                return TERMI_CLIPBOARD_READ_UNSUPPORTED
             }
 
             // Get our pasteboard
             guard let pasteboard = NSPasteboard.termi(location) else {
-                return GHOSTTY_CLIPBOARD_READ_UNSUPPORTED
+                return TERMI_CLIPBOARD_READ_UNSUPPORTED
             }
 
             // Gather the representation for each requested MIME type that
@@ -336,7 +336,7 @@ extension Termi {
             // With nothing to serve and no listing requested there is
             // nothing to complete the read with.
             if contents.isEmpty && !list {
-                return GHOSTTY_CLIPBOARD_READ_UNAVAILABLE
+                return TERMI_CLIPBOARD_READ_UNAVAILABLE
             }
 
             completeClipboardRequest(
@@ -344,20 +344,20 @@ extension Termi {
                 contents: contents,
                 available: available,
                 state: state)
-            return GHOSTTY_CLIPBOARD_READ_STARTED
+            return TERMI_CLIPBOARD_READ_STARTED
         }
 
         static func confirmReadClipboard(
             _ userdata: UnsafeMutableRawPointer?,
-            confirm: UnsafePointer<ghostty_clipboard_confirm_s>?,
+            confirm: UnsafePointer<termi_clipboard_confirm_s>?,
             state: UnsafeMutableRawPointer?,
-            request: ghostty_clipboard_request_e
+            request: termi_clipboard_request_e
         ) {
             let surfaceView = self.surfaceUserdata(from: userdata)
             guard let surface = surfaceView.surface else { return }
             guard let confirm,
                   let kind = Termi.ClipboardRequest.from(request: request) else {
-                ghostty_surface_deny_clipboard_request(surface, state)
+                termi_surface_deny_clipboard_request(surface, state)
                 return
             }
             let c = confirm.pointee
@@ -398,7 +398,7 @@ extension Termi {
                 .compactMap { NSImage(data: $0.data) }
                 .first
 
-            // libghostty reaches this callback only when the request attempted
+            // libtermi reaches this callback only when the request attempted
             // by readClipboard requires confirmation. Reads allowed by policy
             // complete immediately and never become pending Swift state.
             let request = Termi.ClipboardConfirmationRequest(
@@ -418,14 +418,14 @@ extension Termi {
                         confirmed: true,
                         remember: remember)
                 } else {
-                    ghostty_surface_deny_clipboard_request(surface, state)
+                    termi_surface_deny_clipboard_request(surface, state)
                 }
             }
             surfaceView.pendingClipboardConfirmation = request
         }
 
         private static func completeClipboardRequest(
-            _ surface: ghostty_surface_t,
+            _ surface: termi_surface_t,
             contents: [Termi.ClipboardContent],
             available: [String],
             state: UnsafeMutableRawPointer?,
@@ -440,7 +440,7 @@ extension Termi {
                 cDatas.forEach { $0.deallocate() }
             }
 
-            var cContents: [ghostty_clipboard_content_s] = []
+            var cContents: [termi_clipboard_content_s] = []
             for entry in contents {
                 guard let mime = strdup(entry.mime) else { continue }
                 cStrings.append(mime)
@@ -453,7 +453,7 @@ extension Termi {
                         buf.copyMemory(from: base, byteCount: src.count)
                     }
                 }
-                cContents.append(ghostty_clipboard_content_s(
+                cContents.append(termi_clipboard_content_s(
                     mime: mime,
                     data: buf.assumingMemoryBound(to: CChar.self),
                     len: entry.data.count))
@@ -468,22 +468,22 @@ extension Termi {
 
             cContents.withUnsafeBufferPointer { contentsBuf in
                 cAvailable.withUnsafeBufferPointer { availableBuf in
-                    var complete = ghostty_clipboard_complete_s(
+                    var complete = termi_clipboard_complete_s(
                         contents: contentsBuf.baseAddress,
                         contents_len: contentsBuf.count,
                         available: availableBuf.baseAddress,
                         available_len: availableBuf.count,
                         confirmed: confirmed,
                         remember: remember)
-                    ghostty_surface_complete_clipboard_request(surface, &complete, state)
+                    termi_surface_complete_clipboard_request(surface, &complete, state)
                 }
             }
         }
 
         static func writeClipboard(
             _ userdata: UnsafeMutableRawPointer?,
-            location: ghostty_clipboard_e,
-            content: UnsafePointer<ghostty_clipboard_content_s>?,
+            location: termi_clipboard_e,
+            content: UnsafePointer<termi_clipboard_content_s>?,
             len: Int,
             confirm: Bool
         ) {
@@ -566,8 +566,8 @@ extension Termi {
         /// Returns the TermiState from the given userdata value.
         static private func appState(fromView view: SurfaceView) -> App? {
             guard let surface = view.surface else { return nil }
-            guard let app = ghostty_surface_app(surface) else { return nil }
-            guard let app_ud = ghostty_app_userdata(app) else { return nil }
+            guard let app = termi_surface_app(surface) else { return nil }
+            guard let app_ud = termi_app_userdata(app) else { return nil }
             return Unmanaged<App>.fromOpaque(app_ud).takeUnretainedValue()
         }
 
@@ -576,17 +576,17 @@ extension Termi {
             return Unmanaged<SurfaceView>.fromOpaque(userdata!).takeUnretainedValue()
         }
 
-        static private func surfaceView(from surface: ghostty_surface_t) -> SurfaceView? {
-            guard let surface_ud = ghostty_surface_userdata(surface) else { return nil }
+        static private func surfaceView(from surface: termi_surface_t) -> SurfaceView? {
+            guard let surface_ud = termi_surface_userdata(surface) else { return nil }
             return Unmanaged<SurfaceView>.fromOpaque(surface_ud).takeUnretainedValue()
         }
 
         // MARK: Actions (macOS)
 
-        static func action(_ app: ghostty_app_t, target: ghostty_target_s, action: ghostty_action_s) -> Bool {
+        static func action(_ app: termi_app_t, target: termi_target_s, action: termi_action_s) -> Bool {
             // Make sure it a target we understand so all our action handlers can assert
             switch target.tag {
-            case GHOSTTY_TARGET_APP, GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_APP, TERMI_TARGET_SURFACE:
                 break
 
             default:
@@ -596,190 +596,190 @@ extension Termi {
 
             // Action dispatch
             switch action.tag {
-            case GHOSTTY_ACTION_QUIT:
+            case TERMI_ACTION_QUIT:
                 quit(app)
 
-            case GHOSTTY_ACTION_NEW_WINDOW:
+            case TERMI_ACTION_NEW_WINDOW:
                 newWindow(app, target: target)
 
-            case GHOSTTY_ACTION_NEW_TAB:
+            case TERMI_ACTION_NEW_TAB:
                 newTab(app, target: target)
 
-            case GHOSTTY_ACTION_NEW_SPLIT:
+            case TERMI_ACTION_NEW_SPLIT:
                 newSplit(app, target: target, direction: action.action.new_split)
 
-            case GHOSTTY_ACTION_CLOSE_TAB:
+            case TERMI_ACTION_CLOSE_TAB:
                 closeTab(app, target: target, mode: action.action.close_tab_mode)
 
-            case GHOSTTY_ACTION_CLOSE_WINDOW:
+            case TERMI_ACTION_CLOSE_WINDOW:
                 closeWindow(app, target: target)
 
-            case GHOSTTY_ACTION_TOGGLE_FULLSCREEN:
+            case TERMI_ACTION_TOGGLE_FULLSCREEN:
                 toggleFullscreen(app, target: target, mode: action.action.toggle_fullscreen)
 
-            case GHOSTTY_ACTION_MOVE_TAB:
+            case TERMI_ACTION_MOVE_TAB:
                 return moveTab(app, target: target, move: action.action.move_tab)
 
-            case GHOSTTY_ACTION_MOVE_TAB_TO_NEW_WINDOW:
+            case TERMI_ACTION_MOVE_TAB_TO_NEW_WINDOW:
                 return moveTabToNewWindow(app, target: target)
 
-            case GHOSTTY_ACTION_GOTO_TAB:
+            case TERMI_ACTION_GOTO_TAB:
                 return gotoTab(app, target: target, tab: action.action.goto_tab)
 
-            case GHOSTTY_ACTION_GOTO_SPLIT:
+            case TERMI_ACTION_GOTO_SPLIT:
                 return gotoSplit(app, target: target, direction: action.action.goto_split)
 
-            case GHOSTTY_ACTION_GOTO_WINDOW:
+            case TERMI_ACTION_GOTO_WINDOW:
                 return gotoWindow(app, target: target, direction: action.action.goto_window)
 
-            case GHOSTTY_ACTION_RESIZE_SPLIT:
+            case TERMI_ACTION_RESIZE_SPLIT:
                 return resizeSplit(app, target: target, resize: action.action.resize_split)
 
-            case GHOSTTY_ACTION_EQUALIZE_SPLITS:
+            case TERMI_ACTION_EQUALIZE_SPLITS:
                 equalizeSplits(app, target: target)
 
-            case GHOSTTY_ACTION_TOGGLE_SPLIT_ZOOM:
+            case TERMI_ACTION_TOGGLE_SPLIT_ZOOM:
                 return toggleSplitZoom(app, target: target)
 
-            case GHOSTTY_ACTION_INSPECTOR:
+            case TERMI_ACTION_INSPECTOR:
                 controlInspector(app, target: target, mode: action.action.inspector)
 
-            case GHOSTTY_ACTION_RENDER_INSPECTOR:
+            case TERMI_ACTION_RENDER_INSPECTOR:
                 renderInspector(app, target: target)
 
-            case GHOSTTY_ACTION_EXPORT_TERMINAL_IO:
+            case TERMI_ACTION_EXPORT_TERMINAL_IO:
                 return exportTerminalIO(app, target: target, v: action.action.export_terminal_io)
 
-            case GHOSTTY_ACTION_DESKTOP_NOTIFICATION:
+            case TERMI_ACTION_DESKTOP_NOTIFICATION:
                 showDesktopNotification(app, target: target, n: action.action.desktop_notification)
 
-            case GHOSTTY_ACTION_SET_TITLE:
+            case TERMI_ACTION_SET_TITLE:
                 setTitle(app, target: target, v: action.action.set_title)
 
-            case GHOSTTY_ACTION_SET_TAB_TITLE:
+            case TERMI_ACTION_SET_TAB_TITLE:
                 return setTabTitle(app, target: target, v: action.action.set_tab_title)
 
-            case GHOSTTY_ACTION_PROMPT_TITLE:
+            case TERMI_ACTION_PROMPT_TITLE:
                 return promptTitle(app, target: target, v: action.action.prompt_title)
 
-            case GHOSTTY_ACTION_PWD:
+            case TERMI_ACTION_PWD:
                 pwdChanged(app, target: target, v: action.action.pwd)
 
-            case GHOSTTY_ACTION_OPEN_CONFIG:
+            case TERMI_ACTION_OPEN_CONFIG:
                 openConfig(app)
 
-            case GHOSTTY_ACTION_FLOAT_WINDOW:
+            case TERMI_ACTION_FLOAT_WINDOW:
                 toggleFloatWindow(app, target: target, mode: action.action.float_window)
 
-            case GHOSTTY_ACTION_SECURE_INPUT:
+            case TERMI_ACTION_SECURE_INPUT:
                 toggleSecureInput(app, target: target, mode: action.action.secure_input)
 
-            case GHOSTTY_ACTION_MOUSE_SHAPE:
+            case TERMI_ACTION_MOUSE_SHAPE:
                 setMouseShape(app, target: target, shape: action.action.mouse_shape)
 
-            case GHOSTTY_ACTION_MOUSE_VISIBILITY:
+            case TERMI_ACTION_MOUSE_VISIBILITY:
                 setMouseVisibility(app, target: target, v: action.action.mouse_visibility)
 
-            case GHOSTTY_ACTION_MOUSE_OVER_LINK:
+            case TERMI_ACTION_MOUSE_OVER_LINK:
                 setMouseOverLink(app, target: target, v: action.action.mouse_over_link)
 
-            case GHOSTTY_ACTION_INITIAL_SIZE:
+            case TERMI_ACTION_INITIAL_SIZE:
                 setInitialSize(app, target: target, v: action.action.initial_size)
 
-            case GHOSTTY_ACTION_RESET_WINDOW_SIZE:
+            case TERMI_ACTION_RESET_WINDOW_SIZE:
                 resetWindowSize(app, target: target)
 
-            case GHOSTTY_ACTION_RESIZE_WINDOW:
+            case TERMI_ACTION_RESIZE_WINDOW:
                 return resizeWindow(app, target: target, v: action.action.resize_window)
 
-            case GHOSTTY_ACTION_CELL_SIZE:
+            case TERMI_ACTION_CELL_SIZE:
                 setCellSize(app, target: target, v: action.action.cell_size)
 
-            case GHOSTTY_ACTION_RENDERER_HEALTH:
+            case TERMI_ACTION_RENDERER_HEALTH:
                 rendererHealth(app, target: target, v: action.action.renderer_health)
 
-            case GHOSTTY_ACTION_TOGGLE_COMMAND_PALETTE:
+            case TERMI_ACTION_TOGGLE_COMMAND_PALETTE:
                 toggleCommandPalette(app, target: target)
 
-            case GHOSTTY_ACTION_TOGGLE_MAXIMIZE:
+            case TERMI_ACTION_TOGGLE_MAXIMIZE:
                 toggleMaximize(app, target: target)
 
-            case GHOSTTY_ACTION_TOGGLE_QUICK_TERMINAL:
+            case TERMI_ACTION_TOGGLE_QUICK_TERMINAL:
                 toggleQuickTerminal(app, target: target)
 
-            case GHOSTTY_ACTION_TOGGLE_VISIBILITY:
+            case TERMI_ACTION_TOGGLE_VISIBILITY:
                 toggleVisibility(app, target: target)
 
-            case GHOSTTY_ACTION_TOGGLE_BACKGROUND_OPACITY:
+            case TERMI_ACTION_TOGGLE_BACKGROUND_OPACITY:
                 toggleBackgroundOpacity(app, target: target)
 
-            case GHOSTTY_ACTION_KEY_SEQUENCE:
+            case TERMI_ACTION_KEY_SEQUENCE:
                 keySequence(app, target: target, v: action.action.key_sequence)
 
-            case GHOSTTY_ACTION_KEY_TABLE:
+            case TERMI_ACTION_KEY_TABLE:
                 keyTable(app, target: target, v: action.action.key_table)
 
-            case GHOSTTY_ACTION_PROGRESS_REPORT:
+            case TERMI_ACTION_PROGRESS_REPORT:
                 progressReport(app, target: target, v: action.action.progress_report)
 
-            case GHOSTTY_ACTION_CONFIG_CHANGE:
+            case TERMI_ACTION_CONFIG_CHANGE:
                 configChange(app, target: target, v: action.action.config_change)
 
-            case GHOSTTY_ACTION_RELOAD_CONFIG:
+            case TERMI_ACTION_RELOAD_CONFIG:
                 configReload(app, target: target, v: action.action.reload_config)
 
-            case GHOSTTY_ACTION_COLOR_CHANGE:
+            case TERMI_ACTION_COLOR_CHANGE:
                 colorChange(app, target: target, change: action.action.color_change)
 
-            case GHOSTTY_ACTION_RING_BELL:
+            case TERMI_ACTION_RING_BELL:
                 ringBell(app, target: target)
 
-            case GHOSTTY_ACTION_SELECTION_CHANGED:
+            case TERMI_ACTION_SELECTION_CHANGED:
                 selectionChanged(app, target: target)
 
-            case GHOSTTY_ACTION_READONLY:
+            case TERMI_ACTION_READONLY:
                 setReadonly(app, target: target, v: action.action.readonly)
 
-            case GHOSTTY_ACTION_CHECK_FOR_UPDATES:
+            case TERMI_ACTION_CHECK_FOR_UPDATES:
                 checkForUpdates(app)
 
-            case GHOSTTY_ACTION_OPEN_URL:
+            case TERMI_ACTION_OPEN_URL:
                 return openURL(action.action.open_url)
 
-            case GHOSTTY_ACTION_UNDO:
+            case TERMI_ACTION_UNDO:
                 return undo(app, target: target)
 
-            case GHOSTTY_ACTION_REDO:
+            case TERMI_ACTION_REDO:
                 return redo(app, target: target)
 
-            case GHOSTTY_ACTION_SCROLLBAR:
+            case TERMI_ACTION_SCROLLBAR:
                 scrollbar(app, target: target, v: action.action.scrollbar)
 
-            case GHOSTTY_ACTION_CLOSE_ALL_WINDOWS:
+            case TERMI_ACTION_CLOSE_ALL_WINDOWS:
                 closeAllWindows(app, target: target)
 
-            case GHOSTTY_ACTION_START_SEARCH:
+            case TERMI_ACTION_START_SEARCH:
                 startSearch(app, target: target, v: action.action.start_search)
 
-            case GHOSTTY_ACTION_END_SEARCH:
+            case TERMI_ACTION_END_SEARCH:
                 return endSearch(app, target: target)
 
-            case GHOSTTY_ACTION_SEARCH_TOTAL:
+            case TERMI_ACTION_SEARCH_TOTAL:
                 searchTotal(app, target: target, v: action.action.search_total)
 
-            case GHOSTTY_ACTION_SEARCH_SELECTED:
+            case TERMI_ACTION_SEARCH_SELECTED:
                 searchSelected(app, target: target, v: action.action.search_selected)
 
-            case GHOSTTY_ACTION_COMMAND_FINISHED:
+            case TERMI_ACTION_COMMAND_FINISHED:
                 commandFinished(app, target: target, v: action.action.command_finished)
 
-            case GHOSTTY_ACTION_PRESENT_TERMINAL:
+            case TERMI_ACTION_PRESENT_TERMINAL:
                 return presentTerminal(app, target: target)
 
-            case GHOSTTY_ACTION_SHOW_CHILD_EXITED:
+            case TERMI_ACTION_SHOW_CHILD_EXITED:
                 return showChildExited(app, target: target, v: action.action.child_exited)
 
-            case GHOSTTY_ACTION_COPY_TITLE_TO_CLIPBOARD:
+            case TERMI_ACTION_COPY_TITLE_TO_CLIPBOARD:
                 return copyTitleToClipboard(app, target: target)
 
             default:
@@ -792,13 +792,13 @@ extension Termi {
             return true
         }
 
-        private static func quit(_ app: ghostty_app_t) {
+        private static func quit(_ app: termi_app_t) {
             // We want to quit, start that process
             NSApplication.shared.terminate(nil)
         }
 
         private static func checkForUpdates(
-            _ app: ghostty_app_t
+            _ app: termi_app_t
         ) {
             if let appDelegate = NSApplication.shared.delegate as? AppDelegate {
                 appDelegate.checkForUpdates(nil)
@@ -806,7 +806,7 @@ extension Termi {
         }
 
         private static func openURL(
-            _ v: ghostty_action_open_url_s
+            _ v: termi_action_open_url_s
         ) -> Bool {
             let action = Termi.Action.OpenURL(c: v)
 
@@ -820,7 +820,7 @@ extension Termi {
             // If the URL doesn't have a valid scheme we assume its a file path. The URL
             // initializer will gladly take invalid URLs (e.g. plain file paths) and turn
             // them into schema-less URLs, but these won't open properly in text editors.
-            // See: https://github.com/ghostty-org/ghostty/issues/8763
+            // See: upstream #8763
             let url: URL
             if let candidate = URL(string: action.url), candidate.scheme != nil {
                 url = candidate
@@ -890,13 +890,13 @@ extension Termi {
             return true
         }
 
-        private static func undo(_ app: ghostty_app_t, target: ghostty_target_s) -> Bool {
+        private static func undo(_ app: termi_app_t, target: termi_target_s) -> Bool {
             let undoManager: UndoManager?
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 undoManager = (NSApp.delegate as? AppDelegate)?.undoManager
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return false }
                 guard let surfaceView = self.surfaceView(from: surface) else { return false }
                 undoManager = surfaceView.undoManager
@@ -911,13 +911,13 @@ extension Termi {
             return true
         }
 
-        private static func redo(_ app: ghostty_app_t, target: ghostty_target_s) -> Bool {
+        private static func redo(_ app: termi_app_t, target: termi_target_s) -> Bool {
             let undoManager: UndoManager?
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 undoManager = (NSApp.delegate as? AppDelegate)?.undoManager
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return false }
                 guard let surfaceView = self.surfaceView(from: surface) else { return false }
                 undoManager = surfaceView.undoManager
@@ -932,23 +932,23 @@ extension Termi {
             return true
         }
 
-        private static func newWindow(_ app: ghostty_app_t, target: ghostty_target_s) {
+        private static func newWindow(_ app: termi_app_t, target: termi_target_s) {
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 NotificationCenter.default.post(
                     name: Notification.termiNewWindow,
                     object: nil,
                     userInfo: [:]
                 )
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
                 NotificationCenter.default.post(
                     name: Notification.termiNewWindow,
                     object: surfaceView,
                     userInfo: [
-                        Notification.NewSurfaceConfigKey: SurfaceConfiguration(from: ghostty_surface_inherited_config(surface, GHOSTTY_SURFACE_CONTEXT_WINDOW)),
+                        Notification.NewSurfaceConfigKey: SurfaceConfiguration(from: termi_surface_inherited_config(surface, TERMI_SURFACE_CONTEXT_WINDOW)),
                     ]
                 )
 
@@ -957,16 +957,16 @@ extension Termi {
             }
         }
 
-        private static func newTab(_ app: ghostty_app_t, target: ghostty_target_s) {
+        private static func newTab(_ app: termi_app_t, target: termi_target_s) {
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 NotificationCenter.default.post(
                     name: Notification.termiNewTab,
                     object: nil,
                     userInfo: [:]
                 )
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
                 guard let appState = self.appState(fromView: surfaceView) else { return }
@@ -984,7 +984,7 @@ extension Termi {
                     name: Notification.termiNewTab,
                     object: surfaceView,
                     userInfo: [
-                        Notification.NewSurfaceConfigKey: SurfaceConfiguration(from: ghostty_surface_inherited_config(surface, GHOSTTY_SURFACE_CONTEXT_TAB)),
+                        Notification.NewSurfaceConfigKey: SurfaceConfiguration(from: termi_surface_inherited_config(surface, TERMI_SURFACE_CONTEXT_TAB)),
                     ]
                 )
 
@@ -994,16 +994,16 @@ extension Termi {
         }
 
         private static func newSplit(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s,
-            direction: ghostty_action_split_direction_e) {
+            _ app: termi_app_t,
+            target: termi_target_s,
+            direction: termi_action_split_direction_e) {
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 // New split does nothing with an app target
                 Termi.logger.warning("new split does nothing with an app target")
                 return
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
 
@@ -1012,7 +1012,7 @@ extension Termi {
                     object: surfaceView,
                     userInfo: [
                         "direction": direction,
-                        Notification.NewSurfaceConfigKey: SurfaceConfiguration(from: ghostty_surface_inherited_config(surface, GHOSTTY_SURFACE_CONTEXT_SPLIT)),
+                        Notification.NewSurfaceConfigKey: SurfaceConfiguration(from: termi_surface_inherited_config(surface, TERMI_SURFACE_CONTEXT_SPLIT)),
                     ]
                 )
 
@@ -1022,14 +1022,14 @@ extension Termi {
         }
 
         private static func presentTerminal(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s
+            _ app: termi_app_t,
+            target: termi_target_s
         ) -> Bool {
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 return false
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return false }
                 guard let surfaceView = self.surfaceView(from: surface) else { return false }
 
@@ -1045,32 +1045,32 @@ extension Termi {
             }
         }
 
-        private static func closeTab(_ app: ghostty_app_t, target: ghostty_target_s, mode: ghostty_action_close_tab_mode_e) {
+        private static func closeTab(_ app: termi_app_t, target: termi_target_s, mode: termi_action_close_tab_mode_e) {
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 Termi.logger.warning("close tabs does nothing with an app target")
                 return
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
 
                 switch mode {
-                case GHOSTTY_ACTION_CLOSE_TAB_MODE_THIS:
+                case TERMI_ACTION_CLOSE_TAB_MODE_THIS:
                     NotificationCenter.default.post(
                         name: .termiCloseTab,
                         object: surfaceView
                     )
                     return
 
-                case GHOSTTY_ACTION_CLOSE_TAB_MODE_OTHER:
+                case TERMI_ACTION_CLOSE_TAB_MODE_OTHER:
                     NotificationCenter.default.post(
                         name: .termiCloseOtherTabs,
                         object: surfaceView
                     )
                     return
 
-                case GHOSTTY_ACTION_CLOSE_TAB_MODE_RIGHT:
+                case TERMI_ACTION_CLOSE_TAB_MODE_RIGHT:
                     NotificationCenter.default.post(
                         name: .termiCloseTabsOnTheRight,
                         object: surfaceView
@@ -1086,13 +1086,13 @@ extension Termi {
             }
         }
 
-        private static func closeWindow(_ app: ghostty_app_t, target: ghostty_target_s) {
+        private static func closeWindow(_ app: termi_app_t, target: termi_target_s) {
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 Termi.logger.warning("close window does nothing with an app target")
                 return
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
 
@@ -1106,21 +1106,21 @@ extension Termi {
             }
         }
 
-        private static func closeAllWindows(_ app: ghostty_app_t, target: ghostty_target_s) {
+        private static func closeAllWindows(_ app: termi_app_t, target: termi_target_s) {
             guard let appDelegate = NSApplication.shared.delegate as? AppDelegate else { return }
             appDelegate.closeAllWindows(nil)
         }
 
         private static func toggleFullscreen(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s,
-            mode raw: ghostty_action_fullscreen_e) {
+            _ app: termi_app_t,
+            target: termi_target_s,
+            mode raw: termi_action_fullscreen_e) {
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 Termi.logger.warning("toggle fullscreen does nothing with an app target")
                 return
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
                 guard let mode = FullscreenMode.from(termi: raw) else {
@@ -1141,14 +1141,14 @@ extension Termi {
         }
 
         private static func toggleCommandPalette(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s) {
+            _ app: termi_app_t,
+            target: termi_target_s) {
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 Termi.logger.warning("toggle command palette does nothing with an app target")
                 return
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
                 NotificationCenter.default.post(
@@ -1162,15 +1162,15 @@ extension Termi {
         }
 
         private static func toggleMaximize(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s
+            _ app: termi_app_t,
+            target: termi_target_s
         ) {
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 Termi.logger.warning("toggle maximize does nothing with an app target")
                 return
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
                 NotificationCenter.default.post(
@@ -1184,25 +1184,25 @@ extension Termi {
         }
 
         private static func toggleVisibility(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s
+            _ app: termi_app_t,
+            target: termi_target_s
         ) {
             guard let appDelegate = NSApplication.shared.delegate as? AppDelegate else { return }
             appDelegate.toggleVisibility(self)
         }
 
         private static func ringBell(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s) {
+            _ app: termi_app_t,
+            target: termi_target_s) {
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 // Technically we could still request app attention here but there
                 // are no known cases where the bell is rang with an app target so
                 // I think its better to warn.
                 Termi.logger.warning("ring bell does nothing with an app target")
                 return
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
                 NotificationCenter.default.post(
@@ -1216,14 +1216,14 @@ extension Termi {
         }
 
         private static func selectionChanged(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s) {
+            _ app: termi_app_t,
+            target: termi_target_s) {
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 Termi.logger.warning("selection changed does nothing with an app target")
                 return
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
                 NotificationCenter.default.post(
@@ -1237,22 +1237,22 @@ extension Termi {
         }
 
         private static func setReadonly(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s,
-            v: ghostty_action_readonly_e) {
+            _ app: termi_app_t,
+            target: termi_target_s,
+            v: termi_action_readonly_e) {
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 Termi.logger.warning("set readonly does nothing with an app target")
                 return
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
                 NotificationCenter.default.post(
                     name: .termiDidChangeReadonly,
                     object: surfaceView,
                     userInfo: [
-                        SwiftUI.Notification.Name.ReadonlyKey: v == GHOSTTY_READONLY_ON,
+                        SwiftUI.Notification.Name.ReadonlyKey: v == TERMI_READONLY_ON,
                     ]
                 )
 
@@ -1262,15 +1262,15 @@ extension Termi {
         }
 
         private static func moveTab(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s,
-            move: ghostty_action_move_tab_s) -> Bool {
+            _ app: termi_app_t,
+            target: termi_target_s,
+            move: termi_action_move_tab_s) -> Bool {
                 switch target.tag {
-                case GHOSTTY_TARGET_APP:
+                case TERMI_TARGET_APP:
                     Termi.logger.warning("move tab does nothing with an app target")
                     return false
 
-                case GHOSTTY_TARGET_SURFACE:
+                case TERMI_TARGET_SURFACE:
                     guard let surface = target.target.surface else { return false }
                     guard let surfaceView = self.surfaceView(from: surface) else { return false }
 
@@ -1293,14 +1293,14 @@ extension Termi {
         }
 
         private static func moveTabToNewWindow(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s) -> Bool {
+            _ app: termi_app_t,
+            target: termi_target_s) -> Bool {
                 switch target.tag {
-                case GHOSTTY_TARGET_APP:
+                case TERMI_TARGET_APP:
                     Termi.logger.warning("move tab to new window does nothing with an app target")
                     return false
 
-                case GHOSTTY_TARGET_SURFACE:
+                case TERMI_TARGET_SURFACE:
                     guard let surface = target.target.surface else { return false }
                     guard let surfaceView = self.surfaceView(from: surface) else { return false }
 
@@ -1318,15 +1318,15 @@ extension Termi {
         }
 
         private static func gotoTab(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s,
-            tab: ghostty_action_goto_tab_e) -> Bool {
+            _ app: termi_app_t,
+            target: termi_target_s,
+            tab: termi_action_goto_tab_e) -> Bool {
                 switch target.tag {
-                case GHOSTTY_TARGET_APP:
+                case TERMI_TARGET_APP:
                     Termi.logger.warning("goto tab does nothing with an app target")
                     return false
 
-                case GHOSTTY_TARGET_SURFACE:
+                case TERMI_TARGET_SURFACE:
                     guard let surface = target.target.surface else { return false }
                     guard let surfaceView = self.surfaceView(from: surface) else { return false }
 
@@ -1350,15 +1350,15 @@ extension Termi {
         }
 
         private static func gotoSplit(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s,
-            direction: ghostty_action_goto_split_e) -> Bool {
+            _ app: termi_app_t,
+            target: termi_target_s,
+            direction: termi_action_goto_split_e) -> Bool {
                 switch target.tag {
-                case GHOSTTY_TARGET_APP:
+                case TERMI_TARGET_APP:
                     Termi.logger.warning("goto split does nothing with an app target")
                     return false
 
-                case GHOSTTY_TARGET_SURFACE:
+                case TERMI_TARGET_SURFACE:
                     guard let surface = target.target.surface else { return false }
                     guard let surfaceView = self.surfaceView(from: surface) else { return false }
                     guard let controller = surfaceView.window?.windowController as? BaseTerminalController else { return false }
@@ -1398,9 +1398,9 @@ extension Termi {
         }
 
         private static func gotoWindow(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s,
-            direction: ghostty_action_goto_window_e
+            _ app: termi_app_t,
+            target: termi_target_s,
+            direction: termi_action_goto_window_e
         ) -> Bool {
             // Collect candidate windows: visible terminal windows that are either
             // standalone or the currently selected tab in their tab group. This
@@ -1426,9 +1426,9 @@ extension Termi {
 
             let step: Int
             switch direction {
-            case GHOSTTY_GOTO_WINDOW_NEXT:
+            case TERMI_GOTO_WINDOW_NEXT:
                 step = 1
-            case GHOSTTY_GOTO_WINDOW_PREVIOUS:
+            case TERMI_GOTO_WINDOW_PREVIOUS:
                 step = -1
             default:
                 return false
@@ -1456,15 +1456,15 @@ extension Termi {
         }
 
         private static func resizeSplit(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s,
-            resize: ghostty_action_resize_split_s) -> Bool {
+            _ app: termi_app_t,
+            target: termi_target_s,
+            resize: termi_action_resize_split_s) -> Bool {
                 switch target.tag {
-                case GHOSTTY_TARGET_APP:
+                case TERMI_TARGET_APP:
                     Termi.logger.warning("resize split does nothing with an app target")
                     return false
 
-                case GHOSTTY_TARGET_SURFACE:
+                case TERMI_TARGET_SURFACE:
                     guard let surface = target.target.surface else { return false }
                     guard let surfaceView = self.surfaceView(from: surface) else { return false }
                     guard let controller = surfaceView.window?.windowController as? BaseTerminalController else { return false }
@@ -1490,14 +1490,14 @@ extension Termi {
         }
 
         private static func equalizeSplits(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s) {
+            _ app: termi_app_t,
+            target: termi_target_s) {
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 Termi.logger.warning("equalize splits does nothing with an app target")
                 return
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
                 NotificationCenter.default.post(
@@ -1511,14 +1511,14 @@ extension Termi {
         }
 
         private static func toggleSplitZoom(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s) -> Bool {
+            _ app: termi_app_t,
+            target: termi_target_s) -> Bool {
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 Termi.logger.warning("toggle split zoom does nothing with an app target")
                 return false
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return false }
                 guard let surfaceView = self.surfaceView(from: surface) else { return false }
                 guard let controller = surfaceView.window?.windowController as? BaseTerminalController else { return false }
@@ -1539,15 +1539,15 @@ extension Termi {
         }
 
         private static func controlInspector(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s,
-            mode: ghostty_action_inspector_e) {
+            _ app: termi_app_t,
+            target: termi_target_s,
+            mode: termi_action_inspector_e) {
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 Termi.logger.warning("toggle inspector does nothing with an app target")
                 return
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
                 NotificationCenter.default.post(
@@ -1562,11 +1562,11 @@ extension Termi {
         }
 
         private static func exportTerminalIO(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s,
-            v: ghostty_action_export_terminal_io_s
+            _ app: termi_app_t,
+            target: termi_target_s,
+            v: termi_action_export_terminal_io_s
         ) -> Bool {
-            guard target.tag == GHOSTTY_TARGET_SURFACE,
+            guard target.tag == TERMI_TARGET_SURFACE,
                   let surface = target.target.surface,
                   let surfaceView = self.surfaceView(from: surface),
                   let window = surfaceView.window,
@@ -1597,15 +1597,15 @@ extension Termi {
         }
 
         private static func showDesktopNotification(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s,
-            n: ghostty_action_desktop_notification_s) {
+            _ app: termi_app_t,
+            target: termi_target_s,
+            n: termi_action_desktop_notification_s) {
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 Termi.logger.warning("desktop notification does nothing with an app target")
                 return
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
                 guard let title = String(cString: n.title!, encoding: .utf8) else { return }
@@ -1640,16 +1640,16 @@ extension Termi {
         }
 
         private static func commandFinished(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s,
-            v: ghostty_action_command_finished_s
+            _ app: termi_app_t,
+            target: termi_target_s,
+            v: termi_action_command_finished_s
         ) {
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 Termi.logger.warning("command finished does nothing with an app target")
                 return
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
 
@@ -1717,18 +1717,18 @@ extension Termi {
         }
 
         private static func toggleFloatWindow(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s,
-            mode mode_raw: ghostty_action_float_window_e
+            _ app: termi_app_t,
+            target: termi_target_s,
+            mode mode_raw: termi_action_float_window_e
         ) {
             guard let mode = SetFloatWIndow.from(mode_raw) else { return }
 
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 Termi.logger.warning("toggle float window does nothing with an app target")
                 return
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
                 guard let window = surfaceView.window as? TerminalWindow else { return }
@@ -1754,15 +1754,15 @@ extension Termi {
         }
 
         private static func toggleBackgroundOpacity(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s
+            _ app: termi_app_t,
+            target: termi_target_s
         ) {
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 Termi.logger.warning("toggle background opacity does nothing with an app target")
                 return
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface,
                     let surfaceView = self.surfaceView(from: surface),
                     let controller = surfaceView.window?.windowController as? BaseTerminalController else { return }
@@ -1775,18 +1775,18 @@ extension Termi {
         }
 
         private static func toggleSecureInput(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s,
-            mode mode_raw: ghostty_action_secure_input_e
+            _ app: termi_app_t,
+            target: termi_target_s,
+            mode mode_raw: termi_action_secure_input_e
         ) {
             guard let mode = SetSecureInput.from(mode_raw) else { return }
 
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 guard let appDelegate = NSApplication.shared.delegate as? AppDelegate else { return }
                 appDelegate.setSecureInput(mode)
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
                 guard let appState = self.appState(fromView: surfaceView) else { return }
@@ -1809,23 +1809,23 @@ extension Termi {
         }
 
         private static func toggleQuickTerminal(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s
+            _ app: termi_app_t,
+            target: termi_target_s
         ) {
             guard let appDelegate = NSApplication.shared.delegate as? AppDelegate else { return }
             appDelegate.toggleQuickTerminal(self)
         }
 
         private static func setTitle(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s,
-            v: ghostty_action_set_title_s) {
+            _ app: termi_app_t,
+            target: termi_target_s,
+            v: termi_action_set_title_s) {
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 Termi.logger.warning("set title does nothing with an app target")
                 return
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
                 guard let title = String(cString: v.title!, encoding: .utf8) else { return }
@@ -1837,16 +1837,16 @@ extension Termi {
         }
 
         private static func setTabTitle(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s,
-            v: ghostty_action_set_title_s
+            _ app: termi_app_t,
+            target: termi_target_s,
+            v: termi_action_set_title_s
         ) -> Bool {
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 Termi.logger.warning("set tab title does nothing with an app target")
                 return false
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let title = String(cString: v.title!, encoding: .utf8) else { return false }
                 let titleOverride = title.isEmpty ? nil : title
                 guard let surface = target.target.surface else { return false }
@@ -1864,12 +1864,12 @@ extension Termi {
         }
 
         private static func showChildExited(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s,
-            v: ghostty_surface_message_childexited_s,
+            _ app: termi_app_t,
+            target: termi_target_s,
+            v: termi_surface_message_childexited_s,
         ) -> Bool {
             switch target.tag {
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return false }
                 guard let surfaceView = self.surfaceView(from: surface) else { return false }
                 // We handle this when the window is visible and timetime_ms is greater than 0,
@@ -1884,10 +1884,10 @@ extension Termi {
         }
 
         private static func copyTitleToClipboard(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s) -> Bool {
+            _ app: termi_app_t,
+            target: termi_target_s) -> Bool {
             switch target.tag {
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return false }
                 guard let surfaceView = self.surfaceView(from: surface) else { return false }
                 let title = surfaceView.title
@@ -1903,18 +1903,18 @@ extension Termi {
         }
 
         private static func promptTitle(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s,
-            v: ghostty_action_prompt_title_e) -> Bool {
+            _ app: termi_app_t,
+            target: termi_target_s,
+            v: termi_action_prompt_title_e) -> Bool {
             let promptTitle = Action.PromptTitle(v)
             switch promptTitle {
             case .surface:
                 switch target.tag {
-                case GHOSTTY_TARGET_APP:
+                case TERMI_TARGET_APP:
                     Termi.logger.warning("set title prompt does nothing with an app target")
                     return false
 
-                case GHOSTTY_TARGET_SURFACE:
+                case TERMI_TARGET_SURFACE:
                     guard let surface = target.target.surface else { return false }
                     guard let surfaceView = self.surfaceView(from: surface) else { return false }
                     surfaceView.promptTitle()
@@ -1927,14 +1927,14 @@ extension Termi {
 
             case .tab:
                 switch target.tag {
-                case GHOSTTY_TARGET_APP:
+                case TERMI_TARGET_APP:
                     guard let window = NSApp.mainWindow ?? NSApp.keyWindow,
                           let controller = window.windowController as? BaseTerminalController
                     else { return false }
                     controller.promptTabTitle()
                     return true
 
-                case GHOSTTY_TARGET_SURFACE:
+                case TERMI_TARGET_SURFACE:
                     guard let surface = target.target.surface else { return false }
                     guard let surfaceView = self.surfaceView(from: surface) else { return false }
                     guard let window = surfaceView.window,
@@ -1951,15 +1951,15 @@ extension Termi {
         }
 
         private static func pwdChanged(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s,
-            v: ghostty_action_pwd_s) {
+            _ app: termi_app_t,
+            target: termi_target_s,
+            v: termi_action_pwd_s) {
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 Termi.logger.warning("pwd change does nothing with an app target")
                 return
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
                 guard let pwd = String(cString: v.pwd!, encoding: .utf8) else { return }
@@ -1971,15 +1971,15 @@ extension Termi {
         }
 
         private static func setMouseShape(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s,
-            shape: ghostty_action_mouse_shape_e) {
+            _ app: termi_app_t,
+            target: termi_target_s,
+            shape: termi_action_mouse_shape_e) {
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 Termi.logger.warning("set mouse shapes nothing with an app target")
                 return
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
                 surfaceView.setCursorShape(shape)
@@ -1990,22 +1990,22 @@ extension Termi {
         }
 
         private static func setMouseVisibility(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s,
-            v: ghostty_action_mouse_visibility_e) {
+            _ app: termi_app_t,
+            target: termi_target_s,
+            v: termi_action_mouse_visibility_e) {
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 Termi.logger.warning("set mouse shapes nothing with an app target")
                 return
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
                 switch v {
-                case GHOSTTY_MOUSE_VISIBLE:
+                case TERMI_MOUSE_VISIBLE:
                     surfaceView.setCursorVisibility(true)
 
-                case GHOSTTY_MOUSE_HIDDEN:
+                case TERMI_MOUSE_HIDDEN:
                     surfaceView.setCursorVisibility(false)
 
                 default:
@@ -2018,15 +2018,15 @@ extension Termi {
         }
 
         private static func setMouseOverLink(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s,
-            v: ghostty_action_mouse_over_link_s) {
+            _ app: termi_app_t,
+            target: termi_target_s,
+            v: termi_action_mouse_over_link_s) {
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 Termi.logger.warning("mouse over link does nothing with an app target")
                 return
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
                 guard v.len > 0 else {
@@ -2043,15 +2043,15 @@ extension Termi {
         }
 
         private static func setInitialSize(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s,
-            v: ghostty_action_initial_size_s) {
+            _ app: termi_app_t,
+            target: termi_target_s,
+            v: termi_action_initial_size_s) {
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 Termi.logger.warning("initial size does nothing with an app target")
                 return
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
                 surfaceView.initialSize = NSSize(width: Double(v.width), height: Double(v.height))
@@ -2062,14 +2062,14 @@ extension Termi {
         }
 
         private static func resetWindowSize(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s) {
+            _ app: termi_app_t,
+            target: termi_target_s) {
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 Termi.logger.warning("reset window size does nothing with an app target")
                 return
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
                 NotificationCenter.default.post(
@@ -2083,15 +2083,15 @@ extension Termi {
         }
 
         private static func resizeWindow(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s,
-            v: ghostty_action_resize_window_s) -> Bool {
+            _ app: termi_app_t,
+            target: termi_target_s,
+            v: termi_action_resize_window_s) -> Bool {
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 Termi.logger.warning("resize window does nothing with an app target")
                 return false
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return false }
                 guard let surfaceView = self.surfaceView(from: surface) else { return false }
                 guard let controller = surfaceView.window?.windowController as? TerminalController else { return false }
@@ -2107,15 +2107,15 @@ extension Termi {
         }
 
         private static func setCellSize(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s,
-            v: ghostty_action_cell_size_s) {
+            _ app: termi_app_t,
+            target: termi_target_s,
+            v: termi_action_cell_size_s) {
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 Termi.logger.warning("mouse over link does nothing with an app target")
                 return
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
                 let backingSize = NSSize(width: Double(v.width), height: Double(v.height))
@@ -2130,14 +2130,14 @@ extension Termi {
         }
 
         private static func renderInspector(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s) {
+            _ app: termi_app_t,
+            target: termi_target_s) {
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 Termi.logger.warning("mouse over link does nothing with an app target")
                 return
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
                 NotificationCenter.default.post(
@@ -2151,15 +2151,15 @@ extension Termi {
         }
 
         private static func rendererHealth(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s,
-            v: ghostty_action_renderer_health_e) {
+            _ app: termi_app_t,
+            target: termi_target_s,
+            v: termi_action_renderer_health_e) {
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 Termi.logger.warning("mouse over link does nothing with an app target")
                 return
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
                 NotificationCenter.default.post(
@@ -2176,15 +2176,15 @@ extension Termi {
         }
 
         private static func keySequence(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s,
-            v: ghostty_action_key_sequence_s) {
+            _ app: termi_app_t,
+            target: termi_target_s,
+            v: termi_action_key_sequence_s) {
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 Termi.logger.warning("key sequence does nothing with an app target")
                 return
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
                 DispatchQueue.main.async {
@@ -2210,15 +2210,15 @@ extension Termi {
         }
 
         private static func keyTable(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s,
-            v: ghostty_action_key_table_s) {
+            _ app: termi_app_t,
+            target: termi_target_s,
+            v: termi_action_key_table_s) {
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 Termi.logger.warning("key table does nothing with an app target")
                 return
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
                 guard let action = Termi.Action.KeyTable(c: v) else { return }
@@ -2235,15 +2235,15 @@ extension Termi {
         }
 
         private static func progressReport(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s,
-            v: ghostty_action_progress_report_s) {
+            _ app: termi_app_t,
+            target: termi_target_s,
+            v: termi_action_progress_report_s) {
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 Termi.logger.warning("progress report does nothing with an app target")
                 return
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
                 guard let config = (NSApplication.shared.delegate as? AppDelegate)?.termi.config else { return }
@@ -2271,15 +2271,15 @@ extension Termi {
         }
 
         private static func scrollbar(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s,
-            v: ghostty_action_scrollbar_s) {
+            _ app: termi_app_t,
+            target: termi_target_s,
+            v: termi_action_scrollbar_s) {
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 Termi.logger.warning("scrollbar does nothing with an app target")
                 return
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
 
@@ -2298,15 +2298,15 @@ extension Termi {
         }
 
         private static func startSearch(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s,
-            v: ghostty_action_start_search_s) {
+            _ app: termi_app_t,
+            target: termi_target_s,
+            v: termi_action_start_search_s) {
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 Termi.logger.warning("start_search does nothing with an app target")
                 return
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
 
@@ -2329,14 +2329,14 @@ extension Termi {
         }
 
         private static func endSearch(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s) -> Bool {
+            _ app: termi_app_t,
+            target: termi_target_s) -> Bool {
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 Termi.logger.warning("end_search does nothing with an app target")
                 return false
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return false }
                 guard let surfaceView = self.surfaceView(from: surface) else { return false }
 
@@ -2351,15 +2351,15 @@ extension Termi {
         }
 
         private static func searchTotal(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s,
-            v: ghostty_action_search_total_s) {
+            _ app: termi_app_t,
+            target: termi_target_s,
+            v: termi_action_search_total_s) {
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 Termi.logger.warning("search_total does nothing with an app target")
                 return
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
 
@@ -2374,15 +2374,15 @@ extension Termi {
         }
 
         private static func searchSelected(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s,
-            v: ghostty_action_search_selected_s) {
+            _ app: termi_app_t,
+            target: termi_target_s,
+            v: termi_action_search_selected_s) {
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 Termi.logger.warning("search_selected does nothing with an app target")
                 return
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
 
@@ -2397,20 +2397,20 @@ extension Termi {
         }
 
         private static func configReload(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s,
-            v: ghostty_action_reload_config_s) {
+            _ app: termi_app_t,
+            target: termi_target_s,
+            v: termi_action_reload_config_s) {
             logger.info("config reload notification")
 
-            guard let app_ud = ghostty_app_userdata(app) else { return }
+            guard let app_ud = termi_app_userdata(app) else { return }
             let termi = Unmanaged<App>.fromOpaque(app_ud).takeUnretainedValue()
 
             switch target.tag {
-            case GHOSTTY_TARGET_APP:
+            case TERMI_TARGET_APP:
                 termi.reloadConfig(soft: v.soft)
                 return
 
-            case GHOSTTY_TARGET_SURFACE:
+            case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 termi.reloadConfig(surface: surface, soft: v.soft)
 
@@ -2420,9 +2420,9 @@ extension Termi {
         }
 
         private static func configChange(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s,
-            v: ghostty_action_config_change_s) {
+            _ app: termi_app_t,
+            target: termi_target_s,
+            v: termi_action_config_change_s) {
                 logger.info("config change notification")
 
                 // Clone the config so we own the memory. It'd be nicer to not have to do
@@ -2432,7 +2432,7 @@ extension Termi {
                 let config = Config(clone: v.config)
 
                 switch target.tag {
-                case GHOSTTY_TARGET_APP:
+                case TERMI_TARGET_APP:
                     // Notify the world that the app config changed
                     NotificationCenter.default.post(
                         name: .termiConfigDidChange,
@@ -2445,13 +2445,13 @@ extension Termi {
                     // We also REPLACE our app-level config when this happens. This lets
                     // all the various things that depend on this but are still theme specific
                     // such as split border color work.
-                    guard let app_ud = ghostty_app_userdata(app) else { return }
+                    guard let app_ud = termi_app_userdata(app) else { return }
                     let termi = Unmanaged<App>.fromOpaque(app_ud).takeUnretainedValue()
                     termi.config = config
 
                     return
 
-                case GHOSTTY_TARGET_SURFACE:
+                case TERMI_TARGET_SURFACE:
                     guard let surface = target.target.surface else { return }
                     guard let surfaceView = self.surfaceView(from: surface) else { return }
                     NotificationCenter.default.post(
@@ -2468,15 +2468,15 @@ extension Termi {
             }
 
         private static func colorChange(
-            _ app: ghostty_app_t,
-            target: ghostty_target_s,
-            change: ghostty_action_color_change_s) {
+            _ app: termi_app_t,
+            target: termi_target_s,
+            change: termi_action_color_change_s) {
                 switch target.tag {
-                case GHOSTTY_TARGET_APP:
+                case TERMI_TARGET_APP:
                     Termi.logger.warning("color change does nothing with an app target")
                     return
 
-                case GHOSTTY_TARGET_SURFACE:
+                case TERMI_TARGET_SURFACE:
                     guard let surface = target.target.surface else { return }
                     guard let surfaceView = self.surfaceView(from: surface) else { return }
                     NotificationCenter.default.post(

@@ -2245,7 +2245,7 @@ pub const Cell = packed struct(u64) {
     /// Metadata for the C representation. All physical bit offsets and
     /// widths are reflected from Cell.
     pub const CLayout = lib.Packed(Cell, .{ .fields = .{
-        .content_tag = .{ .type_name = "GhosttyCellContentTag" },
+        .content_tag = .{ .type_name = "TermiCellContentTag" },
         .content = .{ .encoding = .{ .tagged_union = lib.PackedTaggedUnion(
             Cell,
             .content,
@@ -2270,7 +2270,7 @@ pub const Cell = packed struct(u64) {
                     .{ .fields = .{
                         .data = .{
                             .name = "index",
-                            .type_name = "GhosttyColorPaletteIndex",
+                            .type_name = "TermiColorPaletteIndex",
                         },
                         ._pad = .{ .omit = true },
                     } },
@@ -2281,9 +2281,9 @@ pub const Cell = packed struct(u64) {
                 ) },
             } },
         ) } },
-        .style_id = .{ .type_name = "GhosttyStyleId" },
-        .wide = .{ .type_name = "GhosttyCellWide" },
-        .semantic_content = .{ .type_name = "GhosttyCellSemanticContent" },
+        .style_id = .{ .type_name = "TermiStyleId" },
+        .wide = .{ .type_name = "TermiCellWide" },
+        .semantic_content = .{ .type_name = "TermiCellSemanticContent" },
         ._padding = .{ .omit = true },
     } });
 
@@ -2773,7 +2773,7 @@ test "Page.layout can take a maxed capacity" {
     // Our intention is for a maxed-out capacity to always fit
     // within a page layout without triggering runtime safety on any
     // overflow. This simplifies some of our handling downstream of the
-    // call (relevant to: https://github.com/ghostty-org/ghostty/issues/10258)
+    // call (relevant to: upstream #10258)
     var cap: Capacity = undefined;
     inline for (@typeInfo(Capacity).@"struct".field_names, @typeInfo(Capacity).@"struct".field_types) |field, field_type| {
         @field(cap, field) = std.math.maxInt(field_type);

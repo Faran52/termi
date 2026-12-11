@@ -6,8 +6,8 @@
 // compiler-rt on targets without libc and by libc everywhere else. The
 // declarations here match the standard C ABI, so this header is safe to
 // use on every target, including ones that do link libc.
-#ifndef GHOSTTY_WUFFS_STRING_H
-#define GHOSTTY_WUFFS_STRING_H
+#ifndef TERMI_WUFFS_STRING_H
+#define TERMI_WUFFS_STRING_H
 
 #include <stddef.h>
 

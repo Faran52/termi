@@ -47,7 +47,7 @@ pub const Action = enum {
     /// List keybind actions
     @"list-actions",
 
-    /// Wrap `ssh` to configure Ghostty terminal integration on remote hosts
+    /// Wrap `ssh` to configure Termi terminal integration on remote hosts
     ssh,
 
     /// Manage SSH terminfo cache for automatic remote host setup
@@ -65,7 +65,7 @@ pub const Action = enum {
     // Validate passed config file
     @"validate-config",
 
-    // Show which font face Ghostty loads a codepoint from.
+    // Show which font face Termi loads a codepoint from.
     @"show-face",
 
     // List, (eventually) view, and (eventually) send crash reports.
@@ -77,9 +77,9 @@ pub const Action = enum {
     pub fn detectSpecialCase(arg: []const u8) ?SpecialCase(Action) {
         // If we see a "-e" and we haven't seen a command yet, then
         // we are done looking for commands. This special case enables
-        // `ghostty -e ghostty +command`. If we've seen a command we
+        // `termi -e termi +command`. If we've seen a command we
         // still want to keep looking because
-        // `ghostty +command -e +command` is invalid.
+        // `termi +command -e +command` is invalid.
         if (std.mem.eql(u8, arg, "-e")) return .abort_if_no_action;
 
         // Special case, --version always outputs the version no

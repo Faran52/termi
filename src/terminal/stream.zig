@@ -253,7 +253,7 @@ pub const Action = union(Key) {
     const c_union = lib.TaggedUnion(
         lib.target,
         @This(),
-        // TODO: Before shipping an ABI-compatible libghostty, verify this.
+        // TODO: Before shipping an ABI-compatible libtermi, verify this.
         // This was just arbitrarily chosen for now.
         .{ .padding = [16]u64 },
     );
@@ -6794,7 +6794,7 @@ test "stream: nextSliceUntil differential on the fuzz corpus" {
     const io = testing.io;
 
     // The corpus lives in the repo; tests run from the build root.
-    const path = "test/fuzz-libghostty/corpus/stream-cmin";
+    const path = "test/fuzz-libtermi/corpus/stream-cmin";
     var dir = std.Io.Dir.cwd().openDir(io, path, .{ .iterate = true }) catch |err| switch (err) {
         error.FileNotFound => return error.SkipZigTest,
         else => return err,

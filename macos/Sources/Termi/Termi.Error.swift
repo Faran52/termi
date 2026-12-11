@@ -5,7 +5,7 @@ extension Termi {
 
         var localizedStringResource: LocalizedStringResource {
             switch self {
-            case .apiFailed: return "libghostty API call failed"
+            case .apiFailed: return "libtermi API call failed"
             }
         }
     }

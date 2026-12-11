@@ -4,7 +4,7 @@ pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
 
-    const run_step = b.step("run", "Run esctest against libghostty-vt");
+    const run_step = b.step("run", "Run esctest against libtermi-vt");
 
     const exe_mod = b.createModule(.{
         .root_source_file = b.path("src/main.zig"),
@@ -13,15 +13,15 @@ pub fn build(b: *std.Build) void {
         // forkpty and execvp come from libc.
         .link_libc = true,
     });
-    if (b.lazyDependency("ghostty", .{})) |dep| {
+    if (b.lazyDependency("termi", .{})) |dep| {
         exe_mod.addImport(
-            "ghostty-vt",
-            dep.module("ghostty-vt"),
+            "termi-vt",
+            dep.module("termi-vt"),
         );
     }
 
     const exe = b.addExecutable(.{
-        .name = "esctest-libghostty",
+        .name = "esctest-libtermi",
         .root_module = exe_mod,
     });
     b.installArtifact(exe);

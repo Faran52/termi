@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import Testing
 @testable import Termi
-import GhosttyKit
+import TermiKit
 
 /// Tests for `Termi.Input.KeyEvent.init(synthesizing:...)`, the derivation
 /// used for programmatic key input such as AppleScript's `send key`.
@@ -97,11 +97,11 @@ struct KeyEventSynthesizeTests {
 @MainActor
 struct KeyboardShortcutTranslationTests {
     @Test func keyEquivalentIgnoresNonCommandModifiers() throws {
-        var trigger = ghostty_input_trigger_s()
-        trigger.tag = GHOSTTY_TRIGGER_PHYSICAL
-        trigger.key.physical = GHOSTTY_KEY_BACKQUOTE
-        trigger.mods = ghostty_input_mods_e(
-            GHOSTTY_MODS_SUPER.rawValue | GHOSTTY_MODS_SHIFT.rawValue | GHOSTTY_MODS_ALT.rawValue)
+        var trigger = termi_input_trigger_s()
+        trigger.tag = TERMI_TRIGGER_PHYSICAL
+        trigger.key.physical = TERMI_KEY_BACKQUOTE
+        trigger.mods = termi_input_mods_e(
+            TERMI_MODS_SUPER.rawValue | TERMI_MODS_SHIFT.rawValue | TERMI_MODS_ALT.rawValue)
 
         let shortcut = try #require(Termi.keyboardShortcut(for: trigger))
         let expected = try #require(KeyboardLayout.character(

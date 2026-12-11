@@ -256,11 +256,11 @@ test "response: key order type,status,loc,id,mime,pw and payload" {
         .id = "x",
         .mime = "text/plain",
         .pw = "otp",
-        .payload = "Ghostty",
+        .payload = "Termi",
     }).encode(&writer);
     try testing.expectEqualStrings(
         "\x1b]5522;type=read:status=DATA:loc=primary:id=x" ++
-            ":mime=dGV4dC9wbGFpbg==:pw=b3Rw;R2hvc3R0eQ==\x1b\\",
+            ":mime=dGV4dC9wbGFpbg==:pw=b3Rw;VGVybWk=\x1b\\",
         writer.buffered(),
     );
 }
@@ -331,11 +331,11 @@ test "read success: data chunks under requested mime" {
     var buf: [512]u8 = undefined;
     var writer: std.Io.Writer = .fixed(&buf);
     try (ReadSuccess{
-        .contents = &.{.{ .mime = "text/plain", .data = "Ghostty" }},
+        .contents = &.{.{ .mime = "text/plain", .data = "Termi" }},
     }).encode(&writer);
     try testing.expectEqualStrings(
         "\x1b]5522;type=read:status=OK\x1b\\" ++
-            "\x1b]5522;type=read:status=DATA:mime=dGV4dC9wbGFpbg==;R2hvc3R0eQ==\x1b\\" ++
+            "\x1b]5522;type=read:status=DATA:mime=dGV4dC9wbGFpbg==;VGVybWk=\x1b\\" ++
             "\x1b]5522;type=read:status=DONE\x1b\\",
         writer.buffered(),
     );

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compile the snapshot Kaitai schema and parse every checked-in fixture.
 
-Run this from a Ghostty development shell:
+Run this from a Termi development shell:
 
     src/terminal/snapshot/verify-kaitai.py
 
@@ -558,10 +558,10 @@ def compile_schema(output_dir: Path) -> type[Any]:
 
     sys.path.insert(0, str(output_dir))
     try:
-        module = importlib.import_module("ghostty_snapshot")
+        module = importlib.import_module("termi_snapshot")
     finally:
         sys.path.pop(0)
-    return module.GhosttySnapshot
+    return module.TermiSnapshot
 
 
 def resolve_type(parser: type[Any], type_name: str) -> type[Any]:
@@ -600,7 +600,7 @@ def main() -> int:
         print(f"wrote {len(fixture.data)} bytes to {output_path}")
         return 0
 
-    with tempfile.TemporaryDirectory(prefix="ghostty-kaitai-") as temp:
+    with tempfile.TemporaryDirectory(prefix="termi-kaitai-") as temp:
         parser = compile_schema(Path(temp))
 
         fixture_paths = sorted(TESTDATA_DIR.rglob("*.hex"))

@@ -1,5 +1,5 @@
 import SwiftUI
-import GhosttyKit
+import TermiKit
 
 extension Termi {
     struct Action {}
@@ -17,13 +17,13 @@ extension Termi.Action {
             case palette(index: UInt8)
         }
 
-        init(c: ghostty_action_color_change_s) {
+        init(c: termi_action_color_change_s) {
             switch c.kind {
-            case GHOSTTY_ACTION_COLOR_KIND_FOREGROUND:
+            case TERMI_ACTION_COLOR_KIND_FOREGROUND:
                 self.kind = .foreground
-            case GHOSTTY_ACTION_COLOR_KIND_BACKGROUND:
+            case TERMI_ACTION_COLOR_KIND_BACKGROUND:
                 self.kind = .background
-            case GHOSTTY_ACTION_COLOR_KIND_CURSOR:
+            case TERMI_ACTION_COLOR_KIND_CURSOR:
                 self.kind = .cursor
             default:
                 self.kind = .palette(index: UInt8(c.kind.rawValue))
@@ -36,7 +36,7 @@ extension Termi.Action {
     struct MoveTab {
         let amount: Int
 
-        init(c: ghostty_action_move_tab_s) {
+        init(c: termi_action_move_tab_s) {
             self.amount = c.amount
         }
     }
@@ -51,13 +51,13 @@ extension Termi.Action {
             case html
             case osc8
 
-            init(_ c: ghostty_action_open_url_kind_e) {
+            init(_ c: termi_action_open_url_kind_e) {
                 switch c {
-                case GHOSTTY_ACTION_OPEN_URL_KIND_TEXT:
+                case TERMI_ACTION_OPEN_URL_KIND_TEXT:
                     self = .text
-                case GHOSTTY_ACTION_OPEN_URL_KIND_HTML:
+                case TERMI_ACTION_OPEN_URL_KIND_HTML:
                     self = .html
-                case GHOSTTY_ACTION_OPEN_URL_KIND_OSC8:
+                case TERMI_ACTION_OPEN_URL_KIND_OSC8:
                     self = .osc8
                 default:
                     self = .unknown
@@ -68,7 +68,7 @@ extension Termi.Action {
         let kind: Kind
         let url: String
 
-        init(c: ghostty_action_open_url_s) {
+        init(c: termi_action_open_url_s) {
             self.kind = Kind(c.kind)
 
             if let urlCString = c.url {
@@ -88,17 +88,17 @@ extension Termi.Action {
             case indeterminate
             case pause
 
-            init(_ c: ghostty_action_progress_report_state_e) {
+            init(_ c: termi_action_progress_report_state_e) {
                 switch c {
-                case GHOSTTY_PROGRESS_STATE_REMOVE:
+                case TERMI_PROGRESS_STATE_REMOVE:
                     self = .remove
-                case GHOSTTY_PROGRESS_STATE_SET:
+                case TERMI_PROGRESS_STATE_SET:
                     self = .set
-                case GHOSTTY_PROGRESS_STATE_ERROR:
+                case TERMI_PROGRESS_STATE_ERROR:
                     self = .error
-                case GHOSTTY_PROGRESS_STATE_INDETERMINATE:
+                case TERMI_PROGRESS_STATE_INDETERMINATE:
                     self = .indeterminate
-                case GHOSTTY_PROGRESS_STATE_PAUSE:
+                case TERMI_PROGRESS_STATE_PAUSE:
                     self = .pause
                 default:
                     self = .remove
@@ -115,7 +115,7 @@ extension Termi.Action {
         let offset: UInt64
         let len: UInt64
 
-        init(c: ghostty_action_scrollbar_s) {
+        init(c: termi_action_scrollbar_s) {
             total = c.total
             offset = c.offset
             len = c.len
@@ -125,7 +125,7 @@ extension Termi.Action {
     struct StartSearch {
         let needle: String?
 
-        init(c: ghostty_action_start_search_s) {
+        init(c: termi_action_start_search_s) {
             if let needleCString = c.needle {
                 self.needle = String(cString: needleCString)
             } else {
@@ -138,9 +138,9 @@ extension Termi.Action {
         case surface
         case tab
 
-        init(_ c: ghostty_action_prompt_title_e) {
+        init(_ c: termi_action_prompt_title_e) {
             switch c {
-            case GHOSTTY_PROMPT_TITLE_TAB:
+            case TERMI_PROMPT_TITLE_TAB:
                 self = .tab
             default:
                 self = .surface
@@ -153,15 +153,15 @@ extension Termi.Action {
         case deactivate
         case deactivateAll
 
-        init?(c: ghostty_action_key_table_s) {
+        init?(c: termi_action_key_table_s) {
             switch c.tag {
-            case GHOSTTY_KEY_TABLE_ACTIVATE:
+            case TERMI_KEY_TABLE_ACTIVATE:
                 let data = Data(bytes: c.value.activate.name, count: c.value.activate.len)
                 let name = String(data: data, encoding: .utf8) ?? ""
                 self = .activate(name: name)
-            case GHOSTTY_KEY_TABLE_DEACTIVATE:
+            case TERMI_KEY_TABLE_DEACTIVATE:
                 self = .deactivate
-            case GHOSTTY_KEY_TABLE_DEACTIVATE_ALL:
+            case TERMI_KEY_TABLE_DEACTIVATE_ALL:
                 self = .deactivateAll
             default:
                 return nil
@@ -172,7 +172,7 @@ extension Termi.Action {
 
 // Putting the initializer in an extension preserves the automatic one.
 extension Termi.Action.ProgressReport {
-    init(c: ghostty_action_progress_report_s) {
+    init(c: termi_action_progress_report_s) {
         self.state = State(c.state)
         self.progress = c.progress >= 0 ? UInt8(c.progress) : nil
     }

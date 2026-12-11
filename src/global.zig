@@ -17,28 +17,28 @@ const freeTmpDir = @import("os/file.zig").freeTmpDir;
 // This file should only be imported for certain platforms.
 comptime {
     switch (@import("terminal_options").artifact) {
-        .ghostty => {},
-        // This file is not allowed to be included in libghostty-vt
-        .lib => @compileError("global state cannot be used in libghostty-vt"),
+        .termi => {},
+        // This file is not allowed to be included in libtermi-vt
+        .lib => @compileError("global state cannot be used in libtermi-vt"),
     }
 }
 
 /// We export the xev backend we want to use so that the rest of
-/// Ghostty can import this once and have access to the proper
+/// Termi can import this once and have access to the proper
 /// backend.
 pub const xev = @import("xev").Dynamic;
 
 /// Global process state. This is initialized in main() for exe artifacts and
-/// by ghostty_init() for lib artifacts. Most other methods in this file will
+/// by termi_init() for lib artifacts. Most other methods in this file will
 /// retrieve items stored in this state.
 var state: ?GlobalState = null;
 
 pub const InitOpts = union(enum) {
     main: std.process.Init.Minimal,
 
-    /// Same as `main` but for auxiliary tool binaries (e.g. ghostty-bench
-    /// and ghostty-gen) that have their own CLI action namespace. This
-    /// skips detection of ghostty app CLI actions, since tool actions
+    /// Same as `main` but for auxiliary tool binaries (e.g. termi-bench
+    /// and termi-gen) that have their own CLI action namespace. This
+    /// skips detection of termi app CLI actions, since tool actions
     /// (e.g. `+terminal-stream`) are not valid app actions and would
     /// otherwise cause init to fail with InvalidAction.
     tool: std.process.Init.Minimal,
@@ -120,11 +120,11 @@ pub fn init(opts: InitOpts) !void {
     self.tmp_dir_path = try allocTmpDir(self.alloc, self.environ);
 
     // We first try to parse any action that we may be executing.
-    // Tool binaries (ghostty-bench, ghostty-gen) have their own action
+    // Tool binaries (termi-bench, termi-gen) have their own action
     // namespace and detect their own actions, so we skip detection here.
     self.action = switch (opts) {
         .main, .c => try cli.action.detectArgs(
-            cli.ghostty.Action,
+            cli.termi.Action,
             self.alloc,
             self.args,
         ),
@@ -142,7 +142,7 @@ pub fn init(opts: InitOpts) !void {
     // this. Env vars are useful for logging too because they are
     // easy to set.
     logging: {
-        const v = self.environ.getAlloc(self.alloc, "GHOSTTY_LOG") catch |err| switch (err) {
+        const v = self.environ.getAlloc(self.alloc, "TERMI_LOG") catch |err| switch (err) {
             error.EnvironmentVariableMissing => break :logging,
             else => return err,
         };
@@ -160,8 +160,8 @@ pub fn init(opts: InitOpts) !void {
     };
 
     // Output some debug information right away
-    std.log.info("ghostty version={s}", .{build_config.version_string});
-    std.log.info("ghostty build optimize={s}", .{build_config.mode_string});
+    std.log.info("termi version={s}", .{build_config.version_string});
+    std.log.info("termi build optimize={s}", .{build_config.mode_string});
     std.log.info("runtime={}", .{build_config.app_runtime});
     std.log.info("font_backend={}", .{build_config.font_backend});
     if (comptime build_config.font_backend.hasHarfbuzz()) {
@@ -359,7 +359,7 @@ pub fn logging() GlobalState.Logging {
 /// Returns the global state action.
 ///
 /// Asserts that the global state is initialized.
-pub fn action() ?cli.ghostty.Action {
+pub fn action() ?cli.termi.Action {
     return state.?.action;
 }
 
@@ -375,7 +375,7 @@ pub const GlobalState = struct {
     environ: std.process.Environ,
     args: std.process.Args,
     tmp_dir_path: ?[]const u8,
-    action: ?cli.ghostty.Action,
+    action: ?cli.termi.Action,
     logging: Logging,
     rlimits: ResourceLimits = .{},
 

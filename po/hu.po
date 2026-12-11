@@ -1,11 +1,11 @@
-# Hungarian translations for com.mitchellh.ghostty package.
+# Hungarian translations for com.faran52.termi package.
 # Copyright (C) 2025 Mitchell Hashimoto
-# This file is distributed under the same license as the com.mitchellh.ghostty package.
+# This file is distributed under the same license as the com.faran52.termi package.
 # Balázs Szücs <bszucs1209@gmail.com>, 2025.
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: com.mitchellh.ghostty\n"
+"Project-Id-Version: com.faran52.termi\n"
 "Report-Msgid-Bugs-To: m@mitchellh.com\n"
 "POT-Creation-Date: 2026-10-14 14:34-0500\n"
 "PO-Revision-Date: 2026-08-13 21:23+0200\n"
@@ -17,9 +17,9 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: dist/linux/ghostty_nautilus.py:53
-msgid "Open in Ghostty"
-msgstr "Megnyitás a Ghostty alkalmazásban"
+#: dist/linux/termi_nautilus.py:53
+msgid "Open in Termi"
+msgstr "Megnyitás a Termi alkalmazásban"
 
 #: src/apprt/gtk/ui/1.0/search-overlay.blp:29
 msgid "Find…"
@@ -170,13 +170,13 @@ msgstr "Konfiguráció frissítése"
 
 #: src/apprt/gtk/ui/1.3/debug-warning.blp:6
 msgid ""
-"⚠️ You're running a debug build of Ghostty! Performance will be degraded."
+"⚠️ You're running a debug build of Termi! Performance will be degraded."
 msgstr ""
-"⚠️ A Ghostty hibakereső verzióját futtatja! A teljesítmény csökkenni fog."
+"⚠️ A Termi hibakereső verzióját futtatja! A teljesítmény csökkenni fog."
 
 #: src/apprt/gtk/ui/1.4/inspector-window.blp:5
-msgid "Ghostty: Terminal Inspector"
-msgstr "Ghostty: Terminálvizsgáló"
+msgid "Termi: Terminal Inspector"
+msgstr "Termi: Terminálvizsgáló"
 
 #: src/apprt/gtk/ui/1.4/window.blp:62 src/apprt/gtk/ui/1.4/window.blp:113
 msgid "New Split"
@@ -199,8 +199,8 @@ msgid "Terminal Inspector"
 msgstr "Terminálvizsgáló"
 
 #: src/apprt/gtk/ui/1.4/window.blp:328
-msgid "About Ghostty"
-msgstr "A Ghostty névjegye"
+msgid "About Termi"
+msgstr "A Termi névjegye"
 
 #: src/apprt/gtk/ui/1.4/window.blp:333 src/input/command.zig:702
 msgid "Quit"
@@ -316,8 +316,8 @@ msgstr ""
 "néhány parancs végrehajtásra kerülhet."
 
 #: src/apprt/gtk/class/close_confirmation_dialog.zig:183
-msgid "Quit Ghostty?"
-msgstr "Kilép a Ghostty-ból?"
+msgid "Quit Termi?"
+msgstr "Kilép a Termi-ból?"
 
 #: src/apprt/gtk/class/close_confirmation_dialog.zig:184
 msgid "Close Tab?"
@@ -386,8 +386,8 @@ msgid "Cleared clipboard"
 msgstr "Vágólap törölve"
 
 #: src/apprt/gtk/class/window.zig:2027
-msgid "Ghostty Developers"
-msgstr "Ghostty fejlesztők"
+msgid "Termi Developers"
+msgstr "Termi fejlesztők"
 
 #: src/input/command.zig:149
 msgid "Reset Terminal"
@@ -1138,9 +1138,9 @@ msgid "Quit the application."
 msgstr "Az alkalmazásból kilépés."
 
 #: src/input/command.zig:708
-msgid "Ghostty"
-msgstr "Ghostty"
+msgid "Termi"
+msgstr "Termi"
 
 #: src/input/command.zig:709
-msgid "Put a little Ghostty in your terminal."
-msgstr "Egy kis Ghostty a terminálban."
+msgid "Put a little Termi in your terminal."
+msgstr "Egy kis Termi a terminálban."

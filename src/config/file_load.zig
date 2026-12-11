@@ -129,6 +129,7 @@ pub fn preferredDefaultFilePath(alloc: Allocator) ![]const u8 {
     }
 }
 
+// termi-keep-begin: one-time copy of an existing Ghostty config (needs Ghostty paths)
 /// Ghostty's bundle id. Used only to find a Ghostty config to copy.
 const ghostty_bundle_id = "com.mitchellh.ghostty";
 
@@ -138,13 +139,13 @@ const ghostty_copy_marker = ".ghostty-config-copied";
 /// On the first launch where Termi has no config file at all, copy an
 /// existing Ghostty config into Termi's Application Support directory.
 /// This runs at most once: a marker file records that it was tried.
-pub fn copyGhosttyConfigOnce(alloc: Allocator) void {
-    copyGhosttyConfigOnceImpl(alloc) catch |err| {
+pub fn importOldConfigOnce(alloc: Allocator) void {
+    importOldConfigOnceImpl(alloc) catch |err| {
         log.warn("could not copy the Ghostty config err={}", .{err});
     };
 }
 
-fn copyGhosttyConfigOnceImpl(alloc: Allocator) !void {
+fn importOldConfigOnceImpl(alloc: Allocator) !void {
     const io = global.io();
 
     const marker = try internal_os.macos.appSupportDir(alloc, ghostty_copy_marker);
@@ -197,6 +198,7 @@ fn copyGhosttyConfigOnceImpl(alloc: Allocator) !void {
     if (std.fs.path.dirname(marker)) |dir| try std.Io.Dir.cwd().createDirPath(io, dir);
     try std.Io.Dir.cwd().writeFile(io, .{ .sub_path = marker, .data = "" });
 }
+// termi-keep-end
 
 const OpenFileError = error{
     FileNotFound,

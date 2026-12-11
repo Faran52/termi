@@ -1,11 +1,11 @@
 meta:
-  id: ghostty_snapshot
-  title: Ghostty terminal snapshot
-  application: Ghostty
+  id: termi_snapshot
+  title: Termi terminal snapshot
+  application: Termi
   license: MIT
   endian: le
 doc: |
-  Ghostty terminal snapshot format version 1.
+  Termi terminal snapshot format version 1.
 
   A complete snapshot contains an envelope, terminal-wide state, one or two
   renderable screen sequences, one raw standard-Stream CONTINUATION, a READY

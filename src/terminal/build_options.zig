@@ -3,10 +3,10 @@ const std = @import("std");
 /// Options set by Zig build.zig and exposed via `terminal_options`.
 pub const Options = struct {
     pub const Artifact = enum {
-        /// Ghostty application
-        ghostty,
+        /// Termi application
+        termi,
 
-        /// libghostty-vt, Zig module
+        /// libtermi-vt, Zig module
         lib,
     };
 
@@ -45,7 +45,7 @@ pub const Options = struct {
     /// Optional features for lib artifacts. Disabling a feature removes
     /// its C API exports and any stream-integrated handling from the
     /// build, primarily so size-conscious embedders (e.g. wasm) can trim
-    /// the binary. The Ghostty application itself always builds with
+    /// the binary. The Termi application itself always builds with
     /// every feature enabled.
     ///
     /// Field names are the accepted tokens for `-Dvt-features`, which
@@ -63,8 +63,8 @@ pub const Options = struct {
         /// terminal. Used for session persistence, window restoration,
         /// and moving terminal state between processes.
         ///
-        /// C API: `ghostty_snapshot_*` and, together with
-        /// `grid_introspection`, `ghostty_tracked_grid_ref_snapshot`.
+        /// C API: `termi_snapshot_*` and, together with
+        /// `grid_introspection`, `termi_tracked_grid_ref_snapshot`.
         snapshot: bool = true,
 
         /// Textual export of terminal contents as plain text, VT
@@ -72,8 +72,8 @@ pub const Options = struct {
         /// such as cursor position, palette, modes, and tabstops. Used
         /// for copy-to-clipboard, dump-to-file, and debugging.
         ///
-        /// C API: `ghostty_formatter_*` and, together with `selection`,
-        /// `ghostty_terminal_selection_format_*`.
+        /// C API: `termi_formatter_*` and, together with `selection`,
+        /// `termi_terminal_selection_format_*`.
         formatter: bool = true,
 
         /// Text selection: select word/line/output/all, selection
@@ -84,8 +84,8 @@ pub const Options = struct {
         /// reference constructors even if `grid_introspection` is
         /// disabled.
         ///
-        /// C API: `ghostty_terminal_select_*`,
-        /// `ghostty_terminal_selection_*`, `ghostty_selection_gesture_*`.
+        /// C API: `termi_terminal_select_*`,
+        /// `termi_terminal_selection_*`, `termi_selection_gesture_*`.
         selection: bool = true,
 
         /// Terminal search: find matches for a string in the active
@@ -94,7 +94,7 @@ pub const Options = struct {
         /// scrollback pruning, plus match selection with wrap-around
         /// and viewport scrolling. Used to implement find bars.
         ///
-        /// C API: `ghostty_search_*`.
+        /// C API: `termi_search_*`.
         search: bool = true,
 
         /// The render state API: a coherent, update-in-place view of
@@ -103,7 +103,7 @@ pub const Options = struct {
         /// is the primary read path for embedders that draw the
         /// terminal.
         ///
-        /// C API: `ghostty_render_state_*`.
+        /// C API: `termi_render_state_*`.
         render_state: bool = true,
 
         /// Encoding of host input events into the byte sequences a
@@ -112,9 +112,9 @@ pub const Options = struct {
         /// and (bracketed) paste. Any interactive embedder needs this;
         /// a read-only viewer does not.
         ///
-        /// C API: `ghostty_key_event_*`, `ghostty_key_encoder_*`,
-        /// `ghostty_mouse_event_*`, `ghostty_mouse_encoder_*`,
-        /// `ghostty_focus_encode`, `ghostty_paste_*`.
+        /// C API: `termi_key_event_*`, `termi_key_encoder_*`,
+        /// `termi_mouse_event_*`, `termi_mouse_encoder_*`,
+        /// `termi_focus_encode`, `termi_paste_*`.
         input_encode: bool = true,
 
         /// Color utilities: luminance, perceived luminance, and
@@ -124,7 +124,7 @@ pub const Options = struct {
         /// and palette generation from configurable bases, and the X11
         /// color name table itself.
         ///
-        /// C API: `ghostty_color_*`.
+        /// C API: `termi_color_*`.
         color: bool = true,
 
         /// Direct inspection of grid contents at a position via grid
@@ -135,13 +135,13 @@ pub const Options = struct {
         /// tests; deliberately not built for render loops (use
         /// `render_state` for that).
         ///
-        /// C API: `ghostty_grid_ref_*`, `ghostty_tracked_grid_ref_*`,
-        /// `ghostty_cell_get*`, `ghostty_row_get*`, and (shared with
-        /// `selection`) `ghostty_terminal_grid_ref` /
-        /// `ghostty_terminal_point_from_grid_ref`.
+        /// C API: `termi_grid_ref_*`, `termi_tracked_grid_ref_*`,
+        /// `termi_cell_get*`, `termi_row_get*`, and (shared with
+        /// `selection`) `termi_terminal_grid_ref` /
+        /// `termi_terminal_point_from_grid_ref`.
         grid_introspection: bool = true,
 
-        /// The APC glyph protocol: a Ghostty extension that lets
+        /// The APC glyph protocol: a Termi extension that lets
         /// terminal applications register custom font glyphs (glyf
         /// outlines) for private-use-area codepoints. Embedders that
         /// don't render registered glyphs can disable this; the
@@ -161,7 +161,7 @@ pub const Options = struct {
         /// it is always disabled on freestanding targets (e.g.
         /// wasm32-freestanding) regardless of this setting.
         ///
-        /// C API: `ghostty_kitty_graphics_*`.
+        /// C API: `termi_kitty_graphics_*`.
         kitty_graphics: bool = true,
 
         pub fn parse(list: []const u8) error{UnknownFeature}!Features {

@@ -437,7 +437,7 @@ pub fn futexWaitInner(ptr: *const u32, expected: u32, timeout_ns: ?u64) void {
         else => {
             // Portable fallback: futex waits may wake spuriously, so a
             // bounded sleep is a valid (if inefficient) implementation.
-            // Contention is not expected in libghostty-vt's threading
+            // Contention is not expected in libtermi-vt's threading
             // model, so this is effectively never reached.
             if (@atomicLoad(u32, ptr, .seq_cst) != expected) return;
             const ns = @min(timeout_ns orelse std.time.ns_per_ms, std.time.ns_per_ms);

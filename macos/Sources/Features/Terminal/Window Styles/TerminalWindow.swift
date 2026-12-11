@@ -1,7 +1,7 @@
 import AppKit
 import Combine
 import SwiftUI
-import GhosttyKit
+import TermiKit
 
 /// The base class for all standalone, "normal" terminal windows. This sets the basic
 /// style and configuration of the window based on the app configuration.
@@ -547,7 +547,7 @@ class TerminalWindow: NSWindow {
 
             // We don't need to set blur when using glass
             if !surfaceConfig.backgroundBlur.isGlassStyle, let appDelegate = NSApp.delegate as? AppDelegate {
-                ghostty_set_window_background_blur(
+                termi_set_window_background_blur(
                     appDelegate.termi.app,
                     Unmanaged.passUnretained(self).toOpaque())
             }

@@ -1,7 +1,7 @@
 import Cocoa
 import SwiftUI
 import Combine
-import GhosttyKit
+import TermiKit
 
 /// A base class for windows that can contain Termi windows. This base class implements
 /// the bare minimum functionality that every terminal window in Termi should implement.
@@ -83,7 +83,7 @@ class BaseTerminalController: NSWindowController,
     private var savedFrame: SavedFrame?
 
     /// Cache previously applied appearance to avoid unnecessary updates
-    private var appliedColorScheme: ghostty_color_scheme_e?
+    private var appliedColorScheme: termi_color_scheme_e?
 
     /// The configuration derived from the Termi config so we don't need to rely on references.
     private var derivedConfig: DerivedConfig
@@ -149,8 +149,8 @@ class BaseTerminalController: NSWindowController,
         super.init(window: nil)
 
         // Initialize our initial surface.
-        guard let ghostty_app = termi.app else { preconditionFailure("app must be loaded") }
-        self.surfaceTree = tree ?? .init(view: Termi.SurfaceView(ghostty_app, baseConfig: base))
+        guard let termi_app = termi.app else { preconditionFailure("app must be loaded") }
+        self.surfaceTree = tree ?? .init(view: Termi.SurfaceView(termi_app, baseConfig: base))
         Self.updateSurfaceControllers(self, from: .init(), to: surfaceTree)
 
         // Setup our bell state for the window
@@ -288,8 +288,8 @@ class BaseTerminalController: NSWindowController,
         guard surfaceTree.root?.node(view: oldView) != nil else { return nil }
 
         // Create a new surface view
-        guard let ghostty_app = termi.app else { return nil }
-        let newView = Termi.SurfaceView(ghostty_app, baseConfig: config)
+        guard let termi_app = termi.app else { return nil }
+        let newView = Termi.SurfaceView(termi_app, baseConfig: config)
 
         // Do the split
         let newTree: SplitTree<Termi.SurfaceView>
@@ -345,7 +345,7 @@ class BaseTerminalController: NSWindowController,
         syncSurfaceTreeOcclusionState()
     }
 
-    /// Update all surfaces with the focus state. This ensures that libghostty has an accurate view about
+    /// Update all surfaces with the focus state. This ensures that libtermi has an accurate view about
     /// what surface is focused. This must be called whenever a surface OR window changes focus.
     func syncFocusToSurfaceTree() {
         var newlyFocused: Termi.SurfaceView?
@@ -674,13 +674,13 @@ class BaseTerminalController: NSWindowController,
 
         // Determine our desired direction
         guard let directionAny = notification.userInfo?["direction"] else { return }
-        guard let direction = directionAny as? ghostty_action_split_direction_e else { return }
+        guard let direction = directionAny as? termi_action_split_direction_e else { return }
         let splitDirection: SplitTree<Termi.SurfaceView>.NewDirection
         switch direction {
-        case GHOSTTY_SPLIT_DIRECTION_RIGHT: splitDirection = .right
-        case GHOSTTY_SPLIT_DIRECTION_LEFT: splitDirection = .left
-        case GHOSTTY_SPLIT_DIRECTION_DOWN: splitDirection = .down
-        case GHOSTTY_SPLIT_DIRECTION_UP: splitDirection = .up
+        case TERMI_SPLIT_DIRECTION_RIGHT: splitDirection = .right
+        case TERMI_SPLIT_DIRECTION_LEFT: splitDirection = .left
+        case TERMI_SPLIT_DIRECTION_DOWN: splitDirection = .down
+        case TERMI_SPLIT_DIRECTION_UP: splitDirection = .up
         default: return
         }
 
@@ -1048,7 +1048,7 @@ class BaseTerminalController: NSWindowController,
         let len = action.utf8CString.count
         if len == 0 { return }
         _ = action.withCString { cString in
-            ghostty_surface_binding_action(surface, cString, UInt(len - 1))
+            termi_surface_binding_action(surface, cString, UInt(len - 1))
         }
     }
 
@@ -1286,7 +1286,7 @@ class BaseTerminalController: NSWindowController,
         let visible = self.window?.occlusionState.contains(.visible) ?? false
         for view in surfaceTree {
             if let surface = view.surface, view.isWindowVisible != visible {
-                ghostty_surface_set_occlusion(surface, visible)
+                termi_surface_set_occlusion(surface, visible)
                 view.isWindowVisible = visible
             }
         }
@@ -1334,22 +1334,22 @@ class BaseTerminalController: NSWindowController,
 
     @IBAction func splitRight(_ sender: Any) {
         guard let surface = focusedSurface?.surface else { return }
-        termi.split(surface: surface, direction: GHOSTTY_SPLIT_DIRECTION_RIGHT)
+        termi.split(surface: surface, direction: TERMI_SPLIT_DIRECTION_RIGHT)
     }
 
     @IBAction func splitLeft(_ sender: Any) {
         guard let surface = focusedSurface?.surface else { return }
-        termi.split(surface: surface, direction: GHOSTTY_SPLIT_DIRECTION_LEFT)
+        termi.split(surface: surface, direction: TERMI_SPLIT_DIRECTION_LEFT)
     }
 
     @IBAction func splitDown(_ sender: Any) {
         guard let surface = focusedSurface?.surface else { return }
-        termi.split(surface: surface, direction: GHOSTTY_SPLIT_DIRECTION_DOWN)
+        termi.split(surface: surface, direction: TERMI_SPLIT_DIRECTION_DOWN)
     }
 
     @IBAction func splitUp(_ sender: Any) {
         guard let surface = focusedSurface?.surface else { return }
-        termi.split(surface: surface, direction: GHOSTTY_SPLIT_DIRECTION_UP)
+        termi.split(surface: surface, direction: TERMI_SPLIT_DIRECTION_UP)
     }
 
     @IBAction func splitZoom(_ sender: Any) {
@@ -1511,7 +1511,7 @@ extension BaseTerminalController: NSMenuItemValidation {
 
     /// Update the surface tree's color scheme only when it actually changes.
     ///
-    /// Calling ``ghostty_surface_set_color_scheme`` triggers
+    /// Calling ``termi_surface_set_color_scheme`` triggers
     /// ``syncAppearance(_:)`` via notification,
     /// so we avoid redundant calls.
     func updateColorSchemeForSurfaceTree() {
@@ -1521,18 +1521,18 @@ extension BaseTerminalController: NSMenuItemValidation {
         ///
         /// Using App's effectiveAppearance here to prevent incorrect updates.
         let themeAppearance = NSApplication.shared.effectiveAppearance
-        let scheme: ghostty_color_scheme_e
+        let scheme: termi_color_scheme_e
         if themeAppearance.isDark {
-            scheme = GHOSTTY_COLOR_SCHEME_DARK
+            scheme = TERMI_COLOR_SCHEME_DARK
         } else {
-            scheme = GHOSTTY_COLOR_SCHEME_LIGHT
+            scheme = TERMI_COLOR_SCHEME_LIGHT
         }
         guard scheme != appliedColorScheme else {
             return
         }
         for surfaceView in surfaceTree {
             if let surface = surfaceView.surface {
-                ghostty_surface_set_color_scheme(surface, scheme)
+                termi_surface_set_color_scheme(surface, scheme)
             }
         }
         appliedColorScheme = scheme
@@ -1561,7 +1561,7 @@ extension BaseTerminalController {
             // Cancelling the old MergeMany releases every subscription for
             // surfaces removed from the current tree.
             .switchToLatest()
-            // Published emits synchronously from the libghostty callback. Hop
+            // Published emits synchronously from the libtermi callback. Hop
             // to the main queue both for AppKit and so completing a request
             // cannot invalidate callback state while that callback is active.
             .receive(on: DispatchQueue.main)

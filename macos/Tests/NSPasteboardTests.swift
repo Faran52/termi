@@ -9,7 +9,7 @@
 import Testing
 import AppKit
 @testable import Termi
-import GhosttyKit
+import TermiKit
 
 struct NSPasteboardTypeExtensionTests {
     /// Test text/plain MIME type converts to .string
@@ -322,19 +322,19 @@ struct NSPasteboardTermiAvailableMimesTests {
 
 struct NSPasteboardTermiTests {
     @Test func testStandardClipboardReturnsGeneralPasteboard() {
-        #expect(NSPasteboard.termi(GHOSTTY_CLIPBOARD_STANDARD) === NSPasteboard.general)
+        #expect(NSPasteboard.termi(TERMI_CLIPBOARD_STANDARD) === NSPasteboard.general)
     }
 
     @Test func testSelectionClipboardReturnsTermiSelectionPasteboard() {
-        #expect(NSPasteboard.termi(GHOSTTY_CLIPBOARD_SELECTION) === NSPasteboard.termiSelection)
+        #expect(NSPasteboard.termi(TERMI_CLIPBOARD_SELECTION) === NSPasteboard.termiSelection)
     }
 
     @Test func testPrimaryClipboardReturnsNil() {
-        #expect(NSPasteboard.termi(GHOSTTY_CLIPBOARD_PRIMARY) == nil)
+        #expect(NSPasteboard.termi(TERMI_CLIPBOARD_PRIMARY) == nil)
     }
 
     @Test func testUnknownClipboardReturnsNil() {
-        let unknown = ghostty_clipboard_e(rawValue: 999)
+        let unknown = termi_clipboard_e(rawValue: 999)
         #expect(NSPasteboard.termi(unknown) == nil)
     }
 }

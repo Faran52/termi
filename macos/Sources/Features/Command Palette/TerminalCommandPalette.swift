@@ -1,5 +1,5 @@
 import SwiftUI
-import GhosttyKit
+import TermiKit
 
 func sortedTerminalPaletteOptions(_ options: [CommandOption]) -> [CommandOption] {
     options.sorted { lhs, rhs in

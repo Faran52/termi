@@ -16,7 +16,7 @@
 //! so it now compiles to a scalar loop roughly 24x slower than what
 //! Zig 0.15 produced.
 //!
-//! In benchmarks this made `ghostty-bench +terminal-stream` 2.8x slower on
+//! In benchmarks this made `termi-bench +terminal-stream` 2.8x slower on
 //! ASCII input (memset was 63% of all executed instructions!).
 //!
 //! Because compiler_rt's symbol is weak, exporting a strong `memset`
@@ -76,8 +76,8 @@ comptime {
         .name = "memset",
         .linkage = linkage,
 
-        // Hidden so that shared library builds (libghostty,
-        // libghostty-vt) resolve this internally without exporting
+        // Hidden so that shared library builds (libtermi,
+        // libtermi-vt) resolve this internally without exporting
         // it to their host applications.
         .visibility = .hidden,
     });
@@ -165,7 +165,7 @@ fn memset(dest: ?[*]u8, c: c_int, len: usize) callconv(.c) ?[*]u8 {
             // LoopIdiomRecognize pass from replacing this loop with
             // a call to memset, which would be infinite recursion
             // since we ARE memset. compiler_rt is protected from
-            // this by being built with -fno-builtin; Ghostty is not.
+            // this by being built with -fno-builtin; Termi is not.
             asm volatile ("" ::: .{ .memory = true });
         }
 

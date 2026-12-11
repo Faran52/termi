@@ -1,19 +1,19 @@
-import GhosttyKit
+import TermiKit
 
 extension FullscreenMode {
     /// Initialize from a Termi fullscreen action.
-    static func from(termi: ghostty_action_fullscreen_e) -> Self? {
+    static func from(termi: termi_action_fullscreen_e) -> Self? {
         return switch termi {
-        case GHOSTTY_FULLSCREEN_NATIVE:
+        case TERMI_FULLSCREEN_NATIVE:
                 .native
 
-        case GHOSTTY_FULLSCREEN_MACOS_NON_NATIVE:
+        case TERMI_FULLSCREEN_MACOS_NON_NATIVE:
                 .nonNative
 
-        case GHOSTTY_FULLSCREEN_MACOS_NON_NATIVE_VISIBLE_MENU:
+        case TERMI_FULLSCREEN_MACOS_NON_NATIVE_VISIBLE_MENU:
                 .nonNativeVisibleMenu
 
-        case GHOSTTY_FULLSCREEN_MACOS_NON_NATIVE_PADDED_NOTCH:
+        case TERMI_FULLSCREEN_MACOS_NON_NATIVE_PADDED_NOTCH:
                 .nonNativePaddedNotch
 
         default:

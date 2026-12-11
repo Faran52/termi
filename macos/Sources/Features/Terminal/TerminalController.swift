@@ -2,7 +2,7 @@ import Foundation
 import Cocoa
 import SwiftUI
 import Combine
-import GhosttyKit
+import TermiKit
 
 /// A classic, tabbed terminal experience.
 class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Controller {
@@ -429,7 +429,7 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
         }
 
         // If our parent is in non-native fullscreen, then new tabs do not work.
-        // See: https://github.com/mitchellh/termi/issues/392
+        // See: upstream #392
         if let fullscreenStyle = parentController.fullscreenStyle,
            fullscreenStyle.isFullscreen && !fullscreenStyle.supportsTabs {
             let alert = NSAlert()
@@ -1245,7 +1245,7 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
                 // macOS 15, we found that specifically when used with the new window snapping
                 // features of macOS 15, this WOULD move the frame. So we keep track of the
                 // old frame and restore it if necessary. Issue:
-                // https://github.com/ghostty-org/ghostty/issues/2565
+                // upstream #2565
                 let oldFrame = focusedWindow.frame
 
                 Self.lastCascadePoint = focusedWindow.cascadeTopLeft(from: .zero)
@@ -1623,7 +1623,7 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
 
         // Get the tab index from the notification
         guard let tabEnumAny = notification.userInfo?[Termi.Notification.GotoTabKey] else { return }
-        guard let tabEnum = tabEnumAny as? ghostty_action_goto_tab_e else { return }
+        guard let tabEnum = tabEnumAny as? termi_action_goto_tab_e else { return }
         let tabIndex: Int32 = tabEnum.rawValue
 
         guard let windowController = window.windowController else { return }
@@ -1638,19 +1638,19 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
             guard let selectedWindow = tabGroup.selectedWindow else { return }
             guard let selectedIndex = tabbedWindows.firstIndex(where: { $0 == selectedWindow }) else { return }
 
-            if tabIndex == GHOSTTY_GOTO_TAB_PREVIOUS.rawValue {
+            if tabIndex == TERMI_GOTO_TAB_PREVIOUS.rawValue {
                 if selectedIndex == 0 {
                     finalIndex = tabbedWindows.count - 1
                 } else {
                     finalIndex = selectedIndex - 1
                 }
-            } else if tabIndex == GHOSTTY_GOTO_TAB_NEXT.rawValue {
+            } else if tabIndex == TERMI_GOTO_TAB_NEXT.rawValue {
                 if selectedIndex == tabbedWindows.count - 1 {
                     finalIndex = 0
                 } else {
                     finalIndex = selectedIndex + 1
                 }
-            } else if tabIndex == GHOSTTY_GOTO_TAB_LAST.rawValue {
+            } else if tabIndex == TERMI_GOTO_TAB_LAST.rawValue {
                 finalIndex = tabbedWindows.count - 1
             } else {
                 return

@@ -1,9 +1,9 @@
 const Properties = @import("props.zig").Properties;
 const lut = @import("lut.zig");
 
-/// The lookup tables for Ghostty.
+/// The lookup tables for Termi.
 pub const table = table: {
-    // This is only available after running a generator as part of the Ghostty
+    // This is only available after running a generator as part of the Termi
     // build.zig process, but due to Zig's lazy analysis we can still reference
     // it here.
     //

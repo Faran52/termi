@@ -3,7 +3,7 @@ import SwiftUI
 import UserNotifications
 import OSLog
 import Sparkle
-import GhosttyKit
+import TermiKit
 
 class AppDelegate: NSObject,
                     ObservableObject,
@@ -174,7 +174,7 @@ class AppDelegate: NSObject,
 
     override init() {
 #if DEBUG
-        termi = Termi.App(configPath: ProcessInfo.processInfo.environment["GHOSTTY_CONFIG_PATH"])
+        termi = Termi.App(configPath: ProcessInfo.processInfo.environment["TERMI_CONFIG_PATH"])
 #else
         termi = Termi.App()
 #endif
@@ -189,7 +189,7 @@ class AppDelegate: NSObject,
         #if DEBUG
         if
             let suite = UserDefaults.termiSuite,
-            let clear = ProcessInfo.processInfo.environment["GHOSTTY_CLEAR_USER_DEFAULTS"],
+            let clear = ProcessInfo.processInfo.environment["TERMI_CLEAR_USER_DEFAULTS"],
             (clear as NSString).boolValue {
             UserDefaults.termi.removePersistentDomain(forName: suite)
         }
@@ -309,21 +309,21 @@ class AppDelegate: NSObject,
         ])
         center.delegate = self
 
-        // Observe our appearance so we can report the correct value to libghostty.
+        // Observe our appearance so we can report the correct value to libtermi.
         self.appearanceObserver = NSApplication.shared.observe(
             \.effectiveAppearance,
              options: [.new, .initial]
         ) { _, change in
             guard let appearance = change.newValue else { return }
             guard let app = self.termi.app else { return }
-            let scheme: ghostty_color_scheme_e
+            let scheme: termi_color_scheme_e
             if appearance.isDark {
-                scheme = GHOSTTY_COLOR_SCHEME_DARK
+                scheme = TERMI_COLOR_SCHEME_DARK
             } else {
-                scheme = GHOSTTY_COLOR_SCHEME_LIGHT
+                scheme = TERMI_COLOR_SCHEME_LIGHT
             }
 
-            ghostty_app_set_color_scheme(app, scheme)
+            termi_app_set_color_scheme(app, scheme)
         }
 
         // Setup our menu
@@ -639,14 +639,14 @@ class AppDelegate: NSObject,
 
         // If this event as-is would result in a key binding then we send it.
         if let app = termi.app, let config = termi.config.config {
-            var termiEvent = event.termiKeyEvent(GHOSTTY_ACTION_PRESS)
+            var termiEvent = event.termiKeyEvent(TERMI_ACTION_PRESS)
             let match = (event.characters ?? "").withCString { ptr in
                 termiEvent.text = ptr
-                if !ghostty_config_key_is_binding(config, termiEvent) {
+                if !termi_config_key_is_binding(config, termiEvent) {
                     return false
                 }
 
-                return ghostty_app_key(app, termiEvent)
+                return termi_app_key(app, termiEvent)
             }
 
             // If the key was handled by Termi we stop the event chain. If
@@ -671,7 +671,7 @@ class AppDelegate: NSObject,
         guard let termi = self.termi.app else { return event }
 
         // Build our event input and call termi
-        if ghostty_app_key(termi, event.termiKeyEvent(GHOSTTY_ACTION_PRESS)) {
+        if termi_app_key(termi, event.termiKeyEvent(TERMI_ACTION_PRESS)) {
             // The key was used so we want to stop it from going to our Mac app
             Termi.logger.debug("local key event handled event=\(event, privacy: .public)")
             return nil
@@ -878,7 +878,7 @@ class AppDelegate: NSObject,
 
         // We need to handle our global event tap depending on if there are global
         // events that we care about in Termi.
-        if ghostty_app_has_global_keybinds(termi.app!) {
+        if termi_app_has_global_keybinds(termi.app!) {
             if timeSinceLaunch > 5 {
                 // If the process has been running for awhile we enable right away
                 // because no windows are likely to pop up.

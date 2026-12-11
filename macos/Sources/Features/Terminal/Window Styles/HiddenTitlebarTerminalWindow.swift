@@ -39,7 +39,7 @@ class HiddenTitlebarTerminalWindow: TerminalWindow {
     private func reapplyHiddenStyle() {
         // If our window is fullscreen then we don't reapply the hidden style because
         // it can result in messing up non-native fullscreen. See:
-        // https://github.com/ghostty-org/ghostty/issues/8415
+        // upstream #8415
         if terminalController?.fullscreenStyle?.isFullscreen ?? false {
             return
         }
@@ -74,7 +74,7 @@ class HiddenTitlebarTerminalWindow: TerminalWindow {
         // It seems AppKit moves `NSScrollPocket` to the title bar on macOS 27.
         // We should hide it to prevent it covering terminal contents.
         //
-        // Linked issue: https://github.com/ghostty-org/ghostty/issues/13390
+        // Linked issue: upstream #13390
         // Reference: https://developer.apple.com/forums/thread/798392?answerId=856013022#856013022
         // Note: hiding `NSTitlebarBackgroundView` won't work here, because it later uses the pocket view from the `SurfaceScrollView`.
         if #available(macOS 27, *),

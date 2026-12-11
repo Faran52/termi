@@ -5,8 +5,8 @@
 //! the archaic (imo) terminfo format by hand. But eventually we may want to
 //! extract this into a more full-featured library on its own.
 
-pub const ghostty = @import("ghostty.zig").ghostty;
-pub const version = @import("ghostty.zig").version;
+pub const termi = @import("termi.zig").termi;
+pub const version = @import("termi.zig").version;
 pub const Source = @import("Source.zig");
 
 test {

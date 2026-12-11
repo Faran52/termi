@@ -1,18 +1,18 @@
-% GHOSTTY(5) Version @@VERSION@@ | Ghostty terminal emulator configuration file
+% TERMI(5) Version @@VERSION@@ | Termi terminal emulator configuration file
 
 # NAME
 
-**ghostty** - Ghostty terminal emulator configuration file
+**termi** - Termi terminal emulator configuration file
 
 # DESCRIPTION
 
-To configure Ghostty, you must use a configuration file. GUI-based configuration
+To configure Termi, you must use a configuration file. GUI-based configuration
 is on the roadmap but not yet supported. The configuration file must be placed
-at `$XDG_CONFIG_HOME/ghostty/config.ghostty`, which defaults to `~/.config/ghostty/config.ghostty`
+at `$XDG_CONFIG_HOME/termi/config.termi`, which defaults to `~/.config/termi/config.termi`
 if the [XDG environment is not set](https://specifications.freedesktop.org/basedir-spec/basedir-spec-latest.html).
 
 **If you are using macOS, the configuration file can also be placed at
-`$HOME/Library/Application Support/com.mitchellh.ghostty/config.ghostty`.** This is the
+`$HOME/Library/Application Support/com.faran52.termi/config.termi`.** This is the
 default configuration location for macOS. It will be searched before any of the
 XDG environment locations listed above.
 
@@ -56,7 +56,7 @@ The file format is documented below as an example:
     palette = 15=#fbf1c7
 
 You can view all available configuration options and their documentation by
-executing the command `ghostty +show-config --default --docs`. Note that this will
+executing the command `termi +show-config --default --docs`. Note that this will
 output the full default configuration with docs to stdout, so you may want to
 pipe that through a pager, an editor, etc.
 
@@ -68,49 +68,49 @@ attach the doc comment to.
 You can also see and read all available configuration options in the source
 Config structure. The available keys are the keys verbatim, and their possible
 values are typically documented in the comments. You also can search for
-the public config files of many Ghostty users for examples and inspiration.
+the public config files of many Termi users for examples and inspiration.
 
 ## Configuration Errors
 
-If your configuration file has any errors, Ghostty does its best to ignore
+If your configuration file has any errors, Termi does its best to ignore
 them and move on. Configuration errors will be logged.
 
 ## Debugging Configuration
 
 You can verify that configuration is being properly loaded by looking at the
-debug output of Ghostty.
+debug output of Termi.
 
 In the debug output, you should see in the first 20 lines or so messages about
 loading (or not loading) a configuration file, as well as any errors it may have
 encountered. Configuration errors are also shown in a dedicated window on both
-macOS and Linux (GTK). Ghostty does not treat configuration errors as fatal and
+macOS and Linux (GTK). Termi does not treat configuration errors as fatal and
 will fall back to default values for erroneous keys.
 
-You can also view the full configuration Ghostty is loading using `ghostty
+You can also view the full configuration Termi is loading using `termi
 +show-config` from the command-line. Use the `--help` flag to additional options
 for that command.
 
 ## Logging
 
-Ghostty can write logs to a number of destinations. On all platforms, logging to
-`stderr` is available. Depending on the platform and how Ghostty was launched,
+Termi can write logs to a number of destinations. On all platforms, logging to
+`stderr` is available. Depending on the platform and how Termi was launched,
 logs sent to `stderr` may be stored by the system and made available for later
 retrieval.
 
-On Linux if Ghostty is launched by the default `systemd` user service, you can use
-`journald` to see Ghostty's logs: `journalctl --user --unit app-com.mitchellh.ghostty.service`.
+On Linux if Termi is launched by the default `systemd` user service, you can use
+`journald` to see Termi's logs: `journalctl --user --unit app-com.faran52.termi.service`.
 
 On macOS logging to the macOS unified log is available and enabled by default.
---Use the system `log` CLI to view Ghostty's logs: `sudo log stream --level debug
---predicate 'subsystem=="com.mitchellh.ghostty"'`.
+--Use the system `log` CLI to view Termi's logs: `sudo log stream --level debug
+--predicate 'subsystem=="com.faran52.termi"'`.
 
-Ghostty's logging can be configured in two ways. The first is by what
-optimization level Ghostty is compiled with. If Ghostty is compiled with `Debug`
-optimizations debug logs will be output to `stderr`. If Ghostty is compiled with
+Termi's logging can be configured in two ways. The first is by what
+optimization level Termi is compiled with. If Termi is compiled with `Debug`
+optimizations debug logs will be output to `stderr`. If Termi is compiled with
 any other optimization the debug logs will not be output to `stderr`.
 
-Ghostty also checks the `GHOSTTY_LOG` environment variable. It can be used
-to control which destinations receive logs. Ghostty currently defines two
+Termi also checks the `TERMI_LOG` environment variable. It can be used
+to control which destinations receive logs. Termi currently defines two
 destinations:
 
 - `stderr` - logging to `stderr`.
@@ -118,5 +118,5 @@ destinations:
 
 Combine values with a comma to enable multiple destinations. Prefix a
 destination with `no-` to disable it. Enabling and disabling destinations
-can be done at the same time. Setting `GHOSTTY_LOG` to `true` will enable all
-destinations. Setting `GHOSTTY_LOG` to `false` will disable all destinations.
+can be done at the same time. Setting `TERMI_LOG` to `true` will enable all
+destinations. Setting `TERMI_LOG` to `false` will disable all destinations.

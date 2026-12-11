@@ -1,9 +1,9 @@
-const GhosttyXCFramework = @This();
+const TermiXCFramework = @This();
 
 const std = @import("std");
 const Config = @import("Config.zig");
 const SharedDeps = @import("SharedDeps.zig");
-const GhosttyLib = @import("GhosttyLib.zig");
+const TermiLib = @import("TermiLib.zig");
 const XCFrameworkStep = @import("XCFrameworkStep.zig");
 const Target = @import("xcframework.zig").Target;
 
@@ -14,28 +14,28 @@ pub fn init(
     b: *std.Build,
     deps: *const SharedDeps,
     target: Target,
-) !GhosttyXCFramework {
+) !TermiXCFramework {
     // Apple Silicon macOS build
-    const macos_native = try GhosttyLib.initStatic(b, &try deps.retarget(
+    const macos_native = try TermiLib.initStatic(b, &try deps.retarget(
         b,
         Config.genericMacOSTarget(b, .aarch64),
     ));
 
-    // Generate a headers directory with only ghostty.h and the module
+    // Generate a headers directory with only termi.h and the module
     // map. We can't use include/ directly because it also contains the
-    // libghostty-vt headers under include/ghostty/, which would trigger
+    // libtermi-vt headers under include/termi/, which would trigger
     // "umbrella header does not include header" warnings from Clang's
     // module system.
     const wf = b.addWriteFiles();
-    _ = wf.addCopyFile(b.path("include/ghostty.h"), "ghostty.h");
+    _ = wf.addCopyFile(b.path("include/termi.h"), "termi.h");
     _ = wf.addCopyFile(b.path("include/module.modulemap"), "module.modulemap");
     const headers = wf.getDirectory();
 
-    // The xcframework wraps our ghostty library so that we can link
+    // The xcframework wraps our termi library so that we can link
     // it to the final app built with Swift.
     const xcframework = XCFrameworkStep.create(b, .{
-        .name = "GhosttyKit",
-        .out_path = .{ .source_tree = "macos/GhosttyKit.xcframework" },
+        .name = "TermiKit",
+        .out_path = .{ .source_tree = "macos/TermiKit.xcframework" },
         .libraries = switch (target) {
             .native => &.{.{
                 .library = macos_native.output,
@@ -51,13 +51,13 @@ pub fn init(
     };
 }
 
-pub fn install(self: *const GhosttyXCFramework) void {
+pub fn install(self: *const TermiXCFramework) void {
     const b = self.xcframework.step.owner;
     self.addStepDependencies(b.getInstallStep());
 }
 
 pub fn addStepDependencies(
-    self: *const GhosttyXCFramework,
+    self: *const TermiXCFramework,
     other_step: *std.Build.Step,
 ) void {
     other_step.dependOn(self.xcframework.step);

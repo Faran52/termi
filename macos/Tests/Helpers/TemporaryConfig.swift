@@ -1,6 +1,6 @@
 import Foundation
 @testable import Termi
-@testable import GhosttyKit
+@testable import TermiKit
 
 /// Create a temporary config file and delete it when this is deallocated
 class TemporaryConfig: Termi.Config {
@@ -13,7 +13,7 @@ class TemporaryConfig: Termi.Config {
     init(_ configText: String, finalize: Bool = true) throws {
         let temporaryFile = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString)
-            .appendingPathExtension("ghostty")
+            .appendingPathExtension("termi")
         try configText.write(to: temporaryFile, atomically: true, encoding: .utf8)
         self.temporaryFile = temporaryFile
         super.init(config: Self.loadConfig(at: temporaryFile.path(), finalize: finalize))
@@ -33,7 +33,7 @@ class TemporaryConfig: Termi.Config {
         guard let config = self.config else { return nil }
         var v: UnsafePointer<Int8>?
         let key = "auto-update-channel"
-        guard ghostty_config_get(config, &v, key, UInt(key.lengthOfBytes(using: .utf8))) else { return nil }
+        guard termi_config_get(config, &v, key, UInt(key.lengthOfBytes(using: .utf8))) else { return nil }
         guard let ptr = v else { return nil }
         let str = String(cString: ptr)
         return Termi.AutoUpdateChannel(rawValue: str)

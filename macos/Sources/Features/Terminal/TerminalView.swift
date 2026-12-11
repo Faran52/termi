@@ -1,5 +1,5 @@
 import SwiftUI
-import GhosttyKit
+import TermiKit
 import os
 
 /// This delegate is notified of actions and property changes regarding the terminal view. This
@@ -75,7 +75,7 @@ struct TerminalView<ViewModel: TerminalViewModel>: View {
                 VStack(spacing: 0) {
                     // If we're running in debug mode we show a warning so that users
                     // know that performance will be degraded.
-                    if Termi.info.mode == GHOSTTY_BUILD_MODE_DEBUG || Termi.info.mode == GHOSTTY_BUILD_MODE_RELEASE_SAFE {
+                    if Termi.info.mode == TERMI_BUILD_MODE_DEBUG || Termi.info.mode == TERMI_BUILD_MODE_RELEASE_SAFE {
                         DebugBuildWarningView()
                     }
 

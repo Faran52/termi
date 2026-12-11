@@ -1,4 +1,4 @@
-const GhosttyI18n = @This();
+const TermiI18n = @This();
 
 const std = @import("std");
 const builtin = @import("builtin");
@@ -14,7 +14,7 @@ steps: []*std.Build.Step,
 /// committed to the repo.
 update_step: *std.Build.Step,
 
-pub fn init(b: *std.Build, cfg: *const Config) !GhosttyI18n {
+pub fn init(b: *std.Build, cfg: *const Config) !TermiI18n {
     _ = cfg;
 
     var steps: std.ArrayList(*std.Build.Step) = .empty;
@@ -42,12 +42,12 @@ pub fn init(b: *std.Build, cfg: *const Config) !GhosttyI18n {
     };
 }
 
-pub fn install(self: *const GhosttyI18n) void {
+pub fn install(self: *const TermiI18n) void {
     self.addStepDependencies(self.owner.getInstallStep());
 }
 
 pub fn addStepDependencies(
-    self: *const GhosttyI18n,
+    self: *const TermiI18n,
     other_step: *std.Build.Step,
 ) void {
     for (self.steps) |step| other_step.dependOn(step);
@@ -78,7 +78,7 @@ fn createUpdateStep(b: *std.Build) !*std.Build.Step {
         "--add-comments=Translators",
         "--package-name=" ++ domain,
         "--msgid-bugs-address=m@mitchellh.com",
-        "--copyright-holder=\"Mitchell Hashimoto, Ghostty contributors\"",
+        "--copyright-holder=\"Mitchell Hashimoto, Termi contributors\"",
         "-o",
         "-",
     });

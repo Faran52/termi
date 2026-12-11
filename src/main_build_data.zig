@@ -45,7 +45,7 @@ pub fn main(init: std.process.Init) !void {
         .@"vim-ftdetect" => try writer.writeAll(@import("extra/vim.zig").ftdetect),
         .@"vim-ftplugin" => try writer.writeAll(@import("extra/vim.zig").ftplugin),
         .@"vim-compiler" => try writer.writeAll(@import("extra/vim.zig").compiler),
-        .terminfo => try @import("terminfo/ghostty.zig").ghostty.encode(writer),
+        .terminfo => try @import("terminfo/termi.zig").termi.encode(writer),
     }
     try stdout_writer.end();
 }

@@ -28,7 +28,7 @@ const Terminal = @import("Terminal.zig");
 /// events, which is why only they carry a location: it's meaningless
 /// for text insertion.
 ///
-/// C: GhosttyPasteSource, flattened next to the location since C has
+/// C: TermiPasteSource, flattened next to the location since C has
 /// no tagged unions.
 pub const Source = union(enum) {
     /// The user pasted from a clipboard: keybind, menu, middle click.

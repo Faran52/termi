@@ -13,7 +13,7 @@ pub fn build(b: *std.Build) !void {
             .link_libc = true,
             // We link libcpp even with no_libcxx because simdutf requires
             // libc++ headers at build time. But it doesn't require libc++ at
-            // runtime. For Ghostty itself, we have CI tests to verify this.
+            // runtime. For Termi itself, we have CI tests to verify this.
             //
             // On MSVC, we must not use linkLibCpp because Zig unconditionally
             // passes -nostdinc++ and then adds its bundled libc++/libc++abi
@@ -35,7 +35,7 @@ pub fn build(b: *std.Build) !void {
     var flags: std.ArrayList([]const u8) = .empty;
     defer flags.deinit(b.allocator);
     // Zig 0.13 bug: https://github.com/ziglang/zig/issues/20414
-    // (See root Ghostty build.zig on why we do this)
+    // (See root Termi build.zig on why we do this)
     try flags.append(b.allocator, "-DSIMDUTF_IMPLEMENTATION_ICELAKE=0");
 
     // Fixes linker issues for release builds missing ubsanitizer symbols

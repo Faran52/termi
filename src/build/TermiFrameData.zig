@@ -1,6 +1,6 @@
-//! GhosttyFrameData generates a compressed file and zig module which contains (and exposes) the
-//! Ghostty animation frames for use in `ghostty +boo`
-const GhosttyFrameData = @This();
+//! TermiFrameData generates a compressed file and zig module which contains (and exposes) the
+//! Termi animation frames for use in `termi +boo`
+const TermiFrameData = @This();
 
 const std = @import("std");
 
@@ -13,7 +13,7 @@ const DistResource = struct {
 /// The output path for the compressed framedata zig file
 output: std.Build.LazyPath,
 
-pub fn init(b: *std.Build) !GhosttyFrameData {
+pub fn init(b: *std.Build) !TermiFrameData {
     const dist = distResources(b);
 
     // Generate the Zig source file that embeds the compressed data
@@ -30,7 +30,7 @@ pub fn init(b: *std.Build) !GhosttyFrameData {
 }
 
 /// Add the "framedata" import.
-pub fn addImport(self: *const GhosttyFrameData, step: *std.Build.Step.Compile) void {
+pub fn addImport(self: *const TermiFrameData, step: *std.Build.Step.Compile) void {
     self.output.addStepDependencies(&step.step);
     step.root_module.addAnonymousImport("framedata", .{
         .root_source_file = self.output,

@@ -4,7 +4,7 @@ const Allocator = std.mem.Allocator;
 const ArenaAllocator = std.heap.ArenaAllocator;
 const cli_args = @import("args.zig");
 const diagnostics = @import("diagnostics.zig");
-const Action = @import("ghostty.zig").Action;
+const Action = @import("termi.zig").Action;
 const DiskCache = @import("ssh_cache.zig").DiskCache;
 const internal_os = @import("../os/main.zig");
 const terminfopkg = @import("../terminfo/main.zig");
@@ -13,11 +13,11 @@ const global = @import("../global.zig");
 const log = std.log.scoped(.ssh);
 
 const usage =
-    \\Usage: ghostty +ssh [flags] [--] <ssh args...>
+    \\Usage: termi +ssh [flags] [--] <ssh args...>
     \\
     \\Flags:
-    \\  --forward-env[=bool]  Send Ghostty env vars to the remote. Default: true.
-    \\  --terminfo[=bool]     Install Ghostty terminfo on first connect. Default: true.
+    \\  --forward-env[=bool]  Send Termi env vars to the remote. Default: true.
+    \\  --terminfo[=bool]     Install Termi terminfo on first connect. Default: true.
     \\  --cache[=bool]        Use the terminfo install cache. Default: true.
     \\  --ssh=<path>          Path to the ssh binary. Default: first `ssh` on PATH.
     \\  --verbose             Print +ssh status lines to stderr.
@@ -35,8 +35,8 @@ pub const Options = struct {
     /// the remote host. Maps to the `ssh-env` shell integration feature.
     @"forward-env": bool = true,
 
-    /// Install Ghostty's terminfo on the remote host and use
-    /// `xterm-ghostty` as `TERM` when it's available. Maps to the
+    /// Install Termi's terminfo on the remote host and use
+    /// `xterm-termi` as `TERM` when it's available. Maps to the
     /// `ssh-terminfo` shell integration feature.
     terminfo: bool = true,
 
@@ -102,7 +102,7 @@ pub const Options = struct {
     }
 };
 
-/// Wrap `ssh` to automatically configure Ghostty terminal integration on
+/// Wrap `ssh` to automatically configure Termi terminal integration on
 /// remote hosts.
 ///
 /// Any arguments that aren't recognized as `+ssh` flags are passed to
@@ -111,38 +111,38 @@ pub const Options = struct {
 /// has no long flags, and `+ssh` defines no short flags, so there's
 /// nothing to collide.
 ///
-/// This is typically called via Ghostty's shell integration. When
+/// This is typically called via Termi's shell integration. When
 /// `shell-integration-features` includes `ssh-env` or `ssh-terminfo`,
 /// each shell defines an `ssh` function that runs:
 ///
-///     ghostty +ssh <flags> -- "$@"
+///     termi +ssh <flags> -- "$@"
 ///
-/// You can also run `ghostty +ssh` directly, or alias it yourself (e.g.
-/// `alias ssh='ghostty +ssh --'`) if you prefer not to use the shell
+/// You can also run `termi +ssh` directly, or alias it yourself (e.g.
+/// `alias ssh='termi +ssh --'`) if you prefer not to use the shell
 /// integration.
 ///
 /// Before it starts `ssh`, `+ssh` can do two pieces of setup. Both are
 /// on by default, and each has its own flag:
 ///
-///   1. **Forward Ghostty's environment** (`--forward-env`). Asks `ssh` to
+///   1. **Forward Termi's environment** (`--forward-env`). Asks `ssh` to
 ///      send `COLORTERM`, `TERM_PROGRAM`, and `TERM_PROGRAM_VERSION` to the
 ///      remote host using `SendEnv`. Programs on the remote host can use
-///      these to tell that they're running inside Ghostty. The remote
+///      these to tell that they're running inside Termi. The remote
 ///      server only accepts them if its `sshd_config` allows them:
 ///
 ///          AcceptEnv COLORTERM TERM_PROGRAM TERM_PROGRAM_VERSION
 ///
-///   2. **Install Ghostty's terminfo** (`--terminfo`). The first time you
-///      connect to a host, `+ssh` copies Ghostty's terminfo entry to it and
+///   2. **Install Termi's terminfo** (`--terminfo`). The first time you
+///      connect to a host, `+ssh` copies Termi's terminfo entry to it and
 ///      compiles it with `tic`. This teaches programs on the remote host
-///      how to use the `xterm-ghostty` terminal type. Successful installs
-///      are cached (see `ghostty +ssh-cache`), so later connections to the
+///      how to use the `xterm-termi` terminal type. Successful installs
+///      are cached (see `termi +ssh-cache`), so later connections to the
 ///      same host skip this step.
 ///
 /// When either flag is enabled, `+ssh` also sets `TERM` for the remote
 /// session:
 ///
-///   * `xterm-ghostty` if the terminfo entry was just installed, or if the
+///   * `xterm-termi` if the terminfo entry was just installed, or if the
 ///     host is already in the cache.
 ///
 ///   * `xterm-256color` in every other case. This includes
@@ -166,15 +166,15 @@ pub const Options = struct {
 ///   * `--forward-env=<bool>`: Send `COLORTERM`, `TERM_PROGRAM`, and
 ///     `TERM_PROGRAM_VERSION` to the remote host. Default: `true`.
 ///
-///   * `--terminfo=<bool>`: Install Ghostty's terminfo on the first
-///     connection to each host, and use `xterm-ghostty` as `TERM` when it's
+///   * `--terminfo=<bool>`: Install Termi's terminfo on the first
+///     connection to each host, and use `xterm-termi` as `TERM` when it's
 ///     available. Default: `true`.
 ///
 ///   * `--cache=<bool>`: Use the terminfo install cache. Default: `true`.
 ///     When `false`, both the cache read (skip-if-installed) and the
 ///     cache write (record-on-success) are bypassed, and every
 ///     connection performs the install. To one-shot reinstall a single
-///     host while keeping the cache in use, prefer `ghostty +ssh-cache
+///     host while keeping the cache in use, prefer `termi +ssh-cache
 ///     --remove=<host>` followed by a normal connection.
 ///
 ///   * `--ssh=<path>`: Path to the `ssh` binary to execute. Default: the
@@ -186,14 +186,14 @@ pub const Options = struct {
 /// Examples:
 ///
 ///     # Basic invocation using defaults:
-///     ghostty +ssh user@example.com
+///     termi +ssh user@example.com
 ///
-///     # Forward Ghostty env vars but skip the terminfo install.
+///     # Forward Termi env vars but skip the terminfo install.
 ///     # The remote session uses TERM=xterm-256color:
-///     ghostty +ssh --terminfo=false user@example.com
+///     termi +ssh --terminfo=false user@example.com
 ///
 ///     # Install terminfo but don't send any extra env vars:
-///     ghostty +ssh --forward-env=false user@example.com
+///     termi +ssh --forward-env=false user@example.com
 ///
 ///     # SetEnv lines in your ssh config still apply. With this entry in
 ///     # ~/.ssh/config:
@@ -202,16 +202,16 @@ pub const Options = struct {
 ///     #       SetEnv EDITOR=vim
 ///     #
 ///     # ssh still sends EDITOR=vim, along with the TERM chosen by +ssh:
-///     ghostty +ssh dev
+///     termi +ssh dev
 ///
 ///     # `ssh` flags (short-form `-p`, etc.) pass through unchanged:
-///     ghostty +ssh -p 2222 -i ~/.ssh/id_ed25519 user@example.com
+///     termi +ssh -p 2222 -i ~/.ssh/id_ed25519 user@example.com
 ///
 ///     # Use `--` explicitly if your ssh args might collide with our flags:
-///     ghostty +ssh -- --some-rare-ssh-arg user@example.com
+///     termi +ssh -- --some-rare-ssh-arg user@example.com
 ///
 /// Pass `--verbose` to see what `+ssh` is doing. For cache inspection
-/// and management, see `ghostty +ssh-cache`.
+/// and management, see `termi +ssh-cache`.
 ///
 /// Available since: 1.4.0
 pub fn run(alloc_gpa: Allocator) !u8 {
@@ -281,7 +281,7 @@ fn runInner(
 
         const cache: ?DiskCache = if (opts.cache) cache: {
             const path = DiskCache.defaultPath(alloc, "termi") catch |err| {
-                warnPrint(stderr, "ghostty terminfo cache unavailable: {t}", .{err});
+                warnPrint(stderr, "termi terminfo cache unavailable: {t}", .{err});
                 break :session .{ .term = "xterm-256color" };
             };
             break :cache .{ .path = path };
@@ -303,7 +303,7 @@ fn runInner(
 
             if (cached) {
                 verbosePrint(opts, stderr, "dest: {s} (cached, skipping install)", .{dest});
-                break :session .{ .term = "xterm-ghostty" };
+                break :session .{ .term = "xterm-termi" };
             } else {
                 verbosePrint(opts, stderr, "dest: {s} (not cached, will install)", .{dest});
             }
@@ -311,7 +311,7 @@ fn runInner(
             verbosePrint(opts, stderr, "dest: {s} (cache disabled, will install)", .{dest});
         }
 
-        stderr.print("Setting up xterm-ghostty terminfo on {s}...\n", .{dest}) catch {};
+        stderr.print("Setting up xterm-termi terminfo on {s}...\n", .{dest}) catch {};
         stderr.flush() catch {};
 
         installRemoteTerminfo(alloc, opts, stderr) catch |err| {
@@ -319,7 +319,7 @@ fn runInner(
             break :session .{ .term = "xterm-256color" };
         };
         break :session .{
-            .term = "xterm-ghostty",
+            .term = "xterm-termi",
             .to_cache = if (cache) |c| .{ .cache = c, .dest = dest } else null,
         };
     };
@@ -332,7 +332,7 @@ fn runInner(
     //
     // We do this whenever either feature is on, not only --forward-env.
     // Otherwise a failed install with --forward-env=false would leave the
-    // inherited TERM=xterm-ghostty on a host that can't use it.
+    // inherited TERM=xterm-termi on a host that can't use it.
     var environ_map: ?std.process.Environ.Map = if (opts.@"forward-env" or opts.terminfo)
         try global.environMap()
     else
@@ -525,7 +525,7 @@ fn parseDestination(alloc: Allocator, stdout: []const u8) ?[]const u8 {
     return alloc.print("{s}@{s}:{s}", .{ user, host, port }) catch null;
 }
 
-/// Install Ghostty's terminfo on the remote host over a short-lived SSH
+/// Install Termi's terminfo on the remote host over a short-lived SSH
 /// ControlMaster connection. The master tears down with the client
 /// (`ControlPersist=no`) so no socket lingers.
 fn installRemoteTerminfo(
@@ -535,14 +535,14 @@ fn installRemoteTerminfo(
 ) !void {
     var buf: std.Io.Writer.Allocating = .init(alloc);
     defer buf.deinit();
-    try terminfopkg.ghostty.encode(&buf.writer);
+    try terminfopkg.termi.encode(&buf.writer);
     const terminfo = buf.written();
 
     // ControlPath is in TMPDIR with a short, random basename. ssh uses
     // ControlPath as the bind address for a Unix domain socket; macOS
     // limits sockaddr_un.sun_path to ~104 bytes, so keeping the path
     // short leaves margin.
-    const control_path = try internal_os.randomTmpPath(alloc, "ghostty-ssh-");
+    const control_path = try internal_os.randomTmpPath(alloc, "termi-ssh-");
     const control_path_opt = try alloc.print(
         "ControlPath={s}",
         .{control_path},

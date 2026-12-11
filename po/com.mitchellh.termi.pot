@@ -1,12 +1,12 @@
 # SOME DESCRIPTIVE TITLE.
-# Copyright (C) YEAR "Mitchell Hashimoto, Ghostty contributors"
-# This file is distributed under the same license as the com.mitchellh.ghostty package.
+# Copyright (C) YEAR "Mitchell Hashimoto, Termi contributors"
+# This file is distributed under the same license as the com.faran52.termi package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: com.mitchellh.ghostty\n"
+"Project-Id-Version: com.faran52.termi\n"
 "Report-Msgid-Bugs-To: m@mitchellh.com\n"
 "POT-Creation-Date: 2026-10-14 14:34-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
@@ -17,8 +17,8 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: dist/linux/ghostty_nautilus.py:53
-msgid "Open in Ghostty"
+#: dist/linux/termi_nautilus.py:53
+msgid "Open in Termi"
 msgstr ""
 
 #: src/apprt/gtk/ui/1.0/search-overlay.blp:29
@@ -167,11 +167,11 @@ msgstr ""
 
 #: src/apprt/gtk/ui/1.3/debug-warning.blp:6
 msgid ""
-"⚠️ You're running a debug build of Ghostty! Performance will be degraded."
+"⚠️ You're running a debug build of Termi! Performance will be degraded."
 msgstr ""
 
 #: src/apprt/gtk/ui/1.4/inspector-window.blp:5
-msgid "Ghostty: Terminal Inspector"
+msgid "Termi: Terminal Inspector"
 msgstr ""
 
 #: src/apprt/gtk/ui/1.4/window.blp:62 src/apprt/gtk/ui/1.4/window.blp:113
@@ -195,7 +195,7 @@ msgid "Terminal Inspector"
 msgstr ""
 
 #: src/apprt/gtk/ui/1.4/window.blp:328
-msgid "About Ghostty"
+msgid "About Termi"
 msgstr ""
 
 #: src/apprt/gtk/ui/1.4/window.blp:333 src/input/command.zig:702
@@ -303,7 +303,7 @@ msgid ""
 msgstr ""
 
 #: src/apprt/gtk/class/close_confirmation_dialog.zig:183
-msgid "Quit Ghostty?"
+msgid "Quit Termi?"
 msgstr ""
 
 #: src/apprt/gtk/class/close_confirmation_dialog.zig:184
@@ -373,7 +373,7 @@ msgid "Cleared clipboard"
 msgstr ""
 
 #: src/apprt/gtk/class/window.zig:2027
-msgid "Ghostty Developers"
+msgid "Termi Developers"
 msgstr ""
 
 #: src/input/command.zig:149
@@ -1079,9 +1079,9 @@ msgid "Quit the application."
 msgstr ""
 
 #: src/input/command.zig:708
-msgid "Ghostty"
+msgid "Termi"
 msgstr ""
 
 #: src/input/command.zig:709
-msgid "Put a little Ghostty in your terminal."
+msgid "Put a little Termi in your terminal."
 msgstr ""

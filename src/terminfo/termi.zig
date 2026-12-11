@@ -1,25 +1,25 @@
 const std = @import("std");
 const Source = @import("Source.zig");
 
-/// Ghostty's terminfo entry.
-pub const ghostty: Source = .{
+/// Termi's terminfo entry.
+pub const termi: Source = .{
     .names = &.{
         // We support the "xterm-" prefix because some poorly behaved programs
         // use this to detect if the terminal supports 256 colors and other
         // features.
-        // HACK: This is a hack on a hack...we use "xterm-ghostty" to prevent
+        // HACK: This is a hack on a hack...we use "xterm-termi" to prevent
         // vim from breaking, and when we do this as the default we break
         // tcell-based applications (lazygit, aerc, etc). tcell has a bug where
         // the primary terminfo name must be the value of TERM.
         // https://github.com/gdamore/tcell/pull/639 fixes the issue but is not
         // merged yet. Consider switching these in the future.
-        "xterm-ghostty",
+        "xterm-termi",
 
         // The preferred name
-        "ghostty",
+        "termi",
 
         // Our "formal" name
-        "Ghostty",
+        "Termi",
     },
 
     // NOTE: These capabilities are super underdocumented and I'm not 100%
@@ -30,7 +30,7 @@ pub const ghostty: Source = .{
     // I've marked some capabilities as "???" if I don't understand what they
     // mean but I just assume I support since other modern terminals do. In
     // this case, I'd love if anyone could help explain what this means and
-    // verify that Ghostty does indeed support it and if not we can fix it.
+    // verify that Termi does indeed support it and if not we can fix it.
     .capabilities = &.{
         // automatic right margin -- when reaching the end of a line, text is
         // wrapped to the next line.
@@ -246,7 +246,7 @@ pub const ghostty: Source = .{
         //-----------------------------------------------------------
         // Completely unvalidated entries that are blindly copied from
         // other terminals (Kitty, Wezterm, Alacritty) and may or may not
-        // actually work with Ghostty. todo is to validate these!
+        // actually work with Termi. todo is to validate these!
 
         .{ .name = "kDC", .value = .{ .string = "\\E[3;2~" } },
         .{ .name = "kDC3", .value = .{ .string = "\\E[3;3~" } },
@@ -397,7 +397,7 @@ pub const version = version: {
     @setEvalBranchQuota(100_000);
     var hashing: std.Io.Writer.Hashing(std.hash.Wyhash) =
         .initHasher(.init(0), &.{});
-    ghostty.encode(&hashing.writer) catch unreachable;
+    termi.encode(&hashing.writer) catch unreachable;
     break :version std.fmt.comptimePrint("{x}", .{hashing.hasher.final()});
 };
 
@@ -405,6 +405,6 @@ test "encode" {
     // Encode
     var buf: [1024 * 16]u8 = undefined;
     var writer: std.Io.Writer = .fixed(&buf);
-    try ghostty.encode(&writer);
+    try termi.encode(&writer);
     try std.testing.expect(writer.buffered().len > 0);
 }

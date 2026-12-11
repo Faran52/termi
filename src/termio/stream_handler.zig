@@ -486,7 +486,7 @@ pub const StreamHandler = struct {
             },
 
             .xtgettcap => |*gettcap| {
-                const map = comptime terminfo.ghostty.xtgettcapMap();
+                const map = comptime terminfo.termi.xtgettcapMap();
                 while (gettcap.next()) |key| {
                     const response = map.get(key) orelse continue;
                     self.messageWriter(.{ .write_stable = response });
@@ -878,7 +878,7 @@ pub const StreamHandler = struct {
                 self.messageWriter(msg);
             },
 
-            // DECXCPR: extended cursor position adds a page number. Ghostty has
+            // DECXCPR: extended cursor position adds a page number. Termi has
             // no page memory, so the page is always 1.
             .cursor_position_extended => {
                 const pos = self.cursorReportPos();
@@ -972,13 +972,13 @@ pub const StreamHandler = struct {
     pub fn reportXtversion(
         self: *StreamHandler,
     ) !void {
-        log.debug("reporting XTVERSION: ghostty {s}", .{build_config.version_string});
+        log.debug("reporting XTVERSION: termi {s}", .{build_config.version_string});
         var buf: [288]u8 = undefined;
         const resp = try std.mem.print(
             &buf,
             "\x1BP>|{s} {s}\x1B\\",
             .{
-                "ghostty",
+                "termi",
                 build_config.version_string,
             },
         );

@@ -7,10 +7,10 @@ This is the way to reach the clipboard confirmation dialog's multipart
 preview, which shows one page per representation. OSC 52 can't get
 there: it carries text and nothing else.
 
-Run it in a Ghostty started with the write prompt turned on, since
+Run it in a Termi started with the write prompt turned on, since
 `clipboard-write` defaults to `allow`:
 
-    ghostty --clipboard-write=ask
+    termi --clipboard-write=ask
 
 then, in that terminal:
 
@@ -87,8 +87,8 @@ PROGRAM_NAME = "Evil Program"
 PASSWORD = "1234"
 
 PARTS: list[tuple[str, bytes]] = [
-    ("text/plain", b"Ghostty multipart clipboard"),
-    ("text/html", b"<b>Ghostty</b> multipart clipboard"),
+    ("text/plain", b"Termi multipart clipboard"),
+    ("text/html", b"<b>Termi</b> multipart clipboard"),
     ("image/png", png()),
     ("application/octet-stream", bytes(range(256)) * 8),
 ]

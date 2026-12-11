@@ -5,7 +5,7 @@ import os
 // `extension Termi` to add more to it. This purposely has minimal
 // dependencies so things like our dock tile plugin can use it.
 enum Termi {
-    // The primary logger used by the GhosttyKit libraries.
+    // The primary logger used by the TermiKit libraries.
     static let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier!,
         category: "termi"

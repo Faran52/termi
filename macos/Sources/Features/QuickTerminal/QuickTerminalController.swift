@@ -1,7 +1,7 @@
 import Foundation
 import Cocoa
 import SwiftUI
-import GhosttyKit
+import TermiKit
 
 /// Controller for the "quick" terminal.
 class QuickTerminalController: BaseTerminalController {
@@ -317,7 +317,7 @@ class QuickTerminalController: BaseTerminalController {
         baseConfig config: Termi.SurfaceConfiguration? = nil
     ) -> Termi.SurfaceView? {
         var config = config ?? Termi.SurfaceConfiguration()
-        config.environmentVariables["GHOSTTY_QUICK_TERMINAL"] = "1"
+        config.environmentVariables["TERMI_QUICK_TERMINAL"] = "1"
         return super.newSplit(at: oldView, direction: direction, baseConfig: config)
     }
 
@@ -360,7 +360,7 @@ class QuickTerminalController: BaseTerminalController {
         // tree can be empty if for example we run "exit" in the terminal and force
         // animate out.
         if surfaceTree.isEmpty,
-           let ghostty_app = termi.app {
+           let termi_app = termi.app {
             if let tree = restorationState?.surfaceTree, !tree.isEmpty {
                 surfaceTree = tree
                 let view = tree.first(where: { $0.id.uuidString == restorationState?.focusedSurface }) ?? tree.first!
@@ -376,9 +376,9 @@ class QuickTerminalController: BaseTerminalController {
                 }
             } else {
                 var config = Termi.SurfaceConfiguration()
-                config.environmentVariables["GHOSTTY_QUICK_TERMINAL"] = "1"
+                config.environmentVariables["TERMI_QUICK_TERMINAL"] = "1"
 
-                let view = Termi.SurfaceView(ghostty_app, baseConfig: config)
+                let view = Termi.SurfaceView(termi_app, baseConfig: config)
                 surfaceTree = SplitTree(view: view)
                 focusedSurface = view
             }
@@ -501,7 +501,7 @@ class QuickTerminalController: BaseTerminalController {
                     // This works around a really funky bug where if the terminal is
                     // shown on a screen that has no other Termi windows, it takes
                     // a few (variable) event loop ticks until we can actually focus it.
-                    // https://github.com/ghostty-org/ghostty/issues/2409
+                    // upstream #2409
                     //
                     // We wait one event loop tick to try it because under the happy
                     // path (we have windows on this screen) it takes one event loop
@@ -625,7 +625,7 @@ class QuickTerminalController: BaseTerminalController {
             window.backgroundColor = .white.withAlphaComponent(0.001)
 
             if !derivedConfig.backgroundBlur.isGlassStyle {
-                ghostty_set_window_background_blur(termi.app, Unmanaged.passUnretained(window).toOpaque())
+                termi_set_window_background_blur(termi.app, Unmanaged.passUnretained(window).toOpaque())
             }
         } else {
             window.isOpaque = true

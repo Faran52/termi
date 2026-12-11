@@ -564,14 +564,14 @@ test "dnd: kitten 0.47 conversation replay" {
     try testing.expectEqual(dnd.Operation.copy, h.registered().clientAccepted().?);
 
     try h.registered().dragDrop(testing.allocator, &h.output.writer, ev, &.{
-        .{ .mime = "text/plain", .data = "hello from ghostty\n" },
+        .{ .mime = "text/plain", .data = "hello from termi\n" },
     });
     try h.expectOutput("\x1b]72;t=M:x=2:y=1:X=20:Y=18:o=1:m=0;text/plain \x1b\\");
 
     // The kitten requests the data and concludes with a copy.
     _ = try h.command("t=r:x=1", null);
     try h.expectOutput(
-        "\x1b]72;t=r:x=1:m=0;aGVsbG8gZnJvbSBnaG9zdHR5Cg==\x1b\\" ++
+        "\x1b]72;t=r:x=1:m=0;aGVsbG8gZnJvbSB0ZXJtaQo=\x1b\\" ++
             "\x1b]72;t=r:x=1\x1b\\",
     );
     _ = try h.command("t=r:o=1", null);

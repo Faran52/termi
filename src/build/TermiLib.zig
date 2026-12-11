@@ -1,4 +1,4 @@
-const GhosttyLib = @This();
+const TermiLib = @This();
 
 const std = @import("std");
 const CombineArchivesStep = @import("CombineArchivesStep.zig");
@@ -15,9 +15,9 @@ dsym: ?std.Build.LazyPath,
 pub fn initStatic(
     b: *std.Build,
     deps: *const SharedDeps,
-) !GhosttyLib {
+) !TermiLib {
     const lib = b.addLibrary(.{
-        .name = "ghostty",
+        .name = "termi",
         .root_module = b.createModule(.{
             .root_source_file = b.path("src/main_c.zig"),
             .target = deps.config.target,
@@ -44,7 +44,7 @@ pub fn initStatic(
 
     // Combine all archives into a single fat static library so
     // consumers only need to link one file.
-    const combined = CombineArchivesStep.create(b, deps.config.target, "ghostty-internal", lib_list.items);
+    const combined = CombineArchivesStep.create(b, deps.config.target, "termi-internal", lib_list.items);
     combined.step.dependOn(&lib.step);
 
     // On Darwin, prefer libSystem's libc/libm over the bundled
@@ -54,7 +54,7 @@ pub fn initStatic(
         b,
         deps.config.target,
         combined.output,
-        "libghostty-internal.a",
+        "libtermi-internal.a",
     );
 
     return .{

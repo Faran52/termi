@@ -1,5 +1,5 @@
 import SwiftUI
-import GhosttyKit
+import TermiKit
 import Combine
 
 /// A view that cycles through Termi's official icon variants.

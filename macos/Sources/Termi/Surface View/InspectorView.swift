@@ -1,7 +1,7 @@
 import Foundation
 import MetalKit
 import SwiftUI
-import GhosttyKit
+import TermiKit
 
 extension Termi {
     /// InspectableSurface is a type of Surface view that allows an inspector to be attached.
@@ -57,16 +57,16 @@ extension Termi {
         private func onControlInspector(_ notification: SwiftUI.Notification) {
             // Determine our mode
             guard let modeAny = notification.userInfo?["mode"] else { return }
-            guard let mode = modeAny as? ghostty_action_inspector_e else { return }
+            guard let mode = modeAny as? termi_action_inspector_e else { return }
 
             switch mode {
-            case GHOSTTY_INSPECTOR_TOGGLE:
+            case TERMI_INSPECTOR_TOGGLE:
                 surfaceView.inspectorVisible = !surfaceView.inspectorVisible
 
-            case GHOSTTY_INSPECTOR_SHOW:
+            case TERMI_INSPECTOR_SHOW:
                 surfaceView.inspectorVisible = true
 
-            case GHOSTTY_INSPECTOR_HIDE:
+            case TERMI_INSPECTOR_HIDE:
                 surfaceView.inspectorVisible = false
 
             default:
@@ -227,25 +227,25 @@ extension Termi {
         override func mouseDown(with event: NSEvent) {
             guard let inspector = self.inspector else { return }
             let mods = Termi.termiMods(event.modifierFlags)
-            inspector.mouseButton(GHOSTTY_MOUSE_PRESS, button: GHOSTTY_MOUSE_LEFT, mods: mods)
+            inspector.mouseButton(TERMI_MOUSE_PRESS, button: TERMI_MOUSE_LEFT, mods: mods)
         }
 
         override func mouseUp(with event: NSEvent) {
             guard let inspector = self.inspector else { return }
             let mods = Termi.termiMods(event.modifierFlags)
-            inspector.mouseButton(GHOSTTY_MOUSE_RELEASE, button: GHOSTTY_MOUSE_LEFT, mods: mods)
+            inspector.mouseButton(TERMI_MOUSE_RELEASE, button: TERMI_MOUSE_LEFT, mods: mods)
         }
 
         override func rightMouseDown(with event: NSEvent) {
             guard let inspector = self.inspector else { return }
             let mods = Termi.termiMods(event.modifierFlags)
-            inspector.mouseButton(GHOSTTY_MOUSE_PRESS, button: GHOSTTY_MOUSE_RIGHT, mods: mods)
+            inspector.mouseButton(TERMI_MOUSE_PRESS, button: TERMI_MOUSE_RIGHT, mods: mods)
         }
 
         override func rightMouseUp(with event: NSEvent) {
             guard let inspector = self.inspector else { return }
             let mods = Termi.termiMods(event.modifierFlags)
-            inspector.mouseButton(GHOSTTY_MOUSE_RELEASE, button: GHOSTTY_MOUSE_RIGHT, mods: mods)
+            inspector.mouseButton(TERMI_MOUSE_RELEASE, button: TERMI_MOUSE_RIGHT, mods: mods)
         }
 
         override func mouseMoved(with event: NSEvent) {
@@ -274,20 +274,20 @@ extension Termi {
             }
 
             // Determine our momentum value
-            var momentum: ghostty_input_mouse_momentum_e = GHOSTTY_MOUSE_MOMENTUM_NONE
+            var momentum: termi_input_mouse_momentum_e = TERMI_MOUSE_MOMENTUM_NONE
             switch event.momentumPhase {
             case .began:
-                momentum = GHOSTTY_MOUSE_MOMENTUM_BEGAN
+                momentum = TERMI_MOUSE_MOMENTUM_BEGAN
             case .stationary:
-                momentum = GHOSTTY_MOUSE_MOMENTUM_STATIONARY
+                momentum = TERMI_MOUSE_MOMENTUM_STATIONARY
             case .changed:
-                momentum = GHOSTTY_MOUSE_MOMENTUM_CHANGED
+                momentum = TERMI_MOUSE_MOMENTUM_CHANGED
             case .ended:
-                momentum = GHOSTTY_MOUSE_MOMENTUM_ENDED
+                momentum = TERMI_MOUSE_MOMENTUM_ENDED
             case .cancelled:
-                momentum = GHOSTTY_MOUSE_MOMENTUM_CANCELLED
+                momentum = TERMI_MOUSE_MOMENTUM_CANCELLED
             case .mayBegin:
-                momentum = GHOSTTY_MOUSE_MOMENTUM_MAY_BEGIN
+                momentum = TERMI_MOUSE_MOMENTUM_MAY_BEGIN
             default:
                 break
             }
@@ -299,23 +299,23 @@ extension Termi {
         }
 
         override func keyDown(with event: NSEvent) {
-            let action = event.isARepeat ? GHOSTTY_ACTION_REPEAT : GHOSTTY_ACTION_PRESS
+            let action = event.isARepeat ? TERMI_ACTION_REPEAT : TERMI_ACTION_PRESS
             keyAction(action, event: event)
             self.interpretKeyEvents([event])
         }
 
         override func keyUp(with event: NSEvent) {
-            keyAction(GHOSTTY_ACTION_RELEASE, event: event)
+            keyAction(TERMI_ACTION_RELEASE, event: event)
         }
 
         override func flagsChanged(with event: NSEvent) {
             let mod: UInt32
             switch event.keyCode {
-            case 0x39: mod = GHOSTTY_MODS_CAPS.rawValue
-            case 0x38, 0x3C: mod = GHOSTTY_MODS_SHIFT.rawValue
-            case 0x3B, 0x3E: mod = GHOSTTY_MODS_CTRL.rawValue
-            case 0x3A, 0x3D: mod = GHOSTTY_MODS_ALT.rawValue
-            case 0x37, 0x36: mod = GHOSTTY_MODS_SUPER.rawValue
+            case 0x39: mod = TERMI_MODS_CAPS.rawValue
+            case 0x38, 0x3C: mod = TERMI_MODS_SHIFT.rawValue
+            case 0x3B, 0x3E: mod = TERMI_MODS_CTRL.rawValue
+            case 0x3A, 0x3D: mod = TERMI_MODS_ALT.rawValue
+            case 0x37, 0x36: mod = TERMI_MODS_SUPER.rawValue
             default: return
             }
 
@@ -324,13 +324,13 @@ extension Termi {
             let mods = Termi.termiMods(event.modifierFlags)
 
             // If the key that pressed this is active, its a press, else release
-            var action = GHOSTTY_ACTION_RELEASE
-            if mods.rawValue & mod != 0 { action = GHOSTTY_ACTION_PRESS }
+            var action = TERMI_ACTION_RELEASE
+            if mods.rawValue & mod != 0 { action = TERMI_ACTION_PRESS }
 
             keyAction(action, event: event)
         }
 
-        private func keyAction(_ action: ghostty_input_action_e, event: NSEvent) {
+        private func keyAction(_ action: termi_input_action_e, event: NSEvent) {
             guard let inspector = self.inspector else { return }
             guard let key = Termi.Input.Key(keyCode: event.keyCode) else { return }
             let mods = Termi.termiMods(event.modifierFlags)

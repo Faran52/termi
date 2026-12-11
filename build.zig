@@ -61,12 +61,12 @@ pub fn build(b: *std.Build) !void {
     );
 
     // Resources like terminfo, shell integration, themes, etc.
-    const resources = try buildpkg.GhosttyResources.init(b, &config, &deps);
-    const i18n = if (config.i18n) try buildpkg.GhosttyI18n.init(b, &config) else null;
+    const resources = try buildpkg.TermiResources.init(b, &config, &deps);
+    const i18n = if (config.i18n) try buildpkg.TermiI18n.init(b, &config) else null;
 
     // Docs. The Xcode project expects `share/man` to exist to copy into the
     // app bundle, so emit a placeholder when docs are off.
-    const docs = try buildpkg.GhosttyDocs.init(b, &deps);
+    const docs = try buildpkg.TermiDocs.init(b, &deps);
     if (config.emit_docs) {
         docs.install();
     } else {
@@ -75,7 +75,7 @@ pub fn build(b: *std.Build) !void {
 
     // Bench tools
     if (config.emit_bench) {
-        const bench = try buildpkg.GhosttyBench.init(b, &deps);
+        const bench = try buildpkg.TermiBench.init(b, &deps);
         bench.install();
     }
 
@@ -83,7 +83,7 @@ pub fn build(b: *std.Build) !void {
     if (config.emit_helpgen) deps.help_strings.install();
 
     if (config.emit_xcframework or config.emit_macos_app) {
-        const xcframework = try buildpkg.GhosttyXCFramework.init(
+        const xcframework = try buildpkg.TermiXCFramework.init(
             b,
             &deps,
             config.xcframework_target,
@@ -97,7 +97,7 @@ pub fn build(b: *std.Build) !void {
             if (i18n) |v| v.install();
         }
 
-        const macos_app = try buildpkg.GhosttyXcodebuild.init(
+        const macos_app = try buildpkg.TermiXcodebuild.init(
             b,
             &config,
             .{
@@ -112,12 +112,12 @@ pub fn build(b: *std.Build) !void {
         }
 
         // "run" always forces a native-only build so it starts quickly.
-        const xcframework_native = try buildpkg.GhosttyXCFramework.init(
+        const xcframework_native = try buildpkg.TermiXCFramework.init(
             b,
             &deps,
             .native,
         );
-        const macos_app_native_only = try buildpkg.GhosttyXcodebuild.init(
+        const macos_app_native_only = try buildpkg.TermiXcodebuild.init(
             b,
             &config,
             .{
@@ -138,7 +138,7 @@ pub fn build(b: *std.Build) !void {
     // Full unit tests
     {
         const test_exe = b.addTest(.{
-            .name = "ghostty-test",
+            .name = "termi-test",
             .filters = test_filters,
             .root_module = b.createModule(.{
                 .root_source_file = b.path("src/main.zig"),
@@ -155,7 +155,7 @@ pub fn build(b: *std.Build) !void {
         }
         _ = try deps.add(test_exe);
 
-        addGhosttyH(b, test_exe.root_module, config.baselineTarget(b.graph.io), .debug);
+        addTermiH(b, test_exe.root_module, config.baselineTarget(b.graph.io), .debug);
 
         test_step.dependOn(&b.addRunArtifact(test_exe).step);
     }
@@ -168,15 +168,15 @@ pub fn build(b: *std.Build) !void {
     }
 }
 
-fn addGhosttyH(
+fn addTermiH(
     b: *std.Build,
     module: *std.Build.Module,
     target: std.Build.ResolvedTarget,
     optimize: std.lang.Optimize,
 ) void {
-    translate_c.addImportToModule(b, "ghostty.h", module, .{
+    translate_c.addImportToModule(b, "termi.h", module, .{
         .source = .{ .includes = .{ .files = &.{
-            .{ .path = "ghostty.h" },
+            .{ .path = "termi.h" },
         } } },
         .target = target,
         .optimize = optimize,

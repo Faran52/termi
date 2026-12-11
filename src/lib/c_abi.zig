@@ -17,7 +17,7 @@ const builtin = @import("builtin");
 ///
 /// For example, a value of 16 means storage intended to hold an arbitrary C
 /// value must begin at an address evenly divisible by 16. The Wasm allocator
-/// uses this value for caller-owned ABI storage, and `ghostty_type_json`
+/// uses this value for caller-owned ABI storage, and `termi_type_json`
 /// publishes it so hosts know the guarantee made by that allocator.
 pub const max_alignment: u16 = max: {
     var result: u16 = @alignOf(*anyopaque);

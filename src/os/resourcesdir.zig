@@ -36,20 +36,20 @@ pub const ResourcesDir = struct {
 /// exists (not all platforms or packages have it). The output is
 /// owned by the caller.
 ///
-/// This is highly Ghostty-specific and can likely be generalized at
+/// This is highly Termi-specific and can likely be generalized at
 /// some point but we can cross that bridge if we ever need to.
 pub fn resourcesDir(alloc: Allocator) !ResourcesDir {
-    // Use the GHOSTTY_RESOURCES_DIR environment variable in release builds.
+    // Use the TERMI_RESOURCES_DIR environment variable in release builds.
     //
     // In debug builds we try using terminfo detection first instead, since
-    // if debug Ghostty is launched by an older version of Ghostty, it
-    // would inherit the old, stale resources of older Ghostty instead of the
-    // freshly built ones under zig-out/share/ghostty.
+    // if debug Termi is launched by an older version of Termi, it
+    // would inherit the old, stale resources of older Termi instead of the
+    // freshly built ones under zig-out/share/termi.
     //
     // Note: we ALWAYS want to allocate here because the result is always
     // freed, do not try to use internal_os.getenv or posix getenv.
     if (comptime builtin.mode != .debug) env: {
-        const dir = global.environ().getAlloc(alloc, "GHOSTTY_RESOURCES_DIR") catch |err| switch (err) {
+        const dir = global.environ().getAlloc(alloc, "TERMI_RESOURCES_DIR") catch |err| switch (err) {
             error.EnvironmentVariableMissing => break :env,
             else => return err,
         };
@@ -60,8 +60,8 @@ pub fn resourcesDir(alloc: Allocator) !ResourcesDir {
     // This is the sentinel value we look for in the path to know
     // we've found the resources directory.
     const sentinels = switch (comptime builtin.target.os.tag) {
-        .macos => .{"terminfo/78/xterm-ghostty"},
-        else => .{ "terminfo/g/ghostty", "terminfo/x/xterm-ghostty" },
+        .macos => .{"terminfo/78/xterm-termi"},
+        else => .{ "terminfo/g/termi", "terminfo/x/xterm-termi" },
     };
 
     // Get the path to our running binary
@@ -86,14 +86,14 @@ pub fn resourcesDir(alloc: Allocator) !ResourcesDir {
                     "Contents/Resources",
                     sentinel,
                 )) |v| {
-                    return .{ .app_path = try std.fs.path.join(alloc, &.{ v, "ghostty" }) };
+                    return .{ .app_path = try std.fs.path.join(alloc, &.{ v, "termi" }) };
                 }
             }
         }
 
         // On all platforms (except BSD), we look for a /usr/share style path. This
         // is valid even on Mac since there is nothing that requires
-        // Ghostty to be in an app bundle.
+        // Termi to be in an app bundle.
         inline for (sentinels) |sentinel| {
             if (try maybeDir(
                 &dir_buf,
@@ -101,7 +101,7 @@ pub fn resourcesDir(alloc: Allocator) !ResourcesDir {
                 "share",
                 sentinel,
             )) |v| {
-                return .{ .app_path = try std.fs.path.join(alloc, &.{ v, "ghostty" }) };
+                return .{ .app_path = try std.fs.path.join(alloc, &.{ v, "termi" }) };
             }
         }
     }
@@ -109,7 +109,7 @@ pub fn resourcesDir(alloc: Allocator) !ResourcesDir {
     // If terminfo detection failed in debug builds (somehow),
     // fallback and use the provided resources dir.
     if (comptime builtin.mode == .debug) {
-        if (global.environ().getAlloc(alloc, "GHOSTTY_RESOURCES_DIR")) |dir| {
+        if (global.environ().getAlloc(alloc, "TERMI_RESOURCES_DIR")) |dir| {
             if (dir.len > 0) return .{ .app_path = dir };
         } else |err| switch (err) {
             error.InvalidWtf8, error.EnvironmentVariableMissing => {},

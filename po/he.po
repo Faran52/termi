@@ -1,18 +1,18 @@
-# Hebrew translations for com.mitchellh.ghostty.
-# Copyright (C) 2026 "Mitchell Hashimoto, Ghostty contributors"
-# This file is distributed under the same license as the com.mitchellh.ghostty package.
-# Sl (Shahaf Levi), Sl's Repository Ltd <ghostty@slsrepo.com>, 2026.
+# Hebrew translations for com.faran52.termi.
+# Copyright (C) 2026 "Mitchell Hashimoto, Termi contributors"
+# This file is distributed under the same license as the com.faran52.termi package.
+# Sl (Shahaf Levi), Sl's Repository Ltd <termi@slsrepo.com>, 2026.
 # CraziestOwl <craziestowl@proton.me>, 2025.
 #
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: com.mitchellh.ghostty\n"
+"Project-Id-Version: com.faran52.termi\n"
 "Report-Msgid-Bugs-To: m@mitchellh.com\n"
 "POT-Creation-Date: 2026-10-14 14:34-0500\n"
 "PO-Revision-Date: 2026-08-13 19:14+0300\n"
 "Last-Translator: Sl (Shahaf Levi), Sl's Repository Ltd "
-"<ghostty@slsrepo.com>\n"
+"<termi@slsrepo.com>\n"
 "Language-Team: Hebrew <he_IL@lists.sourceforge.net>\n"
 "Language: he\n"
 "MIME-Version: 1.0\n"
@@ -20,9 +20,9 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: dist/linux/ghostty_nautilus.py:53
-msgid "Open in Ghostty"
-msgstr "פתח/י בGhostty"
+#: dist/linux/termi_nautilus.py:53
+msgid "Open in Termi"
+msgstr "פתח/י בTermi"
 
 #: src/apprt/gtk/ui/1.0/search-overlay.blp:29
 msgid "Find…"
@@ -172,12 +172,12 @@ msgstr "טעינה מחדש של ההגדרות"
 
 #: src/apprt/gtk/ui/1.3/debug-warning.blp:6
 msgid ""
-"⚠️ You're running a debug build of Ghostty! Performance will be degraded."
-msgstr "⚠️ את/ה מריץ/ה גרסת ניפוי שגיאות של Ghostty! הביצועים יהיו ירודים."
+"⚠️ You're running a debug build of Termi! Performance will be degraded."
+msgstr "⚠️ את/ה מריץ/ה גרסת ניפוי שגיאות של Termi! הביצועים יהיו ירודים."
 
 #: src/apprt/gtk/ui/1.4/inspector-window.blp:5
-msgid "Ghostty: Terminal Inspector"
-msgstr "Ghostty: בודק המסוף"
+msgid "Termi: Terminal Inspector"
+msgstr "Termi: בודק המסוף"
 
 #: src/apprt/gtk/ui/1.4/window.blp:62 src/apprt/gtk/ui/1.4/window.blp:113
 msgid "New Split"
@@ -200,8 +200,8 @@ msgid "Terminal Inspector"
 msgstr "בודק המסוף"
 
 #: src/apprt/gtk/ui/1.4/window.blp:328
-msgid "About Ghostty"
-msgstr "אודות Ghostty"
+msgid "About Termi"
+msgstr "אודות Termi"
 
 #: src/apprt/gtk/ui/1.4/window.blp:333 src/input/command.zig:702
 msgid "Quit"
@@ -313,8 +313,8 @@ msgstr ""
 "פקודות מסוימות."
 
 #: src/apprt/gtk/class/close_confirmation_dialog.zig:183
-msgid "Quit Ghostty?"
-msgstr "לצאת מGhostty?"
+msgid "Quit Termi?"
+msgstr "לצאת מTermi?"
 
 #: src/apprt/gtk/class/close_confirmation_dialog.zig:184
 msgid "Close Tab?"
@@ -383,8 +383,8 @@ msgid "Cleared clipboard"
 msgstr "לוח ההעתקה רוקן"
 
 #: src/apprt/gtk/class/window.zig:2027
-msgid "Ghostty Developers"
-msgstr "המפתחים של Ghostty"
+msgid "Termi Developers"
+msgstr "המפתחים של Termi"
 
 #: src/input/command.zig:149
 msgid "Reset Terminal"
@@ -1114,9 +1114,9 @@ msgid "Quit the application."
 msgstr "צא/י מהאפליקציה."
 
 #: src/input/command.zig:708
-msgid "Ghostty"
-msgstr "Ghostty"
+msgid "Termi"
+msgstr "Termi"
 
 #: src/input/command.zig:709
-msgid "Put a little Ghostty in your terminal."
-msgstr "הכנס/י קצת Ghostty למסוף שלך."
+msgid "Put a little Termi in your terminal."
+msgstr "הכנס/י קצת Termi למסוף שלך."

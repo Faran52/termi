@@ -300,7 +300,7 @@ pub const Handler = struct {
         clipboard_read: ?*const fn (*Handler, clipboard.Read) void,
 
         /// Called in response to an XTVERSION query. Returns the version
-        /// string to report (e.g. "ghostty 1.2.3"). The returned memory
+        /// string to report (e.g. "termi 1.2.3"). The returned memory
         /// must be valid for the lifetime of the call. The maximum length
         /// is 256 bytes; longer strings will be silently ignored.
         xtversion: ?*const fn (*Handler) []const u8,
@@ -461,7 +461,7 @@ pub const Handler = struct {
         /// exit code is the usual way to tell whether a command failed.
         err: []const u8 = "",
 
-        /// C: GhosttySemanticPromptKind
+        /// C: TermiSemanticPromptKind
         pub const Kind = lib.Enum(lib.target, &.{
             // Never reported. This exists so that a zeroed C value is not
             // mistaken for a real event.
@@ -480,7 +480,7 @@ pub const Handler = struct {
             "command_end",
         });
 
-        /// C: GhosttySemanticPromptPromptKind
+        /// C: TermiSemanticPromptPromptKind
         pub const PromptKind = lib.Enum(lib.target, &.{
             // The main prompt shown before each command. This is used
             // when the shell doesn't say which prompt it is drawing.
@@ -856,7 +856,7 @@ pub const Handler = struct {
 
             .xtgettcap => |*gettcap| {
                 if (self.effects.write_pty == null) return;
-                const map = comptime terminfo.ghostty.xtgettcapMap();
+                const map = comptime terminfo.termi.xtgettcapMap();
                 while (gettcap.next()) |key| {
                     if (std.mem.eql(u8, key, encoded_tn_key)) {
                         self.writeTerminfoName();
@@ -871,9 +871,9 @@ pub const Handler = struct {
     }
 
     // Hex-encoded "TN", the XTGETTCAP key naming the terminfo entry.
-    // The static map also carries this key with Ghostty's own name, so
+    // The static map also carries this key with Termi's own name, so
     // it is intercepted before the lookup: an embedder that never
-    // configured a name must not be reported as Ghostty's entry.
+    // configured a name must not be reported as Termi's entry.
     const encoded_tn_key = &std.fmt.bytesToHex("TN", .upper);
 
     /// Answer an XTGETTCAP "TN" query from the configured terminfo name.
@@ -1747,7 +1747,7 @@ pub const Handler = struct {
                 self.writePty(resp);
             },
 
-            // DECXCPR: extended cursor position adds a page number. Ghostty has
+            // DECXCPR: extended cursor position adds a page number. Termi has
             // no page memory, so the page is always 1.
             .cursor_position_extended => {
                 const pos = self.cursorReportPos();
@@ -1809,7 +1809,7 @@ pub const Handler = struct {
         const resp = std.mem.printSentinel(
             &buf,
             "\x1BP>|{s}\x1B\\",
-            .{if (version.len > 0) version else "libghostty"},
+            .{if (version.len > 0) version else "libtermi"},
             0,
         ) catch return;
         self.writePty(resp);
@@ -4692,8 +4692,8 @@ test "kitty clipboard write transaction round trip" {
     // Begin a write, stream two MIME types (one chunked), alias the
     // plain text, and commit. Only the commit produces a response.
     s.nextSlice("\x1B]5522;type=write:id=42\x1B\\");
-    s.nextSlice("\x1B]5522;type=wdata:mime=dGV4dC9wbGFpbg==;R2hvc3Q=\x1B\\"); // "Ghost"
-    s.nextSlice("\x1B]5522;type=wdata:mime=dGV4dC9wbGFpbg==;dHk=\x1B\\"); // "ty"
+    s.nextSlice("\x1B]5522;type=wdata:mime=dGV4dC9wbGFpbg==;VGVy\x1B\\"); // "Ter"
+    s.nextSlice("\x1B]5522;type=wdata:mime=dGV4dC9wbGFpbg==;bWk=\x1B\\"); // "mi"
     s.nextSlice("\x1B]5522;type=wdata:mime=dGV4dC9odG1s;PGI+aGk8L2I+\x1B\\"); // "<b>hi</b>"
     // Alias "TEXT UTF8_STRING" -> text/plain.
     s.nextSlice("\x1B]5522;type=walias:mime=dGV4dC9wbGFpbg==;VEVYVCBVVEY4X1NUUklORw==\x1B\\");
@@ -4705,13 +4705,13 @@ test "kitty clipboard write transaction round trip" {
     try testing.expectEqual(clipboard.Location.standard, S.last_location);
     try testing.expectEqual(@as(usize, 4), S.last_contents_len);
     try testing.expectEqualStrings("text/plain", S.mimeAt(0));
-    try testing.expectEqualStrings("Ghostty", S.dataAt(0));
+    try testing.expectEqualStrings("Termi", S.dataAt(0));
     try testing.expectEqualStrings("text/html", S.mimeAt(1));
     try testing.expectEqualStrings("<b>hi</b>", S.dataAt(1));
     try testing.expectEqualStrings("TEXT", S.mimeAt(2));
-    try testing.expectEqualStrings("Ghostty", S.dataAt(2));
+    try testing.expectEqualStrings("Termi", S.dataAt(2));
     try testing.expectEqualStrings("UTF8_STRING", S.mimeAt(3));
-    try testing.expectEqualStrings("Ghostty", S.dataAt(3));
+    try testing.expectEqualStrings("Termi", S.dataAt(3));
     try testing.expectEqualStrings(
         "\x1B]5522;type=write:status=DONE:id=42\x1B\\",
         S.responseSlice(),
@@ -4876,7 +4876,7 @@ test "kitty clipboard read round trip" {
                 // served ones follow request order, not reply order.
                 .{ .mime = "image/png", .data = "\x89PNG" },
                 .{ .mime = "text/html", .data = "<b>hi</b>" },
-                .{ .mime = "text/plain", .data = "Ghostty" },
+                .{ .mime = "text/plain", .data = "Termi" },
             },
             .available = &.{ "text/plain", "text/html" },
         },
@@ -4897,7 +4897,7 @@ test "kitty clipboard read round trip" {
     try testing.expectEqualStrings(
         "\x1B]5522;type=read:status=OK:loc=primary:id=r1\x1B\\" ++
             "\x1B]5522;type=read:status=DATA:id=r1:mime=Lg==;dGV4dC9wbGFpbiB0ZXh0L2h0bWwK\x1B\\" ++
-            "\x1B]5522;type=read:status=DATA:id=r1:mime=dGV4dC9wbGFpbg==;R2hvc3R0eQ==\x1B\\" ++
+            "\x1B]5522;type=read:status=DATA:id=r1:mime=dGV4dC9wbGFpbg==;VGVybWk=\x1B\\" ++
             "\x1B]5522;type=read:status=DATA:id=r1:mime=dGV4dC9odG1s;PGI+aGk8L2I+\x1B\\" ++
             "\x1B]5522;type=read:status=DONE:id=r1\x1B\\",
         S.responseSlice(),
@@ -4912,7 +4912,7 @@ test "kitty clipboard read round trip" {
     try testing.expect(!S.last_read_list);
     try testing.expectEqualStrings(
         "\x1B]5522;type=read:status=OK:id=r2\x07" ++
-            "\x1B]5522;type=read:status=DATA:id=r2:mime=dGV4dC9wbGFpbg==;R2hvc3R0eQ==\x07" ++
+            "\x1B]5522;type=read:status=DATA:id=r2:mime=dGV4dC9wbGFpbg==;VGVybWk=\x07" ++
             "\x1B]5522;type=read:status=DONE:id=r2\x07",
         S.responseSlice(),
     );
@@ -5549,7 +5549,7 @@ test "request mode DECRQM with write_pty callback" {
         s.nextSlice("\x1B[?9999$p");
         try testing.expectEqualStrings("\x1B[?9999;0$y", S.last_response.?);
 
-        // Query DECECM, which Ghostty recognizes but does not allow changing
+        // Query DECECM, which Termi recognizes but does not allow changing
         s.nextSlice("\x1B[?117$p");
         try testing.expectEqualStrings("\x1B[?117;4$y", S.last_response.?);
     }
@@ -5798,9 +5798,9 @@ test "xtversion default" {
     var s: Stream = .init(.{ .allocator = testing.allocator, .handler = handler });
     defer s.deinit();
 
-    // Without xtversion effect set, should report "libghostty"
+    // Without xtversion effect set, should report "libtermi"
     s.nextSlice("\x1b[>0q");
-    try testing.expectEqualStrings("\x1bP>|libghostty\x1b\\", S.written.?);
+    try testing.expectEqualStrings("\x1bP>|libtermi\x1b\\", S.written.?);
 }
 
 test "xtversion with effect" {
@@ -5816,7 +5816,7 @@ test "xtversion with effect" {
             written = written_buf[0..data.len];
         }
         fn xtversion(_: *Handler) []const u8 {
-            return "ghostty 1.2.3";
+            return "termi 1.2.3";
         }
     };
     S.written = null;
@@ -5829,7 +5829,7 @@ test "xtversion with effect" {
     defer s.deinit();
 
     s.nextSlice("\x1b[>0q");
-    try testing.expectEqualStrings("\x1bP>|ghostty 1.2.3\x1b\\", S.written.?);
+    try testing.expectEqualStrings("\x1bP>|termi 1.2.3\x1b\\", S.written.?);
 }
 
 test "xtversion with empty string effect" {
@@ -5857,9 +5857,9 @@ test "xtversion with empty string effect" {
     var s: Stream = .init(.{ .allocator = testing.allocator, .handler = handler });
     defer s.deinit();
 
-    // Empty string from effect should fall back to "libghostty"
+    // Empty string from effect should fall back to "libtermi"
     s.nextSlice("\x1b[>0q");
-    try testing.expectEqualStrings("\x1bP>|libghostty\x1b\\", S.written.?);
+    try testing.expectEqualStrings("\x1bP>|libtermi\x1b\\", S.written.?);
 }
 
 test "size report csi_14_t with effect" {
@@ -6243,7 +6243,7 @@ test "enquiry with effect" {
             written = testing.allocator.dupe(u8, data) catch @panic("OOM");
         }
         fn enquiry(_: *Handler) []const u8 {
-            return "ghostty";
+            return "termi";
         }
     };
     S.written = null;
@@ -6257,7 +6257,7 @@ test "enquiry with effect" {
 
     s.nextSlice("\x05");
     defer testing.allocator.free(S.written.?);
-    try testing.expectEqualStrings("ghostty", S.written.?);
+    try testing.expectEqualStrings("termi", S.written.?);
 }
 
 test "enquiry with empty response" {
@@ -6395,7 +6395,7 @@ test "device status: extended cursor position" {
     defer s.deinit();
 
     // DECXCPR (CSI ? 6 n) reports CSI ? row ; col ; page R.
-    // Ghostty has no page memory, so page is always 1.
+    // Termi has no page memory, so page is always 1.
     s.nextSlice("\x1B[5;3H");
     s.nextSlice("\x1B[?6n");
     try testing.expectEqualStrings("\x1B[?5;3;1R", S.written.?);
@@ -7189,7 +7189,7 @@ const PasteCapture = struct {
         @memcpy(last_read_name[0..read.name.len], read.name);
         read.reply(.{ .success = .{ .contents = &.{.{
             .mime = "text/plain",
-            .data = "Ghostty",
+            .data = "Termi",
         }} } });
     }
 
@@ -7578,7 +7578,7 @@ test "paste: mode 5522 sends an event the program can read with" {
     try testing.expectEqualStrings("Paste event", S.readName());
     try testing.expectEqualStrings(
         "\x1b]5522;type=read:status=OK\x1b\\" ++
-            "\x1b]5522;type=read:status=DATA:mime=dGV4dC9wbGFpbg==;R2hvc3R0eQ==\x1b\\" ++
+            "\x1b]5522;type=read:status=DATA:mime=dGV4dC9wbGFpbg==;VGVybWk=\x1b\\" ++
             "\x1b]5522;type=read:status=DONE\x1b\\",
         S.written.items,
     );

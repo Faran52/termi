@@ -18,7 +18,7 @@ pub fn isAtLeastVersion(major: i64, minor: i64, patch: i64) bool {
 
 pub const AppSupportDirError = Allocator.Error || error{AppleAPIFailed};
 
-/// Return the path to the application support directory for Ghostty
+/// Return the path to the application support directory for Termi
 /// with the given sub path joined. This allocates the result using the
 /// given allocator.
 pub fn appSupportDir(
@@ -34,7 +34,7 @@ pub fn appSupportDir(
 }
 
 /// Return the path to another app's Application Support directory with the
-/// given sub path joined. Used to find a Ghostty config to copy on first launch.
+/// given sub path joined. Used to find a Termi config to copy on first launch.
 pub fn appSupportDirFor(
     alloc: Allocator,
     bundle_id: []const u8,

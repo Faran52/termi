@@ -1,6 +1,6 @@
 import AppKit
 import AppIntents
-import GhosttyKit
+import TermiKit
 
 /// App intent that allows creating a new terminal window or tab.
 ///

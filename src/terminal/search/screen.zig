@@ -1960,7 +1960,7 @@ test "reloadActive partial history cleanup on loop append error" {
 }
 
 test "select after clearing scrollback" {
-    // Regression test for: https://github.com/ghostty-org/ghostty/issues/11957
+    // Regression test for: upstream #11957
     // After clearing scrollback (CSI 3J), selecting next/prev should not crash.
     const alloc = testing.allocator;
     const io = testing.io;

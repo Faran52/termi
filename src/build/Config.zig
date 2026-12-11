@@ -29,8 +29,8 @@ sentry: bool = false,
 simd: bool = true,
 i18n: bool = true,
 
-/// Ghostty exe properties
-exe_entrypoint: ExeEntrypoint = .ghostty,
+/// Termi exe properties
+exe_entrypoint: ExeEntrypoint = .termi,
 version: std.SemanticVersion = .{ .major = 0, .minor = 0, .patch = 0 },
 lib_version: std.SemanticVersion = .{ .major = 0, .minor = 0, .patch = 0 },
 
@@ -51,10 +51,10 @@ emit_themes: bool = false,
 emit_xcframework: bool = false,
 emit_unicode_table_gen: bool = false,
 
-/// Feature gates for libghostty-vt artifacts (-Dvt-features). The full
-/// Ghostty application ignores this and always enables everything.
+/// Feature gates for libtermi-vt artifacts (-Dvt-features). The full
+/// Termi application ignores this and always enables everything.
 
-/// True when Ghostty is being built as a dependency of another project
+/// True when Termi is being built as a dependency of another project
 /// rather than as the root project.
 is_dep: bool = false,
 
@@ -157,7 +157,7 @@ pub fn init(b: *std.Build, appVersion: []const u8, libVersion: []const u8) !Conf
     };
 
     //---------------------------------------------------------------
-    // Ghostty Exe Properties
+    // Termi Exe Properties
 
     const version_string = b.option(
         []const u8,
@@ -172,7 +172,7 @@ pub fn init(b: *std.Build, appVersion: []const u8, libVersion: []const u8) !Conf
     else version: {
         const app_version = try std.SemanticVersion.parse(appVersion);
 
-        // Is ghostty a dependency? If so, skip git detection.
+        // Is termi a dependency? If so, skip git detection.
         if (is_dep) break :version .{
             .major = app_version.major,
             .minor = app_version.minor,
@@ -224,12 +224,12 @@ pub fn init(b: *std.Build, appVersion: []const u8, libVersion: []const u8) !Conf
         };
     };
 
-    // libghostty-vt properties
+    // libtermi-vt properties
 
     const lib_version_string = b.option(
         []const u8,
         "lib-version-string",
-        "A specific version string to use for the build of libghostty-vt. " ++
+        "A specific version string to use for the build of libtermi-vt. " ++
             "If not specified, git will be used. This must be a semantic version.",
     );
 
@@ -314,7 +314,7 @@ pub fn init(b: *std.Build, appVersion: []const u8, libVersion: []const u8) !Conf
     config.emit_terminfo = b.option(
         bool,
         "emit-terminfo",
-        "Install Ghostty terminfo source file",
+        "Install Termi terminfo source file",
     ) orelse switch (target.result.os.tag) {
         else => switch (optimize) {
             .debug => true,
@@ -325,7 +325,7 @@ pub fn init(b: *std.Build, appVersion: []const u8, libVersion: []const u8) !Conf
     config.emit_termcap = b.option(
         bool,
         "emit-termcap",
-        "Install Ghostty termcap file",
+        "Install Termi termcap file",
     ) orelse switch (optimize) {
         .debug => true,
         .safe, .fast, .small => false,
@@ -334,7 +334,7 @@ pub fn init(b: *std.Build, appVersion: []const u8, libVersion: []const u8) !Conf
     config.emit_themes = b.option(
         bool,
         "emit-themes",
-        "Install bundled iTerm2-Color-Schemes Ghostty themes",
+        "Install bundled iTerm2-Color-Schemes Termi themes",
     ) orelse true;
 
     config.emit_xcframework = b.option(
@@ -444,7 +444,7 @@ pub fn addOptions(self: *const Config, step: *std.Build.Step.Options) !void {
 }
 
 /// Returns the build options for the terminal module. This assumes a
-/// Ghostty executable being built. Callers should modify this as needed.
+/// Termi executable being built. Callers should modify this as needed.
 pub fn terminalOptions(
     self: *const Config,
     artifact: TerminalBuildOptions.Artifact,
@@ -458,11 +458,11 @@ pub fn terminalOptions(
         // The application requires every feature; only lib artifacts
         // may trim them.
         .features = switch (artifact) {
-            .ghostty => .{},
+            .termi => .{},
             .lib => .{},
         },
         .version = switch (artifact) {
-            .ghostty => self.version,
+            .termi => self.version,
             .lib => self.lib_version,
         },
         .slow_runtime_safety = switch (optimize) {
@@ -544,7 +544,7 @@ pub fn osVersionMin(tag: std.Target.Os.Tag) ?std.Target.Query.OsVersion {
 // `b.standardTargetOptions()` returns a more specific cpu like `apple_a15`.
 //
 // This is used to workaround compilation issues on macOS.
-// (see for example https://github.com/mitchellh/ghostty/issues/1640).
+// (see for example upstream #1640).
 pub fn genericMacOSTarget(
     b: *std.Build,
     arch: ?std.Target.Cpu.Arch,
@@ -566,10 +566,10 @@ pub fn genericMacOSTarget(
 ///
 /// Therefore, main.zig uses this to switch between the different entrypoints.
 pub const ExeEntrypoint = enum {
-    ghostty,
+    termi,
     helpgen,
-    mdgen_ghostty_1,
-    mdgen_ghostty_5,
+    mdgen_termi_1,
+    mdgen_termi_5,
 };
 
 /// The release channel for the build.

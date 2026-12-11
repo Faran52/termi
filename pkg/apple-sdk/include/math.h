@@ -1,5 +1,5 @@
-#ifndef GHOSTTY_APPLE_SDK_MATH_H
-#define GHOSTTY_APPLE_SDK_MATH_H
+#ifndef TERMI_APPLE_SDK_MATH_H
+#define TERMI_APPLE_SDK_MATH_H
 
 // Resume the header search after this compatibility directory so we include
 // the selected Xcode SDK's math.h. A regular #include <math.h> would find this

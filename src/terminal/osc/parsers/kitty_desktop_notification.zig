@@ -433,12 +433,12 @@ test "OSC 99: unknown prefix does not hide dotted identifier" {
     const testing = std.testing;
 
     var p: Parser = .init(null);
-    const input = "99;invalid=wrong:i=org.ghostty;payload";
+    const input = "99;invalid=wrong:i=org.termi;payload";
     for (input) |ch| p.next(ch);
 
     const cmd = p.end('\x1b').?.*;
     try testing.expectEqualStrings(
-        "org.ghostty",
+        "org.termi",
         cmd.kitty_desktop_notification.readOption(.i).?,
     );
 }
@@ -676,13 +676,13 @@ test "OSC 99: f 1" {
 
     var p: Parser = .init(null);
 
-    const input = "99;f=R2hvc3R0eQ==;foobar";
+    const input = "99;f=VGVybWk=;foobar";
     for (input) |ch| p.next(ch);
 
     const cmd = p.end('\x1b').?.*;
     try testing.expect(cmd == .kitty_desktop_notification);
     try testing.expectEqualStrings("foobar", cmd.kitty_desktop_notification.payload);
-    try testing.expectEqualStrings("R2hvc3R0eQ==", cmd.kitty_desktop_notification.readOption(.f).?);
+    try testing.expectEqualStrings("VGVybWk=", cmd.kitty_desktop_notification.readOption(.f).?);
 }
 
 test "OSC 99: f 2" {
@@ -690,13 +690,13 @@ test "OSC 99: f 2" {
 
     var p: Parser = .init(null);
 
-    const input = "99;c=0:f= R2hvc3R0eQ== ;foobar";
+    const input = "99;c=0:f= VGVybWk= ;foobar";
     for (input) |ch| p.next(ch);
 
     const cmd = p.end('\x1b').?.*;
     try testing.expect(cmd == .kitty_desktop_notification);
     try testing.expectEqualStrings("foobar", cmd.kitty_desktop_notification.payload);
-    try testing.expectEqualStrings("R2hvc3R0eQ==", cmd.kitty_desktop_notification.readOption(.f).?);
+    try testing.expectEqualStrings("VGVybWk=", cmd.kitty_desktop_notification.readOption(.f).?);
 }
 
 test "OSC 99: g 1" {
@@ -816,14 +816,14 @@ test "OSC 99: n 1" {
 
     var p: Parser = .init(null);
 
-    const input = "99;n=R2hvc3R0eQ==;foobar";
+    const input = "99;n=VGVybWk=;foobar";
     for (input) |ch| p.next(ch);
 
     const cmd = p.end('\x1b').?.*;
     try testing.expect(cmd == .kitty_desktop_notification);
     try testing.expectEqualStrings("foobar", cmd.kitty_desktop_notification.payload);
     var it = cmd.kitty_desktop_notification.readOption(.n);
-    try testing.expectEqualStrings("R2hvc3R0eQ==", it.next().?);
+    try testing.expectEqualStrings("VGVybWk=", it.next().?);
     try testing.expect(it.next() == null);
 }
 
@@ -832,15 +832,15 @@ test "OSC 99: n 2" {
 
     var p: Parser = .init(null);
 
-    const input = "99;n=R2hvc3R0eQ==:n=R2hvc3R0eQ==;foobar";
+    const input = "99;n=VGVybWk=:n=VGVybWk=;foobar";
     for (input) |ch| p.next(ch);
 
     const cmd = p.end('\x1b').?.*;
     try testing.expect(cmd == .kitty_desktop_notification);
     try testing.expectEqualStrings("foobar", cmd.kitty_desktop_notification.payload);
     var it = cmd.kitty_desktop_notification.readOption(.n);
-    try testing.expectEqualStrings("R2hvc3R0eQ==", it.next().?);
-    try testing.expectEqualStrings("R2hvc3R0eQ==", it.next().?);
+    try testing.expectEqualStrings("VGVybWk=", it.next().?);
+    try testing.expectEqualStrings("VGVybWk=", it.next().?);
     try testing.expect(it.next() == null);
 }
 
@@ -1045,13 +1045,13 @@ test "OSC 99: s 1" {
 
     var p: Parser = .init(null);
 
-    const input = "99;s=R2hvc3R0eQ==;foobar";
+    const input = "99;s=VGVybWk=;foobar";
     for (input) |ch| p.next(ch);
 
     const cmd = p.end('\x1b').?.*;
     try testing.expect(cmd == .kitty_desktop_notification);
     try testing.expectEqualStrings("foobar", cmd.kitty_desktop_notification.payload);
-    try testing.expectEqualStrings("R2hvc3R0eQ==", cmd.kitty_desktop_notification.readOption(.s));
+    try testing.expectEqualStrings("VGVybWk=", cmd.kitty_desktop_notification.readOption(.s));
 }
 
 test "OSC 99: t 1" {
@@ -1059,14 +1059,14 @@ test "OSC 99: t 1" {
 
     var p: Parser = .init(null);
 
-    const input = "99;t=R2hvc3R0eQ==;foobar";
+    const input = "99;t=VGVybWk=;foobar";
     for (input) |ch| p.next(ch);
 
     const cmd = p.end('\x1b').?.*;
     try testing.expect(cmd == .kitty_desktop_notification);
     try testing.expectEqualStrings("foobar", cmd.kitty_desktop_notification.payload);
     var it = cmd.kitty_desktop_notification.readOption(.t);
-    try testing.expectEqualStrings("R2hvc3R0eQ==", it.next().?);
+    try testing.expectEqualStrings("VGVybWk=", it.next().?);
     try testing.expect(it.next() == null);
 }
 
@@ -1075,15 +1075,15 @@ test "OSC 99: t 2" {
 
     var p: Parser = .init(null);
 
-    const input = "99;t=R2hvc3R0eQ==:t=R2hvc3R0eQ==;foobar";
+    const input = "99;t=VGVybWk=:t=VGVybWk=;foobar";
     for (input) |ch| p.next(ch);
 
     const cmd = p.end('\x1b').?.*;
     try testing.expect(cmd == .kitty_desktop_notification);
     try testing.expectEqualStrings("foobar", cmd.kitty_desktop_notification.payload);
     var it = cmd.kitty_desktop_notification.readOption(.t);
-    try testing.expectEqualStrings("R2hvc3R0eQ==", it.next().?);
-    try testing.expectEqualStrings("R2hvc3R0eQ==", it.next().?);
+    try testing.expectEqualStrings("VGVybWk=", it.next().?);
+    try testing.expectEqualStrings("VGVybWk=", it.next().?);
     try testing.expect(it.next() == null);
 }
 

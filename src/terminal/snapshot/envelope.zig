@@ -20,7 +20,7 @@ const std = @import("std");
 const test_fixture = @import("fixture.zig");
 const io = @import("io.zig");
 
-/// Identifies a Ghostty terminal snapshot and rejects unrelated input before
+/// Identifies a Termi terminal snapshot and rejects unrelated input before
 /// any record decoding begins. All eight bytes are part of the wire value.
 pub const magic = "GHOSTSNP";
 

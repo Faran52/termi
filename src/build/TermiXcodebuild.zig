@@ -1,13 +1,13 @@
-const Ghostty = @This();
+const Termi = @This();
 
 const std = @import("std");
 const builtin = @import("builtin");
 const RunStep = std.Build.Step.Run;
 const Config = @import("Config.zig");
-const Docs = @import("GhosttyDocs.zig");
-const I18n = @import("GhosttyI18n.zig");
-const Resources = @import("GhosttyResources.zig");
-const XCFramework = @import("GhosttyXCFramework.zig");
+const Docs = @import("TermiDocs.zig");
+const I18n = @import("TermiI18n.zig");
+const Resources = @import("TermiResources.zig");
+const XCFramework = @import("TermiXCFramework.zig");
 
 build: *std.Build.Step.Run,
 open: *std.Build.Step.Run,
@@ -25,7 +25,7 @@ pub fn init(
     b: *std.Build,
     config: *const Config,
     deps: Deps,
-) !Ghostty {
+) !Termi {
     const xc_config = switch (config.optimize) {
         .debug => "Debug",
         .safe,
@@ -42,7 +42,7 @@ pub fn init(
     const env = b.graph.environ_map;
     const app_path = b.fmt("macos/build/{s}/Termi.app", .{xc_config});
 
-    // Our step to build the Ghostty macOS app.
+    // Our step to build the Termi macOS app.
     const build = build: {
         // External environment variables can mess up xcodebuild, so
         // we create a new empty environment.
@@ -115,7 +115,7 @@ pub fn init(
         break :xctest step;
     };
 
-    // Our step to open the resulting Ghostty app.
+    // Our step to open the resulting Termi app.
     const open = open: {
         const disable_save_state = RunStep.create(b, "disable save state");
         disable_save_state.has_side_effects = true;
@@ -130,11 +130,11 @@ pub fn init(
         disable_save_state.expectExitCode(0);
         disable_save_state.step.dependOn(&build.step);
 
-        const open = RunStep.create(b, "run Ghostty app");
+        const open = RunStep.create(b, "run Termi app");
         open.has_side_effects = true;
         open.cwd = b.path("");
         open.addArgs(&.{b.fmt(
-            "{s}/Contents/MacOS/ghostty",
+            "{s}/Contents/MacOS/termi",
             .{app_path},
         )});
 
@@ -144,10 +144,10 @@ pub fn init(
 
         // This overrides our default behavior and forces logs to show
         // up on stderr (in addition to the centralized macOS log).
-        open.setEnvironmentVariable("GHOSTTY_LOG", "stderr,macos");
+        open.setEnvironmentVariable("TERMI_LOG", "stderr,macos");
 
         // Configure how we're launching
-        open.setEnvironmentVariable("GHOSTTY_MAC_LAUNCH_SOURCE", "zig_run");
+        open.setEnvironmentVariable("TERMI_MAC_LAUNCH_SOURCE", "zig_run");
         open.addPassthruArgs();
 
         break :open open;
@@ -173,18 +173,18 @@ pub fn init(
     };
 }
 
-pub fn install(self: *const Ghostty) void {
+pub fn install(self: *const Termi) void {
     const b = self.copy.step.owner;
     b.getInstallStep().dependOn(&self.copy.step);
 }
 
-pub fn installXcframework(self: *const Ghostty) void {
+pub fn installXcframework(self: *const Termi) void {
     const b = self.build.step.owner;
     b.getInstallStep().dependOn(&self.build.step);
 }
 
 pub fn addTestStepDependencies(
-    self: *const Ghostty,
+    self: *const Termi,
     other_step: *std.Build.Step,
 ) void {
     other_step.dependOn(&self.xctest.step);

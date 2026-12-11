@@ -3,7 +3,7 @@ const builtin = @import("builtin");
 const assert = @import("../quirks.zig").inlineAssert;
 const args = @import("args.zig");
 const Allocator = std.mem.Allocator;
-const Action = @import("ghostty.zig").Action;
+const Action = @import("termi.zig").Action;
 const configpkg = @import("../config.zig");
 const internal_os = @import("../os/main.zig");
 const Config = configpkg.Config;
@@ -21,17 +21,17 @@ pub const Options = struct {
     }
 };
 
-/// The `edit-config` command opens the Ghostty configuration file in the
+/// The `edit-config` command opens the Termi configuration file in the
 /// editor specified by the `$VISUAL` or `$EDITOR` environment variables.
 ///
 /// IMPORTANT: This command will not reload the configuration after
 /// editing. You will need to manually reload the configuration using the
-/// application menu, configured keybind, or by restarting Ghostty. We
-/// plan to auto-reload in the future, but Ghostty isn't capable of
+/// application menu, configured keybind, or by restarting Termi. We
+/// plan to auto-reload in the future, but Termi isn't capable of
 /// this yet.
 ///
 /// The filepath opened is the default user-specific configuration
-/// file, which is typically located at `$XDG_CONFIG_HOME/ghostty/config.ghostty`.
+/// file, which is typically located at `$XDG_CONFIG_HOME/termi/config.termi`.
 /// On macOS, this may also be located at
 /// `~/Library/Application Support/com.faran52.termi/config.termi`.
 /// On macOS, whichever path exists and is non-empty will be prioritized,
@@ -70,7 +70,7 @@ pub fn run(alloc: Allocator) !u8 {
 fn runInner(alloc: Allocator, stderr: *std.Io.Writer) !u8 {
     // We require libc because we want to use std.c.environ for envp
     // and not have to build that ourselves. We can remove this
-    // limitation later but Ghostty already heavily requires libc
+    // limitation later but Termi already heavily requires libc
     // so this is not a big deal.
     comptime assert(builtin.link_libc);
 
@@ -90,7 +90,7 @@ fn runInner(alloc: Allocator, stderr: *std.Io.Writer) !u8 {
             error.NoEditorConfigured => {
                 try stderr.print(
                     \\The $EDITOR or $VISUAL environment variable is not set or is empty.
-                    \\This environment variable is required to edit the Ghostty configuration
+                    \\This environment variable is required to edit the Termi configuration
                     \\via this CLI command.
                     \\
                     \\Please set the environment variable to your preferred terminal

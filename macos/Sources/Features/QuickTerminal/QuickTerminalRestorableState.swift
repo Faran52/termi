@@ -28,7 +28,7 @@ struct QuickTerminalRestorableState: TerminalRestorable {
 
     var baseConfig: Termi.SurfaceConfiguration? {
         var config = Termi.SurfaceConfiguration()
-        config.environmentVariables["GHOSTTY_QUICK_TERMINAL"] = "1"
+        config.environmentVariables["TERMI_QUICK_TERMINAL"] = "1"
         return config
     }
 }

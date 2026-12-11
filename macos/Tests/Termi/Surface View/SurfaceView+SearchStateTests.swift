@@ -1,5 +1,5 @@
 import AppKit
-import GhosttyKit
+import TermiKit
 import Testing
 @testable import Termi
 

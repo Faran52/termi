@@ -1,7 +1,7 @@
 //! PAGE record payload encoding.
 //!
 //! One PAGE record represents a set of rows/columns in the terminal.
-//! In libghostty, this happens to map internally to a very specific
+//! In libtermi, this happens to map internally to a very specific
 //! data structure called a "page" (hence the name), but consumers of
 //! the format don't need to reproduce that.
 //!

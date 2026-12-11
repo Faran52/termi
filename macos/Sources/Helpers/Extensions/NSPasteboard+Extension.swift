@@ -1,5 +1,5 @@
 import AppKit
-import GhosttyKit
+import TermiKit
 import UniformTypeIdentifiers
 
 extension NSPasteboard.PasteboardType {
@@ -134,15 +134,15 @@ extension NSPasteboard {
 
     /// The pasteboard for the Termi enum type. Returns nil for locations
     /// macOS can't serve; callers report those as unsupported.
-    static func termi(_ clipboard: ghostty_clipboard_e) -> NSPasteboard? {
+    static func termi(_ clipboard: termi_clipboard_e) -> NSPasteboard? {
         switch clipboard {
-        case GHOSTTY_CLIPBOARD_STANDARD:
+        case TERMI_CLIPBOARD_STANDARD:
             return Self.general
 
-        case GHOSTTY_CLIPBOARD_SELECTION:
+        case TERMI_CLIPBOARD_SELECTION:
             return Self.termiSelection
 
-        case GHOSTTY_CLIPBOARD_PRIMARY:
+        case TERMI_CLIPBOARD_PRIMARY:
             // macOS has no primary selection.
             return nil
 

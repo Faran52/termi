@@ -1,4 +1,4 @@
-//! Build logic for Ghostty. A single "build.zig" file became far too complex
+//! Build logic for Termi. A single "build.zig" file became far too complex
 //! and spaghetti, so this package extracts the build logic into smaller,
 //! more manageable pieces.
 
@@ -6,14 +6,14 @@ pub const Config = @import("Config.zig");
 pub const GitVersion = @import("GitVersion.zig");
 
 // Artifacts
-pub const GhosttyBench = @import("GhosttyBench.zig");
-pub const GhosttyDocs = @import("GhosttyDocs.zig");
-pub const GhosttyFrameData = @import("GhosttyFrameData.zig");
-pub const GhosttyLib = @import("GhosttyLib.zig");
-pub const GhosttyResources = @import("GhosttyResources.zig");
-pub const GhosttyI18n = @import("GhosttyI18n.zig");
-pub const GhosttyXcodebuild = @import("GhosttyXcodebuild.zig");
-pub const GhosttyXCFramework = @import("GhosttyXCFramework.zig");
+pub const TermiBench = @import("TermiBench.zig");
+pub const TermiDocs = @import("TermiDocs.zig");
+pub const TermiFrameData = @import("TermiFrameData.zig");
+pub const TermiLib = @import("TermiLib.zig");
+pub const TermiResources = @import("TermiResources.zig");
+pub const TermiI18n = @import("TermiI18n.zig");
+pub const TermiXcodebuild = @import("TermiXcodebuild.zig");
+pub const TermiXCFramework = @import("TermiXCFramework.zig");
 pub const HelpStrings = @import("HelpStrings.zig");
 pub const SharedDeps = @import("SharedDeps.zig");
 pub const UnicodeTables = @import("UnicodeTables.zig");

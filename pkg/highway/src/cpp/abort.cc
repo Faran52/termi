@@ -15,7 +15,7 @@
 //   with a trap-only fallback when no abort handler is installed.
 //
 // Why:
-// - Ghostty only needs Highway's runtime dispatch support here, not its
+// - Termi only needs Highway's runtime dispatch support here, not its
 //   formatted stderr diagnostics.
 // - Keeping this translation unit libc/libc++ free lets pkg/highway build as a
 //   small vendored shim around Zig-driven target detection.

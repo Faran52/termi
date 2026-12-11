@@ -1,6 +1,6 @@
 import AppKit
 import Foundation
-import GhosttyKit
+import TermiKit
 
 extension Termi {
     /// The type of a clipboard request.
@@ -45,17 +45,17 @@ extension Termi {
             }
         }
 
-        static func from(request: ghostty_clipboard_request_e) -> ClipboardRequest? {
+        static func from(request: termi_clipboard_request_e) -> ClipboardRequest? {
             switch request {
-            case GHOSTTY_CLIPBOARD_REQUEST_PASTE:
+            case TERMI_CLIPBOARD_REQUEST_PASTE:
                 return .paste
-            case GHOSTTY_CLIPBOARD_REQUEST_OSC_52_READ:
+            case TERMI_CLIPBOARD_REQUEST_OSC_52_READ:
                 return .osc_52_read
-            case GHOSTTY_CLIPBOARD_REQUEST_OSC_52_WRITE:
+            case TERMI_CLIPBOARD_REQUEST_OSC_52_WRITE:
                 return .osc_52_write
-            case GHOSTTY_CLIPBOARD_REQUEST_KITTY_READ:
+            case TERMI_CLIPBOARD_REQUEST_KITTY_READ:
                 return .kitty_read
-            case GHOSTTY_CLIPBOARD_REQUEST_KITTY_WRITE:
+            case TERMI_CLIPBOARD_REQUEST_KITTY_WRITE:
                 return .kitty_write
             default:
                 return nil
@@ -63,13 +63,13 @@ extension Termi {
         }
     }
 
-    /// A one-shot clipboard confirmation originating from libghostty.
+    /// A one-shot clipboard confirmation originating from libtermi.
     ///
     /// This object owns the callback state until it is completed or cancelled.
     /// Dropping an unresolved request schedules its cancellation so raw
-    /// libghostty state cannot leak when no UI is available to handle the
+    /// libtermi state cannot leak when no UI is available to handle the
     /// notification. Cancellation is deferred because notification delivery
-    /// occurs from inside the libghostty callback that created the request.
+    /// occurs from inside the libtermi callback that created the request.
     final class ClipboardConfirmationRequest {
         private(set) weak var surface: SurfaceView?
 

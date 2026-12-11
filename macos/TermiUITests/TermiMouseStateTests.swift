@@ -8,14 +8,14 @@
 import XCTest
 
 final class TermiMouseStateTests: TermiCustomConfigCase {
-    // https://github.com/ghostty-org/ghostty/pull/11276
+    // upstream #11276
     @MainActor func testSelectionFocusChange() async throws {
         let app = XCUIApplication()
         app.activate()
         // Write dummy text to a temp file, cat it into the terminal, then clean up
         let lines = (1...200).map { "Line \($0): The quick brown fox jumps over the lazy dog. Lorem ipsum dolor sit amet, consectetur adipiscing elit." }
         let text = lines.joined(separator: "\n") + "\n"
-        let tmpFile = NSTemporaryDirectory() + "ghostty_test_dummy.txt"
+        let tmpFile = NSTemporaryDirectory() + "termi_test_dummy.txt"
         try text.write(toFile: tmpFile, atomically: true, encoding: .utf8)
         defer { try? FileManager.default.removeItem(atPath: tmpFile) }
 

@@ -27,7 +27,7 @@ extend-exclude = [
   # Valgrind nonsense
   "valgrind.supp",
   # Fuzz corpus (binary test inputs)
-  "test/fuzz-libghostty/corpus/*",
+  "test/fuzz-libtermi/corpus/*",
   # Annotated binary snapshot fixtures
   "src/terminal/snapshot/testdata/*.hex",
   # Other

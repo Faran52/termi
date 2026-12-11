@@ -24,7 +24,7 @@ pub const InitError = error{
 /// This calls `bindtextdomain` for gettext with the proper directory
 /// of translations. This does NOT call `textdomain` as we don't
 /// want to set the domain for the entire application since this is also
-/// used by libghostty.
+/// used by libtermi.
 pub fn init(resources_dir: []const u8) InitError!void {
     if (comptime !build_config.i18n) return;
 
@@ -54,13 +54,13 @@ pub fn init(resources_dir: []const u8) InitError!void {
 /// `gettext` (`_`) calls to look up translations for our application.
 ///
 /// This should only be called for apprts that are fully owning the
-/// Ghostty application. This should not be called for libghostty users.
+/// Termi application. This should not be called for libtermi users.
 pub fn initGlobalDomain() error{OutOfMemory}!void {
     if (comptime !build_config.i18n) return;
     _ = textdomain(build_config.bundle_id) orelse return error.OutOfMemory;
 }
 
-/// Translate a message for the Ghostty domain.
+/// Translate a message for the Termi domain.
 ///
 /// If this is called at comptime, the direct msgid is returned without
 /// translation. This still allows the string to be marked for translation
@@ -204,6 +204,6 @@ test "canonicalizeLocale darwin" {
 test "_ returns msgid at comptime" {
     const testing = std.testing;
 
-    const msgid = comptime @"_"("Ghostty");
-    try testing.expectEqualStrings("Ghostty", std.mem.span(msgid));
+    const msgid = comptime @"_"("Termi");
+    try testing.expectEqualStrings("Termi", std.mem.span(msgid));
 }

@@ -1,5 +1,5 @@
 import Cocoa
-import GhosttyKit
+import TermiKit
 
 extension Termi {
     /// A comparable event.

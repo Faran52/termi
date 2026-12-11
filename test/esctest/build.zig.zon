@@ -1,10 +1,10 @@
 .{
-    .name = .esctest_libghostty,
+    .name = .esctest_libtermi,
     .version = "0.0.0",
     .fingerprint = 0x5c1ec643a905b43b,
     .minimum_zig_version = "0.15.1",
     .dependencies = .{
-        .ghostty = .{ .path = "../../" },
+        .termi = .{ .path = "../../" },
         // The esctest2 commit of 2026-09-13.
         .esctest2 = .{
             .url = "https://github.com/ThomasDickey/esctest2/archive/2798f12149a19c3295e9b4853ab2da4b2eff1b2b.tar.gz",

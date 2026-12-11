@@ -32,7 +32,7 @@ pub const Format = lib.Enum(lib.target, &.{
 /// The shapes are always based on the W3C supported cursor styles so we
 /// can have a cross platform list.
 //
-// Must be kept in sync with ghostty_cursor_shape_e
+// Must be kept in sync with termi_cursor_shape_e
 pub const Shape = enum(c_int) {
     default,
     context_menu,
@@ -77,7 +77,7 @@ pub const Shape = enum(c_int) {
     /// Make this a valid gobject if we're in a GTK environment.
     pub const getGObjectType = gtk: {
         switch (build_options.artifact) {
-            .ghostty => {},
+            .termi => {},
             .lib => break :gtk void,
         }
 
@@ -87,9 +87,9 @@ pub const Shape = enum(c_int) {
         };
     };
 
-    test "ghostty.h MouseShape" {
+    test "termi.h MouseShape" {
         if (comptime build_options.artifact == .lib) return error.SkipZigTest;
-        try lib.checkGhosttyHEnum(Shape, "GHOSTTY_MOUSE_SHAPE_");
+        try lib.checkTermiHEnum(Shape, "TERMI_MOUSE_SHAPE_");
     }
 };
 

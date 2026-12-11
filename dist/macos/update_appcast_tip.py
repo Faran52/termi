@@ -1,5 +1,5 @@
 """
-This script is used to update the appcast.xml file for Ghostty releases.
+This script is used to update the appcast.xml file for Termi releases.
 The script is currently hardcoded to only work for tip releases and therefore
 doesn't have rich release notes, hardcodes the URL to the tip bucket, etc.
 
@@ -9,8 +9,8 @@ This expects the following files in the current directory:
     - appcast.xml - the existing appcast file.
 
 And the following environment variables to be set:
-    - GHOSTTY_BUILD - the build number
-    - GHOSTTY_COMMIT - the commit hash
+    - TERMI_BUILD - the build number
+    - TERMI_COMMIT - the commit hash
 
 The script will output a new appcast file called appcast_new.xml.
 """
@@ -20,9 +20,9 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 
 now = datetime.now(timezone.utc)
-build = os.environ["GHOSTTY_BUILD"]
-commit = os.environ["GHOSTTY_COMMIT"]
-commit_long = os.environ["GHOSTTY_COMMIT_LONG"]
+build = os.environ["TERMI_BUILD"]
+commit = os.environ["TERMI_COMMIT"]
+commit_long = os.environ["TERMI_COMMIT_LONG"]
 repo = "https://github.com/ghostty-org/ghostty"
 
 # Read our sign_update output

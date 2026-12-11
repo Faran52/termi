@@ -5,18 +5,18 @@ const Config = @import("../config/Config.zig");
 pub const syntax = comptimeGenSyntax();
 pub const ftdetect =
     \\" Vim filetype detect file
-    \\" Language: Ghostty config file
-    \\" Maintainer: Ghostty <https://github.com/ghostty-org/ghostty>
+    \\" Language: Termi config file
+    \\" Maintainer: Termi <https://github.com/ghostty-org/ghostty>
     \\"
     \\" THIS FILE IS AUTO-GENERATED
     \\
-    \\au BufRead,BufNewFile */ghostty/config,*/*.ghostty/config,*/ghostty/themes/*,*.ghostty setf ghostty
+    \\au BufRead,BufNewFile */termi/config,*/*.termi/config,*/termi/themes/*,*.termi setf termi
     \\
 ;
 pub const ftplugin =
     \\" Vim filetype plugin file
-    \\" Language: Ghostty config file
-    \\" Maintainer: Ghostty <https://github.com/ghostty-org/ghostty>
+    \\" Language: Termi config file
+    \\" Maintainer: Termi <https://github.com/ghostty-org/ghostty>
     \\"
     \\" THIS FILE IS AUTO-GENERATED
     \\
@@ -31,30 +31,30 @@ pub const ftplugin =
     \\" Use syntax keywords for completion
     \\setlocal omnifunc=syntaxcomplete#Complete
     \\
-    \\" Ask ghostty to explain config keywords
-    \\setlocal keywordprg=ghostty\ +explain-config
+    \\" Ask termi to explain config keywords
+    \\setlocal keywordprg=termi\ +explain-config
     \\
     \\let b:undo_ftplugin = 'setl cms< isk< ofu< kp<'
     \\
     \\if !exists('current_compiler')
-    \\  compiler ghostty
+    \\  compiler termi
     \\  let b:undo_ftplugin .= " makeprg< errorformat<"
     \\endif
     \\
 ;
 pub const compiler =
     \\" Vim compiler file
-    \\" Language: Ghostty config file
-    \\" Maintainer: Ghostty <https://github.com/ghostty-org/ghostty>
+    \\" Language: Termi config file
+    \\" Maintainer: Termi <https://github.com/ghostty-org/ghostty>
     \\"
     \\" THIS FILE IS AUTO-GENERATED
     \\
     \\if exists("current_compiler")
     \\  finish
     \\endif
-    \\let current_compiler = "ghostty"
+    \\let current_compiler = "termi"
     \\
-    \\CompilerSet makeprg=ghostty\ +validate-config\ --config-file=%:S
+    \\CompilerSet makeprg=termi\ +validate-config\ --config-file=%:S
     \\CompilerSet errorformat=%f:%l:%m,%m
     \\
 ;
@@ -78,8 +78,8 @@ fn comptimeGenSyntax() []const u8 {
 fn writeSyntax(writer: *std.Io.Writer) !void {
     try writer.writeAll(
         \\" Vim syntax file
-        \\" Language: Ghostty config file
-        \\" Maintainer: Ghostty <https://github.com/ghostty-org/ghostty>
+        \\" Language: Termi config file
+        \\" Maintainer: Termi <https://github.com/ghostty-org/ghostty>
         \\"
         \\" THIS FILE IS AUTO-GENERATED
         \\
@@ -87,13 +87,13 @@ fn writeSyntax(writer: *std.Io.Writer) !void {
         \\  finish
         \\endif
         \\
-        \\let b:current_syntax = 'ghostty'
+        \\let b:current_syntax = 'termi'
         \\
         \\let s:cpo_save = &cpo
         \\set cpo&vim
         \\
         \\syn iskeyword @,48-57,-
-        \\syn keyword ghosttyConfigKeyword
+        \\syn keyword termiConfigKeyword
     );
 
     const config_fields = @typeInfo(Config).@"struct".field_names;
@@ -105,10 +105,10 @@ fn writeSyntax(writer: *std.Io.Writer) !void {
     try writer.writeAll(
         \\
         \\
-        \\syn match ghosttyConfigComment /^\s*#.*/ contains=@Spell
+        \\syn match termiConfigComment /^\s*#.*/ contains=@Spell
         \\
-        \\hi def link ghosttyConfigComment Comment
-        \\hi def link ghosttyConfigKeyword Keyword
+        \\hi def link termiConfigComment Comment
+        \\hi def link termiConfigKeyword Keyword
         \\
         \\let &cpo = s:cpo_save
         \\unlet s:cpo_save

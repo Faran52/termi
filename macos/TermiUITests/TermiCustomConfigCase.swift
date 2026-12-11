@@ -23,10 +23,10 @@ class TermiCustomConfigCase: XCTestCase {
         }
     }
 
-    static let defaultsSuiteName: String = "GHOSTTY_UI_TESTS"
+    static let defaultsSuiteName: String = "TERMI_UI_TESTS"
 
     private let configFile: URL = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        .appendingPathExtension("ghostty")
+        .appendingPathExtension("termi")
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -43,8 +43,8 @@ class TermiCustomConfigCase: XCTestCase {
     func termiApplication(defaultsSuite: String = TermiCustomConfigCase.defaultsSuiteName) throws -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments.append(contentsOf: ["-ApplePersistenceIgnoreState", "YES"])
-        app.launchEnvironment["GHOSTTY_CONFIG_PATH"] = configFile.path
-        app.launchEnvironment["GHOSTTY_USER_DEFAULTS_SUITE"] = defaultsSuite
+        app.launchEnvironment["TERMI_CONFIG_PATH"] = configFile.path
+        app.launchEnvironment["TERMI_USER_DEFAULTS_SUITE"] = defaultsSuite
         return app
     }
 }

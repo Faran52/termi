@@ -22,7 +22,7 @@
 // - Left the implementation otherwise identical to upstream.
 //
 // Why:
-// - Ghostty vendors only the specific Highway .cc files it needs in this
+// - Termi vendors only the specific Highway .cc files it needs in this
 //   directory, so the original source-relative include path no longer exists.
 // - Keeping the logic unchanged aside from the include path reduces fork
 //   maintenance cost while still allowing a minimal vendored source set.

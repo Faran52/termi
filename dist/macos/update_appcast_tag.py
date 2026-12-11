@@ -1,6 +1,6 @@
 """
 This script is used to update the appcast.xml file for tagged
-Ghostty releases.
+Termi releases.
 
 This expects the following files in the current directory:
     - sign_update.txt - contains the output from "sign_update" in the Sparkle
@@ -8,9 +8,9 @@ This expects the following files in the current directory:
     - appcast.xml - the existing appcast file.
 
 And the following environment variables to be set:
-    - GHOSTTY_VERSION - the version number (X.Y.Z format)
-    - GHOSTTY_BUILD - the build number
-    - GHOSTTY_COMMIT - the commit hash
+    - TERMI_VERSION - the version number (X.Y.Z format)
+    - TERMI_BUILD - the build number
+    - TERMI_COMMIT - the commit hash
 
 The script will output a new appcast file called appcast_new.xml.
 """
@@ -20,11 +20,11 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 
 now = datetime.now(timezone.utc)
-version = os.environ["GHOSTTY_VERSION"]
+version = os.environ["TERMI_VERSION"]
 version_dash = version.replace('.', '-')
-build = os.environ["GHOSTTY_BUILD"]
-commit = os.environ["GHOSTTY_COMMIT"]
-commit_long = os.environ["GHOSTTY_COMMIT_LONG"]
+build = os.environ["TERMI_BUILD"]
+commit = os.environ["TERMI_COMMIT"]
+commit_long = os.environ["TERMI_COMMIT_LONG"]
 repo = "https://github.com/ghostty-org/ghostty"
 
 # Read our sign_update output
@@ -87,7 +87,7 @@ elem = ET.SubElement(item, "sparkle:fullReleaseNotesLink")
 elem.text = f"https://ghostty.org/docs/install/release-notes/{version_dash}"
 elem = ET.SubElement(item, "description")
 elem.text = f"""
-<h1>Ghostty v{version}</h1>
+<h1>Termi v{version}</h1>
 <p>
 This release was built from commit <code><a href="{repo}/commits/{commit_long}">{commit}</a></code>
 on {now.strftime('%Y-%m-%d')}.

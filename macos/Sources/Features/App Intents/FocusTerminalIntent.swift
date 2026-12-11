@@ -1,6 +1,6 @@
 import AppKit
 import AppIntents
-import GhosttyKit
+import TermiKit
 
 struct FocusTerminalIntent: AppIntent {
     static var title: LocalizedStringResource = "Focus Terminal"

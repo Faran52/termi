@@ -1,5 +1,5 @@
 import Cocoa
-import GhosttyKit
+import TermiKit
 
 extension NSEvent {
     /// Create a Termi key event for a given keyboard action.
@@ -10,10 +10,10 @@ extension NSEvent {
     /// The translationMods should be set to the modifiers used for actual character
     /// translation if available.
     func termiKeyEvent(
-        _ action: ghostty_input_action_e,
+        _ action: termi_input_action_e,
         translationMods: NSEvent.ModifierFlags? = nil
-    ) -> ghostty_input_key_s {
-        var key_ev: ghostty_input_key_s = .init()
+    ) -> termi_input_key_s {
+        var key_ev: termi_input_key_s = .init()
         key_ev.action = action
         key_ev.keycode = UInt32(keyCode)
 

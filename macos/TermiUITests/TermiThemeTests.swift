@@ -39,7 +39,7 @@ final class TermiThemeTests: TermiCustomConfigCase {
         }
     }
 
-    /// https://github.com/ghostty-org/ghostty/issues/8282
+    /// upstream #8282
     @MainActor
     func testIssue8282() async throws {
         try updateConfig("title=\(windowTitle) \n theme=light:3024 Day,dark:3024 Night")

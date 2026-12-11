@@ -17,29 +17,29 @@ pub const Target = union(Key) {
     app,
     surface: *CoreSurface,
 
-    // Sync with: ghostty_target_tag_e
+    // Sync with: termi_target_tag_e
     pub const Key = enum(c_int) {
         app,
         surface,
 
-        test "ghostty.h Target.Key" {
-            try lib.checkGhosttyHEnum(Key, "GHOSTTY_TARGET_");
+        test "termi.h Target.Key" {
+            try lib.checkTermiHEnum(Key, "TERMI_TARGET_");
         }
     };
 
-    // Sync with: ghostty_target_u
+    // Sync with: termi_target_u
     pub const CValue = extern union {
         app: void,
         surface: *apprt.Surface,
     };
 
-    // Sync with: ghostty_target_s
+    // Sync with: termi_target_s
     pub const C = extern struct {
         key: Key,
         value: CValue,
     };
 
-    /// Convert to ghostty_target_s.
+    /// Convert to termi_target_s.
     pub fn cval(self: Target) C {
         return .{
             .key = @as(Key, self),
@@ -64,7 +64,7 @@ pub const Action = union(Key) {
     // A GUIDE TO ADDING NEW ACTIONS:
     //
     // 1. Add the action to the `Key` enum. The order of the enum matters
-    //    because it maps directly to the libghostty C enum. For ABI
+    //    because it maps directly to the libtermi C enum. For ABI
     //    compatibility, new actions should be added to the end of the enum.
     //
     // 2. Add the action and optional value to the Action union.
@@ -73,7 +73,7 @@ pub const Action = union(Key) {
     //    compatible (extern). If it is not, add a `C` decl to the value
     //    and a `cval` function to convert to the C ABI compatible value.
     //
-    // 4. Update `include/ghostty.h`: add the new key, value, and union
+    // 4. Update `include/termi.h`: add the new key, value, and union
     //    entry. If the value type is void then only the key needs to be
     //    added. Ensure the order matches exactly with the Zig code.
 
@@ -118,7 +118,7 @@ pub const Action = union(Key) {
     /// Toggle the command palette.
     toggle_command_palette,
 
-    /// Toggle the visibility of all Ghostty terminal windows.
+    /// Toggle the visibility of all Termi terminal windows.
     toggle_visibility,
 
     /// Toggle the window background opacity. This only has an effect
@@ -228,7 +228,7 @@ pub const Action = union(Key) {
     /// The health of the renderer has changed.
     renderer_health: renderer.Health,
 
-    /// Open the Ghostty configuration. This is platform-specific about
+    /// Open the Termi configuration. This is platform-specific about
     /// what it means; it can mean opening a dedicated UI or just opening
     /// a file in a text editor.
     open_config: OpenConfig,
@@ -236,7 +236,7 @@ pub const Action = union(Key) {
     /// Called when there are no more surfaces and the app should quit
     /// after the configured delay.
     ///
-    /// Despite the name, this is the notification that libghostty sends
+    /// Despite the name, this is the notification that libtermi sends
     /// when there are no more surfaces regardless of if the configuration
     /// wants to quit after close, has any delay set, etc. It's up to the
     /// apprt to implement the proper logic based on the config.
@@ -361,7 +361,7 @@ pub const Action = union(Key) {
     /// split or the window is fullscreen.
     resize_window: ResizeWindow,
 
-    /// Sync with: ghostty_action_tag_e
+    /// Sync with: termi_action_tag_e
     pub const Key = enum(c_int) {
         quit,
         new_window,
@@ -433,12 +433,12 @@ pub const Action = union(Key) {
         move_tab_to_new_window,
         resize_window,
 
-        test "ghostty.h Action.Key" {
-            try lib.checkGhosttyHEnum(Key, "GHOSTTY_ACTION_");
+        test "termi.h Action.Key" {
+            try lib.checkTermiHEnum(Key, "TERMI_ACTION_");
         }
     };
 
-    /// Sync with: ghostty_action_u
+    /// Sync with: termi_action_u
     pub const CValue = cvalue: {
         const key_fields = @typeInfo(Key).@"enum".field_names;
         var names: [key_fields.len][]const u8 = undefined;
@@ -462,7 +462,7 @@ pub const Action = union(Key) {
         break :cvalue @Union(.@"extern", null, &names, &types, &attrs);
     };
 
-    /// Sync with: ghostty_action_s
+    /// Sync with: termi_action_s
     pub const C = extern struct {
         key: Key,
         value: CValue,
@@ -489,7 +489,7 @@ pub const Action = union(Key) {
         unreachable;
     }
 
-    /// Convert to ghostty_action_s.
+    /// Convert to termi_action_s.
     pub fn cval(self: Action) C {
         const value: CValue = switch (self) {
             inline else => |v, tag| @unionInit(
@@ -514,8 +514,8 @@ pub const SplitDirection = enum(c_int) {
     left,
     up,
 
-    test "ghostty.h SplitDirection" {
-        try lib.checkGhosttyHEnum(SplitDirection, "GHOSTTY_SPLIT_DIRECTION_");
+    test "termi.h SplitDirection" {
+        try lib.checkTermiHEnum(SplitDirection, "TERMI_SPLIT_DIRECTION_");
     }
 };
 
@@ -530,8 +530,8 @@ pub const GotoSplit = enum(c_int) {
     down,
     right,
 
-    test "ghostty.h GotoSplit" {
-        try lib.checkGhosttyHEnum(GotoSplit, "GHOSTTY_GOTO_SPLIT_");
+    test "termi.h GotoSplit" {
+        try lib.checkTermiHEnum(GotoSplit, "TERMI_GOTO_SPLIT_");
     }
 };
 
@@ -541,8 +541,8 @@ pub const GotoWindow = enum(c_int) {
     previous,
     next,
 
-    test "ghostty.h GotoWindow" {
-        try lib.checkGhosttyHEnum(GotoWindow, "GHOSTTY_GOTO_WINDOW_");
+    test "termi.h GotoWindow" {
+        try lib.checkTermiHEnum(GotoWindow, "TERMI_GOTO_WINDOW_");
     }
 };
 
@@ -557,8 +557,8 @@ pub const ResizeSplit = extern struct {
         left,
         right,
 
-        test "ghostty.h ResizeSplit.Direction" {
-            try lib.checkGhosttyHEnum(Direction, "GHOSTTY_RESIZE_SPLIT_");
+        test "termi.h ResizeSplit.Direction" {
+            try lib.checkTermiHEnum(Direction, "TERMI_RESIZE_SPLIT_");
         }
     };
 };
@@ -577,8 +577,8 @@ pub const GotoTab = enum(c_int) {
     _,
 
     // TODO: check non-exhaustive enums
-    // test "ghostty.h GotoTab" {
-    //     try lib.checkGhosttyHEnum(GotoTab, "GHOSTTY_GOTO_TAB_");
+    // test "termi.h GotoTab" {
+    //     try lib.checkTermiHEnum(GotoTab, "TERMI_GOTO_TAB_");
     // }
 };
 
@@ -592,8 +592,8 @@ pub const Fullscreen = enum(c_int) {
     macos_non_native_visible_menu,
     macos_non_native_padded_notch,
 
-    test "ghostty.h Fullscreen" {
-        try lib.checkGhosttyHEnum(Fullscreen, "GHOSTTY_FULLSCREEN_");
+    test "termi.h Fullscreen" {
+        try lib.checkTermiHEnum(Fullscreen, "TERMI_FULLSCREEN_");
     }
 };
 
@@ -602,8 +602,8 @@ pub const FloatWindow = enum(c_int) {
     off,
     toggle,
 
-    test "ghostty.h FloatWindow" {
-        try lib.checkGhosttyHEnum(FloatWindow, "GHOSTTY_FLOAT_WINDOW_");
+    test "termi.h FloatWindow" {
+        try lib.checkTermiHEnum(FloatWindow, "TERMI_FLOAT_WINDOW_");
     }
 };
 
@@ -612,8 +612,8 @@ pub const SecureInput = enum(c_int) {
     off,
     toggle,
 
-    test "ghostty.h SecureInput" {
-        try lib.checkGhosttyHEnum(SecureInput, "GHOSTTY_SECURE_INPUT_");
+    test "termi.h SecureInput" {
+        try lib.checkTermiHEnum(SecureInput, "TERMI_SECURE_INPUT_");
     }
 };
 
@@ -623,8 +623,8 @@ pub const Inspector = enum(c_int) {
     show,
     hide,
 
-    test "ghostty.h Inspector" {
-        try lib.checkGhosttyHEnum(Inspector, "GHOSTTY_INSPECTOR_");
+    test "termi.h Inspector" {
+        try lib.checkTermiHEnum(Inspector, "TERMI_INSPECTOR_");
     }
 };
 
@@ -633,7 +633,7 @@ pub const Inspector = enum(c_int) {
 pub const ExportTerminalIO = struct {
     contents: []const u8,
 
-    // Sync with: ghostty_action_export_terminal_io_s
+    // Sync with: termi_action_export_terminal_io_s
     pub const C = extern struct {
         contents: [*]const u8,
         len: usize,
@@ -663,8 +663,8 @@ pub const QuitTimer = enum(c_int) {
     start,
     stop,
 
-    test "ghostty.h QuitTimer" {
-        try lib.checkGhosttyHEnum(QuitTimer, "GHOSTTY_QUIT_TIMER_");
+    test "termi.h QuitTimer" {
+        try lib.checkTermiHEnum(QuitTimer, "TERMI_QUIT_TIMER_");
     }
 };
 
@@ -672,8 +672,8 @@ pub const Readonly = enum(c_int) {
     off,
     on,
 
-    test "ghostty.h Readonly" {
-        try lib.checkGhosttyHEnum(Readonly, "GHOSTTY_READONLY_");
+    test "termi.h Readonly" {
+        try lib.checkTermiHEnum(Readonly, "TERMI_READONLY_");
     }
 };
 
@@ -681,8 +681,8 @@ pub const MouseVisibility = enum(c_int) {
     visible,
     hidden,
 
-    test "ghostty.h MouseVisibility" {
-        try lib.checkGhosttyHEnum(MouseVisibility, "GHOSTTY_MOUSE_");
+    test "termi.h MouseVisibility" {
+        try lib.checkTermiHEnum(MouseVisibility, "TERMI_MOUSE_");
     }
 };
 
@@ -692,15 +692,15 @@ pub const PromptTitle = enum(c_int) {
     tab,
     window,
 
-    test "ghostty.h PromptTitle" {
-        try lib.checkGhosttyHEnum(PromptTitle, "GHOSTTY_PROMPT_TITLE_");
+    test "termi.h PromptTitle" {
+        try lib.checkTermiHEnum(PromptTitle, "TERMI_PROMPT_TITLE_");
     }
 };
 
 pub const MouseOverLink = struct {
     url: [:0]const u8,
 
-    // Sync with: ghostty_action_mouse_over_link_s
+    // Sync with: termi_action_mouse_over_link_s
     pub const C = extern struct {
         url: [*]const u8,
         len: usize,
@@ -745,7 +745,7 @@ pub const CellSize = extern struct {
 pub const SetTitle = struct {
     title: [:0]const u8,
 
-    // Sync with: ghostty_action_set_title_s
+    // Sync with: termi_action_set_title_s
     pub const C = extern struct {
         title: [*:0]const u8,
     };
@@ -769,7 +769,7 @@ pub const SetTitle = struct {
 pub const Pwd = struct {
     pwd: [:0]const u8,
 
-    // Sync with: ghostty_action_set_pwd_s
+    // Sync with: termi_action_set_pwd_s
     pub const C = extern struct {
         pwd: [*:0]const u8,
     };
@@ -795,7 +795,7 @@ pub const DesktopNotification = struct {
     title: [:0]const u8,
     body: [:0]const u8,
 
-    // Sync with: ghostty_action_desktop_notification_s
+    // Sync with: termi_action_desktop_notification_s
     pub const C = extern struct {
         title: [*:0]const u8,
         body: [*:0]const u8,
@@ -826,7 +826,7 @@ pub const KeySequence = union(enum) {
     trigger: input.Trigger,
     end,
 
-    // Sync with: ghostty_action_key_sequence_s
+    // Sync with: termi_action_key_sequence_s
     pub const C = extern struct {
         active: bool,
         trigger: input.Trigger.C,
@@ -845,14 +845,14 @@ pub const KeyTable = union(enum) {
     deactivate,
     deactivate_all,
 
-    // Sync with: ghostty_action_key_table_tag_e
+    // Sync with: termi_action_key_table_tag_e
     pub const Tag = enum(c_int) {
         activate,
         deactivate,
         deactivate_all,
     };
 
-    // Sync with: ghostty_action_key_table_u
+    // Sync with: termi_action_key_table_u
     pub const CValue = extern union {
         activate: extern struct {
             name: [*]const u8,
@@ -860,7 +860,7 @@ pub const KeyTable = union(enum) {
         },
     };
 
-    // Sync with: ghostty_action_key_table_s
+    // Sync with: termi_action_key_table_s
     pub const C = extern struct {
         tag: Tag,
         value: CValue,
@@ -901,14 +901,14 @@ pub const ColorKind = enum(c_int) {
     _,
 
     // TODO: check non-non-exhaustive enums
-    // test "ghostty.h ColorKind" {
-    //     try lib.checkGhosttyHEnum(ColorKind, "GHOSTTY_COLOR_KIND_");
+    // test "termi.h ColorKind" {
+    //     try lib.checkTermiHEnum(ColorKind, "TERMI_COLOR_KIND_");
     // }
 };
 
 pub const ReloadConfig = extern struct {
     /// A soft reload means that the configuration doesn't need to be
-    /// read off disk, but libghostty needs the full config again so call
+    /// read off disk, but libtermi needs the full config again so call
     /// updateConfig with it.
     soft: bool = false,
 };
@@ -916,7 +916,7 @@ pub const ReloadConfig = extern struct {
 pub const ConfigChange = struct {
     config: *const configpkg.Config,
 
-    // Sync with: ghostty_action_config_change_s
+    // Sync with: termi_action_config_change_s
     pub const C = extern struct {
         config: *const configpkg.Config,
     };
@@ -939,11 +939,11 @@ pub const OpenUrl = struct {
 
     /// Where the URL came from, used to decide how to open it.
     ///
-    /// `text` and `html` come from Ghostty itself and can be opened
+    /// `text` and `html` come from Termi itself and can be opened
     /// directly. `unknown` and `osc8` may come from terminal output, which
     /// any program can control, so apprts must check them before opening.
     ///
-    /// Sync with: ghostty_action_open_url_kind_e
+    /// Sync with: termi_action_open_url_kind_e
     pub const Kind = enum(c_int) {
         /// Untrusted. The source is unknown, such as text that a `link`
         /// config entry matched in terminal output. It may be a plain path
@@ -965,12 +965,12 @@ pub const OpenUrl = struct {
         /// program sent it. The visible link text may not match it.
         osc8,
 
-        test "ghostty.h OpenUrl.Kind" {
-            try lib.checkGhosttyHEnum(Kind, "GHOSTTY_ACTION_OPEN_URL_KIND_");
+        test "termi.h OpenUrl.Kind" {
+            try lib.checkTermiHEnum(Kind, "TERMI_ACTION_OPEN_URL_KIND_");
         }
     };
 
-    // Sync with: ghostty_action_open_url_s
+    // Sync with: termi_action_open_url_s
     pub const C = extern struct {
         kind: Kind,
         url: [*]const u8,
@@ -986,7 +986,7 @@ pub const OpenUrl = struct {
     }
 };
 
-/// sync with ghostty_action_close_tab_mode_e in ghostty.h
+/// sync with termi_action_close_tab_mode_e in termi.h
 pub const CloseTabMode = enum(c_int) {
     /// Close the current tab.
     this,
@@ -995,8 +995,8 @@ pub const CloseTabMode = enum(c_int) {
     /// Close all tabs to the right of the current tab.
     right,
 
-    test "ghostty.h CloseTabMode" {
-        try lib.checkGhosttyHEnum(CloseTabMode, "GHOSTTY_ACTION_CLOSE_TAB_MODE_");
+    test "termi.h CloseTabMode" {
+        try lib.checkTermiHEnum(CloseTabMode, "TERMI_ACTION_CLOSE_TAB_MODE_");
     }
 };
 
@@ -1004,7 +1004,7 @@ pub const CommandFinished = struct {
     exit_code: ?u8,
     duration: configpkg.Config.Duration,
 
-    /// sync with ghostty_action_command_finished_s in ghostty.h
+    /// sync with termi_action_command_finished_s in termi.h
     pub const C = extern struct {
         exit_code: i16,
         duration: u64,
@@ -1021,7 +1021,7 @@ pub const CommandFinished = struct {
 pub const StartSearch = struct {
     needle: [:0]const u8,
 
-    // Sync with: ghostty_action_start_search_s
+    // Sync with: termi_action_start_search_s
     pub const C = extern struct {
         needle: [*:0]const u8,
     };
@@ -1036,7 +1036,7 @@ pub const StartSearch = struct {
 pub const SearchTotal = struct {
     total: ?usize,
 
-    // Sync with: ghostty_action_search_total_s
+    // Sync with: termi_action_search_total_s
     pub const C = extern struct {
         total: isize,
     };
@@ -1051,7 +1051,7 @@ pub const SearchTotal = struct {
 pub const SearchSelected = struct {
     selected: ?usize,
 
-    // Sync with: ghostty_action_search_selected_s
+    // Sync with: termi_action_search_selected_s
     pub const C = extern struct {
         selected: isize,
     };
@@ -1063,7 +1063,7 @@ pub const SearchSelected = struct {
     }
 };
 
-/// sync with ghostty_action_close_tab_mode_e in ghostty.h
+/// sync with termi_action_close_tab_mode_e in termi.h
 pub const OpenConfig = enum(c_int) {
     /// Open the config in the OS default editor.
     os_open,
@@ -1071,8 +1071,8 @@ pub const OpenConfig = enum(c_int) {
     /// Open the config in a new window using $EDITOR or $VISUAL
     new_window,
 
-    test "ghostty.h OpenConfig" {
-        try lib.checkGhosttyHEnum(OpenConfig, "GHOSTTY_ACTION_OPEN_CONFIG_");
+    test "termi.h OpenConfig" {
+        try lib.checkTermiHEnum(OpenConfig, "TERMI_ACTION_OPEN_CONFIG_");
     }
 };
 

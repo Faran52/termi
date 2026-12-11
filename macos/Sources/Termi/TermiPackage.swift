@@ -1,6 +1,6 @@
 import os
 import SwiftUI
-import GhosttyKit
+import TermiKit
 
 // MARK: C Extensions
 
@@ -16,12 +16,12 @@ extension Termi {
 
 extension Termi {
     struct Info {
-        var mode: ghostty_build_mode_e
+        var mode: termi_build_mode_e
         var version: String
     }
 
     static var info: Info {
-        let raw = ghostty_info()
+        let raw = termi_info()
         let version = NSString(
             bytes: raw.version,
             length: Int(raw.version_len),
@@ -44,7 +44,7 @@ extension Termi {
     /// Returns the mechanism that launched the app. This is based on an env var so
     /// its up to the env var being set in the correct circumstance.
     static var launchSource: LaunchSource {
-        guard let envValue = ProcessInfo.processInfo.environment["GHOSTTY_MAC_LAUNCH_SOURCE"] else {
+        guard let envValue = ProcessInfo.processInfo.environment["TERMI_MAC_LAUNCH_SOURCE"] else {
             // We default to the CLI because the app bundle always sets the
             // source. If its unset we assume we're in a CLI environment.
             return .cli
@@ -59,9 +59,9 @@ extension Termi {
 
 extension Termi {
     class AllocatedString {
-        private let cString: ghostty_string_s
+        private let cString: termi_string_s
 
-        init(_ c: ghostty_string_s) {
+        init(_ c: termi_string_s) {
             self.cString = c
         }
 
@@ -72,7 +72,7 @@ extension Termi {
         }
 
         deinit {
-            ghostty_string_free(cString)
+            termi_string_free(cString)
         }
     }
 }
@@ -83,15 +83,15 @@ extension Termi {
         case off
         case toggle
 
-        static func from(_ c: ghostty_action_float_window_e) -> Self? {
+        static func from(_ c: termi_action_float_window_e) -> Self? {
             switch c {
-            case GHOSTTY_FLOAT_WINDOW_ON:
+            case TERMI_FLOAT_WINDOW_ON:
                 return .on
 
-            case GHOSTTY_FLOAT_WINDOW_OFF:
+            case TERMI_FLOAT_WINDOW_OFF:
                 return .off
 
-            case GHOSTTY_FLOAT_WINDOW_TOGGLE:
+            case TERMI_FLOAT_WINDOW_TOGGLE:
                 return .toggle
 
             default:
@@ -105,15 +105,15 @@ extension Termi {
         case off
         case toggle
 
-        static func from(_ c: ghostty_action_secure_input_e) -> Self? {
+        static func from(_ c: termi_action_secure_input_e) -> Self? {
             switch c {
-            case GHOSTTY_SECURE_INPUT_ON:
+            case TERMI_SECURE_INPUT_ON:
                 return .on
 
-            case GHOSTTY_SECURE_INPUT_OFF:
+            case TERMI_SECURE_INPUT_OFF:
                 return .off
 
-            case GHOSTTY_SECURE_INPUT_TOGGLE:
+            case TERMI_SECURE_INPUT_TOGGLE:
                 return .toggle
 
             default:
@@ -127,24 +127,24 @@ extension Termi {
         case previous, next, up, down, left, right
 
         /// Initialize from a Termi API enum.
-        static func from(direction: ghostty_action_goto_split_e) -> Self? {
+        static func from(direction: termi_action_goto_split_e) -> Self? {
             switch direction {
-            case GHOSTTY_GOTO_SPLIT_PREVIOUS:
+            case TERMI_GOTO_SPLIT_PREVIOUS:
                 return .previous
 
-            case GHOSTTY_GOTO_SPLIT_NEXT:
+            case TERMI_GOTO_SPLIT_NEXT:
                 return .next
 
-            case GHOSTTY_GOTO_SPLIT_UP:
+            case TERMI_GOTO_SPLIT_UP:
                 return .up
 
-            case GHOSTTY_GOTO_SPLIT_DOWN:
+            case TERMI_GOTO_SPLIT_DOWN:
                 return .down
 
-            case GHOSTTY_GOTO_SPLIT_LEFT:
+            case TERMI_GOTO_SPLIT_LEFT:
                 return .left
 
-            case GHOSTTY_GOTO_SPLIT_RIGHT:
+            case TERMI_GOTO_SPLIT_RIGHT:
                 return .right
 
             default:
@@ -152,25 +152,25 @@ extension Termi {
             }
         }
 
-        func toNative() -> ghostty_action_goto_split_e {
+        func toNative() -> termi_action_goto_split_e {
             switch self {
             case .previous:
-                return GHOSTTY_GOTO_SPLIT_PREVIOUS
+                return TERMI_GOTO_SPLIT_PREVIOUS
 
             case .next:
-                return GHOSTTY_GOTO_SPLIT_NEXT
+                return TERMI_GOTO_SPLIT_NEXT
 
             case .up:
-                return GHOSTTY_GOTO_SPLIT_UP
+                return TERMI_GOTO_SPLIT_UP
 
             case .down:
-                return GHOSTTY_GOTO_SPLIT_DOWN
+                return TERMI_GOTO_SPLIT_DOWN
 
             case .left:
-                return GHOSTTY_GOTO_SPLIT_LEFT
+                return TERMI_GOTO_SPLIT_LEFT
 
             case .right:
-                return GHOSTTY_GOTO_SPLIT_RIGHT
+                return TERMI_GOTO_SPLIT_RIGHT
             }
         }
     }
@@ -179,31 +179,31 @@ extension Termi {
     enum SplitResizeDirection {
         case up, down, left, right
 
-        static func from(direction: ghostty_action_resize_split_direction_e) -> Self? {
+        static func from(direction: termi_action_resize_split_direction_e) -> Self? {
             switch direction {
-            case GHOSTTY_RESIZE_SPLIT_UP:
+            case TERMI_RESIZE_SPLIT_UP:
                 return .up
-            case GHOSTTY_RESIZE_SPLIT_DOWN:
+            case TERMI_RESIZE_SPLIT_DOWN:
                 return .down
-            case GHOSTTY_RESIZE_SPLIT_LEFT:
+            case TERMI_RESIZE_SPLIT_LEFT:
                 return .left
-            case GHOSTTY_RESIZE_SPLIT_RIGHT:
+            case TERMI_RESIZE_SPLIT_RIGHT:
                 return .right
             default:
                 return nil
             }
         }
 
-        func toNative() -> ghostty_action_resize_split_direction_e {
+        func toNative() -> termi_action_resize_split_direction_e {
             switch self {
             case .up:
-                return GHOSTTY_RESIZE_SPLIT_UP
+                return TERMI_RESIZE_SPLIT_UP
             case .down:
-                return GHOSTTY_RESIZE_SPLIT_DOWN
+                return TERMI_RESIZE_SPLIT_DOWN
             case .left:
-                return GHOSTTY_RESIZE_SPLIT_LEFT
+                return TERMI_RESIZE_SPLIT_LEFT
             case .right:
-                return GHOSTTY_RESIZE_SPLIT_RIGHT
+                return TERMI_RESIZE_SPLIT_RIGHT
             }
         }
     }
@@ -246,7 +246,7 @@ extension Termi {
         /// The data as text, if it is valid UTF-8.
         var string: String? { String(data: data, encoding: .utf8) }
 
-        static func from(content: ghostty_clipboard_content_s) -> ClipboardContent? {
+        static func from(content: termi_clipboard_content_s) -> ClipboardContent? {
             guard let mimePtr = content.mime,
                   let dataPtr = content.data else {
                 return nil
@@ -405,4 +405,4 @@ extension Termi.Notification {
 }
 
 // Make the input enum hashable.
-extension ghostty_input_key_e: @retroactive Hashable {}
+extension termi_input_key_e: @retroactive Hashable {}

@@ -1,11 +1,11 @@
-# Spanish translations for com.mitchellh.ghostty package.
+# Spanish translations for com.faran52.termi package.
 # Copyright (C) 2025 Mitchell Hashimoto
-# This file is distributed under the same license as the com.mitchellh.ghostty package.
+# This file is distributed under the same license as the com.faran52.termi package.
 # Alan Moyano <alanmoyano203@gmail.com>, 2025.
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: com.mitchellh.ghostty\n"
+"Project-Id-Version: com.faran52.termi\n"
 "Report-Msgid-Bugs-To: m@mitchellh.com\n"
 "POT-Creation-Date: 2026-10-14 14:34-0500\n"
 "PO-Revision-Date: 2026-08-13 12:56-0300\n"
@@ -17,9 +17,9 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: dist/linux/ghostty_nautilus.py:53
-msgid "Open in Ghostty"
-msgstr "Abrir en Ghostty"
+#: dist/linux/termi_nautilus.py:53
+msgid "Open in Termi"
+msgstr "Abrir en Termi"
 
 #: src/apprt/gtk/ui/1.0/search-overlay.blp:29
 msgid "Find…"
@@ -170,14 +170,14 @@ msgstr "Recargar configuración"
 
 #: src/apprt/gtk/ui/1.3/debug-warning.blp:6
 msgid ""
-"⚠️ You're running a debug build of Ghostty! Performance will be degraded."
+"⚠️ You're running a debug build of Termi! Performance will be degraded."
 msgstr ""
-"⚠️ Estás ejecutando una versión de depuración de Ghostty. El rendimiento no "
+"⚠️ Estás ejecutando una versión de depuración de Termi. El rendimiento no "
 "será óptimo."
 
 #: src/apprt/gtk/ui/1.4/inspector-window.blp:5
-msgid "Ghostty: Terminal Inspector"
-msgstr "Ghostty: Inspector de la terminal"
+msgid "Termi: Terminal Inspector"
+msgstr "Termi: Inspector de la terminal"
 
 #: src/apprt/gtk/ui/1.4/window.blp:62 src/apprt/gtk/ui/1.4/window.blp:113
 msgid "New Split"
@@ -200,8 +200,8 @@ msgid "Terminal Inspector"
 msgstr "Inspector de la terminal"
 
 #: src/apprt/gtk/ui/1.4/window.blp:328
-msgid "About Ghostty"
-msgstr "Acerca de Ghostty"
+msgid "About Termi"
+msgstr "Acerca de Termi"
 
 #: src/apprt/gtk/ui/1.4/window.blp:333 src/input/command.zig:702
 msgid "Quit"
@@ -316,8 +316,8 @@ msgstr ""
 "algunos comandos podrían ejecutarse."
 
 #: src/apprt/gtk/class/close_confirmation_dialog.zig:183
-msgid "Quit Ghostty?"
-msgstr "¿Salir de Ghostty?"
+msgid "Quit Termi?"
+msgstr "¿Salir de Termi?"
 
 #: src/apprt/gtk/class/close_confirmation_dialog.zig:184
 msgid "Close Tab?"
@@ -386,8 +386,8 @@ msgid "Cleared clipboard"
 msgstr "Se limpió el portapapeles"
 
 #: src/apprt/gtk/class/window.zig:2027
-msgid "Ghostty Developers"
-msgstr "Desarrolladores de Ghostty"
+msgid "Termi Developers"
+msgstr "Desarrolladores de Termi"
 
 #: src/input/command.zig:149
 msgid "Reset Terminal"
@@ -1137,9 +1137,9 @@ msgid "Quit the application."
 msgstr "Sale de la aplicación."
 
 #: src/input/command.zig:708
-msgid "Ghostty"
-msgstr "Ghostty"
+msgid "Termi"
+msgstr "Termi"
 
 #: src/input/command.zig:709
-msgid "Put a little Ghostty in your terminal."
-msgstr "Poné un pequeño Ghostty en tu terminal."
+msgid "Put a little Termi in your terminal."
+msgstr "Poné un pequeño Termi en tu terminal."

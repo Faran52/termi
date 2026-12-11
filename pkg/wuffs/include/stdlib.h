@@ -1,7 +1,7 @@
 // Minimal stdlib.h so that wuffs can be translated and compiled without
 // requiring libc headers. See string.h in this directory for details.
-#ifndef GHOSTTY_WUFFS_STDLIB_H
-#define GHOSTTY_WUFFS_STDLIB_H
+#ifndef TERMI_WUFFS_STDLIB_H
+#define TERMI_WUFFS_STDLIB_H
 
 #include <stddef.h>
 

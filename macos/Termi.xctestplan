@@ -16,7 +16,7 @@
     ],
     "environmentVariableEntries" : [
       {
-        "key" : "GHOSTTY_CONFIG_PATH",
+        "key" : "TERMI_CONFIG_PATH",
         "value" : "\/tmp\/Termi\/testing_config.termi"
       }
     ],

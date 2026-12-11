@@ -1,7 +1,7 @@
-import GhosttyKit
+import TermiKit
 
 extension Termi {
-    /// `ghostty_command_s`
+    /// `termi_command_s`
     struct Command: Sendable {
         /// The title of the command.
         let title: String
@@ -29,7 +29,7 @@ extension Termi {
             "prompt_window_title",
         ]
 
-        init(cValue: ghostty_command_s) {
+        init(cValue: termi_command_s) {
             self.title = String(cString: cValue.title)
             self.description = String(cString: cValue.description)
             self.action = String(cString: cValue.action)

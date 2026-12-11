@@ -1,12 +1,12 @@
-# Italian translations for com.mitchellh.ghostty package.
-# Traduzioni italiane per il pacchetto com.mitchellh.ghostty.
-# Copyright (C) 2025 "Mitchell Hashimoto, Ghostty contributors"
-# This file is distributed under the same license as the com.mitchellh.ghostty package.
+# Italian translations for com.faran52.termi package.
+# Traduzioni italiane per il pacchetto com.faran52.termi.
+# Copyright (C) 2025 "Mitchell Hashimoto, Termi contributors"
+# This file is distributed under the same license as the com.faran52.termi package.
 # Giacomo Bettini <giaco.bettini@gmail.com>, 2025.
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: com.mitchellh.ghostty\n"
+"Project-Id-Version: com.faran52.termi\n"
 "Report-Msgid-Bugs-To: m@mitchellh.com\n"
 "POT-Creation-Date: 2026-10-14 14:34-0500\n"
 "PO-Revision-Date: 2026-09-12 18:00+0200\n"
@@ -18,9 +18,9 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: dist/linux/ghostty_nautilus.py:53
-msgid "Open in Ghostty"
-msgstr "Apri in Ghostty"
+#: dist/linux/termi_nautilus.py:53
+msgid "Open in Termi"
+msgstr "Apri in Termi"
 
 #: src/apprt/gtk/ui/1.0/search-overlay.blp:29
 msgid "Find…"
@@ -171,13 +171,13 @@ msgstr "Ricarica configurazione"
 
 #: src/apprt/gtk/ui/1.3/debug-warning.blp:6
 msgid ""
-"⚠️ You're running a debug build of Ghostty! Performance will be degraded."
+"⚠️ You're running a debug build of Termi! Performance will be degraded."
 msgstr ""
-"⚠️ Stai usando una build di debug di Ghostty! Le prestazioni saranno ridotte."
+"⚠️ Stai usando una build di debug di Termi! Le prestazioni saranno ridotte."
 
 #: src/apprt/gtk/ui/1.4/inspector-window.blp:5
-msgid "Ghostty: Terminal Inspector"
-msgstr "Ghostty: Ispettore del terminale"
+msgid "Termi: Terminal Inspector"
+msgstr "Termi: Ispettore del terminale"
 
 #: src/apprt/gtk/ui/1.4/window.blp:62 src/apprt/gtk/ui/1.4/window.blp:113
 msgid "New Split"
@@ -200,8 +200,8 @@ msgid "Terminal Inspector"
 msgstr "Ispettore del terminale"
 
 #: src/apprt/gtk/ui/1.4/window.blp:328
-msgid "About Ghostty"
-msgstr "Informazioni su Ghostty"
+msgid "About Termi"
+msgstr "Informazioni su Termi"
 
 #: src/apprt/gtk/ui/1.4/window.blp:333 src/input/command.zig:702
 msgid "Quit"
@@ -317,8 +317,8 @@ msgstr ""
 "sembra contenere comandi che potrebbero venire eseguiti."
 
 #: src/apprt/gtk/class/close_confirmation_dialog.zig:183
-msgid "Quit Ghostty?"
-msgstr "Chiudere Ghostty?"
+msgid "Quit Termi?"
+msgstr "Chiudere Termi?"
 
 #: src/apprt/gtk/class/close_confirmation_dialog.zig:184
 msgid "Close Tab?"
@@ -388,8 +388,8 @@ msgid "Cleared clipboard"
 msgstr "Appunti svuotati"
 
 #: src/apprt/gtk/class/window.zig:2027
-msgid "Ghostty Developers"
-msgstr "Sviluppatori di Ghostty"
+msgid "Termi Developers"
+msgstr "Sviluppatori di Termi"
 
 #: src/input/command.zig:149
 msgid "Reset Terminal"
@@ -1139,9 +1139,9 @@ msgid "Quit the application."
 msgstr "Chiudi l'applicazione."
 
 #: src/input/command.zig:708
-msgid "Ghostty"
-msgstr "Ghostty"
+msgid "Termi"
+msgstr "Termi"
 
 #: src/input/command.zig:709
-msgid "Put a little Ghostty in your terminal."
-msgstr "Metti un piccolo Ghostty nel tuo terminale."
+msgid "Put a little Termi in your terminal."
+msgstr "Metti un piccolo Termi nel tuo terminale."

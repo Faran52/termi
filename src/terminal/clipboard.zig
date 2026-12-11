@@ -37,7 +37,7 @@ pub const Content = struct {
 /// non-text content), but it is generic so that this could handle other
 /// mime-typed sources in the future like maybe drag-and-drop.
 ///
-/// C: GhosttyMimeReader
+/// C: TermiMimeReader
 pub const MimeReader = struct {
     /// Passed through to `read_fn`.
     ctx: ?*anyopaque = null,

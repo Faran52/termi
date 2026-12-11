@@ -306,7 +306,7 @@ fn format(
 ) (std.Io.Writer.Error || error{InvalidKaitaiMetadata})!void {
     // Every generated candidate starts with enough maintenance context to be
     // understandable when copied out of a failing test's temp directory.
-    try writer.writeAll("# Ghostty snapshot fixture\n");
+    try writer.writeAll("# Termi snapshot fixture\n");
     try writeKaitaiMetadata(reference_source, writer);
     try writer.print(
         "# Wire version: {}\n" ++

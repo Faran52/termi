@@ -1,12 +1,12 @@
-# Macedonian translations for com.mitchellh.ghostty package.
-# Copyright (C) 2025 Mitchell Hashimoto, Ghostty contributors
-# This file is distributed under the same license as the com.mitchellh.ghostty package.
+# Macedonian translations for com.faran52.termi package.
+# Copyright (C) 2025 Mitchell Hashimoto, Termi contributors
+# This file is distributed under the same license as the com.faran52.termi package.
 # Andrej Daskalov <andrej.daskalov@gmail.com>, 2025.
 # Marija Gjorgjieva Gjondeva <mgjorgjieva2013@gmail.com>, 2025.
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: com.mitchellh.ghostty\n"
+"Project-Id-Version: com.faran52.termi\n"
 "Report-Msgid-Bugs-To: m@mitchellh.com\n"
 "POT-Creation-Date: 2026-10-14 14:34-0500\n"
 "PO-Revision-Date: 2026-08-30 12:23+0200\n"
@@ -17,9 +17,9 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: dist/linux/ghostty_nautilus.py:53
-msgid "Open in Ghostty"
-msgstr "Отвори во Ghostty"
+#: dist/linux/termi_nautilus.py:53
+msgid "Open in Termi"
+msgstr "Отвори во Termi"
 
 #: src/apprt/gtk/ui/1.0/search-overlay.blp:29
 msgid "Find…"
@@ -170,13 +170,13 @@ msgstr "Одново вчитај конфигурација"
 
 #: src/apprt/gtk/ui/1.3/debug-warning.blp:6
 msgid ""
-"⚠️ You're running a debug build of Ghostty! Performance will be degraded."
+"⚠️ You're running a debug build of Termi! Performance will be degraded."
 msgstr ""
-"⚠️ Извршувате дебаг верзија на Ghostty! Перформансите ќе бидат намалени."
+"⚠️ Извршувате дебаг верзија на Termi! Перформансите ќе бидат намалени."
 
 #: src/apprt/gtk/ui/1.4/inspector-window.blp:5
-msgid "Ghostty: Terminal Inspector"
-msgstr "Ghostty: Инспектор на терминал"
+msgid "Termi: Terminal Inspector"
+msgstr "Termi: Инспектор на терминал"
 
 #: src/apprt/gtk/ui/1.4/window.blp:62 src/apprt/gtk/ui/1.4/window.blp:113
 msgid "New Split"
@@ -199,8 +199,8 @@ msgid "Terminal Inspector"
 msgstr "Инспектор на терминал"
 
 #: src/apprt/gtk/ui/1.4/window.blp:328
-msgid "About Ghostty"
-msgstr "За Ghostty"
+msgid "About Termi"
+msgstr "За Termi"
 
 #: src/apprt/gtk/ui/1.4/window.blp:333 src/input/command.zig:702
 msgid "Quit"
@@ -316,8 +316,8 @@ msgstr ""
 "изгледа како да ќе се извршат одредени команди."
 
 #: src/apprt/gtk/class/close_confirmation_dialog.zig:183
-msgid "Quit Ghostty?"
-msgstr "Излези од Ghostty?"
+msgid "Quit Termi?"
+msgstr "Излези од Termi?"
 
 #: src/apprt/gtk/class/close_confirmation_dialog.zig:184
 msgid "Close Tab?"
@@ -386,8 +386,8 @@ msgid "Cleared clipboard"
 msgstr "Исчистена привремена меморија"
 
 #: src/apprt/gtk/class/window.zig:2027
-msgid "Ghostty Developers"
-msgstr "Развивачи на Ghostty"
+msgid "Termi Developers"
+msgstr "Развивачи на Termi"
 
 #: src/input/command.zig:149
 msgid "Reset Terminal"
@@ -1154,9 +1154,9 @@ msgid "Quit the application."
 msgstr "Прекини ја апликацијата."
 
 #: src/input/command.zig:708
-msgid "Ghostty"
-msgstr "Ghostty"
+msgid "Termi"
+msgstr "Termi"
 
 #: src/input/command.zig:709
-msgid "Put a little Ghostty in your terminal."
-msgstr "Внеси мал Ghostty во твојот терминал."
+msgid "Put a little Termi in your terminal."
+msgstr "Внеси мал Termi во твојот терминал."

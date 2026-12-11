@@ -1,8 +1,8 @@
-#if defined(GHOSTTY_SIMD_INDEX_OF_H_) == defined(HWY_TARGET_TOGGLE)
-#ifdef GHOSTTY_SIMD_INDEX_OF_H_
-#undef GHOSTTY_SIMD_INDEX_OF_H_
+#if defined(TERMI_SIMD_INDEX_OF_H_) == defined(HWY_TARGET_TOGGLE)
+#ifdef TERMI_SIMD_INDEX_OF_H_
+#undef TERMI_SIMD_INDEX_OF_H_
 #else
-#define GHOSTTY_SIMD_INDEX_OF_H_
+#define TERMI_SIMD_INDEX_OF_H_
 #endif
 
 #include <hwy/highway.h>
@@ -10,7 +10,7 @@
 #include <stddef.h>
 
 HWY_BEFORE_NAMESPACE();
-namespace ghostty {
+namespace termi {
 namespace HWY_NAMESPACE {
 
 namespace hn = hwy::HWY_NAMESPACE;
@@ -96,7 +96,7 @@ size_t IndexOf(const uint8_t needle,
                size_t count);
 
 }  // namespace HWY_NAMESPACE
-}  // namespace ghostty
+}  // namespace termi
 HWY_AFTER_NAMESPACE();
 
-#endif  // GHOSTTY_SIMD_INDEX_OF_H_
+#endif  // TERMI_SIMD_INDEX_OF_H_

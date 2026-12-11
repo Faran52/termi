@@ -1,5 +1,5 @@
-//! The main entrypoint for the `ghostty` application. This also serves
-//! as the process initialization code for the `libghostty` library.
+//! The main entrypoint for the `termi` application. This also serves
+//! as the process initialization code for the `libtermi` library.
 
 const std = @import("std");
 const builtin = @import("builtin");
@@ -12,7 +12,7 @@ const renderer = @import("renderer.zig");
 const apprt = @import("apprt.zig");
 
 const App = @import("App.zig");
-const Ghostty = @import("main_c.zig").Ghostty;
+const Termi = @import("main_c.zig").Termi;
 const global = @import("global.zig");
 
 /// The return type for main() depends on the build artifact. The lib build
@@ -47,7 +47,7 @@ pub fn main(minimal: std.process.Init.Minimal) !MainReturn {
             error.InvalidAction => try stderr.print(
                 "Error: unknown CLI action specified. CLI actions are specified with\n" ++
                     "the '+' character.\n\n" ++
-                    "All valid CLI actions can be listed with `ghostty +help`\n",
+                    "All valid CLI actions can be listed with `termi +help`\n",
                 .{},
             ),
 
@@ -60,7 +60,7 @@ pub fn main(minimal: std.process.Init.Minimal) !MainReturn {
 
     if (comptime builtin.mode == .debug) {
         std.log.warn("This is a debug build. Performance will be very poor.", .{});
-        std.log.warn("You should only use a debug build for developing Ghostty.", .{});
+        std.log.warn("You should only use a debug build for developing Termi.", .{});
         std.log.warn("Otherwise, please rebuild in a release mode.", .{});
     }
 
@@ -76,15 +76,15 @@ pub fn main(minimal: std.process.Init.Minimal) !MainReturn {
 
     if (comptime build_config.app_runtime == .none) {
         const stdout = std.io.getStdOut().writer();
-        try stdout.print("Usage: ghostty +<action> [flags]\n\n", .{});
+        try stdout.print("Usage: termi +<action> [flags]\n\n", .{});
         try stdout.print(
-            \\This is the Ghostty helper CLI that accompanies the graphical Ghostty app.
+            \\This is the Termi helper CLI that accompanies the graphical Termi app.
             \\To launch the terminal directly, please launch the graphical app
-            \\(i.e. Ghostty.app on macOS). This CLI can be used to perform various
+            \\(i.e. Termi.app on macOS). This CLI can be used to perform various
             \\actions such as inspecting the version, listing fonts, etc.
             \\
-            \\On macOS, the terminal can also be launched using `open -na Ghostty.app`,
-            \\or `open -na Ghostty.app --args --foo=bar --baz=qux` to pass arguments.
+            \\On macOS, the terminal can also be launched using `open -na Termi.app`,
+            \\or `open -na Termi.app --args --foo=bar --baz=qux` to pass arguments.
             \\
             \\We don't have proper help output yet, sorry! Please refer to the
             \\source code or Discord community for help for now. We'll fix this in time.
@@ -202,7 +202,7 @@ pub const std_options: std.Options = .{
     // Our log level is always at least info in every build mode.
     //
     // Note, we don't lower this to debug even with conditional logging
-    // via GHOSTTY_LOG because our debug logs are very expensive to
+    // via TERMI_LOG because our debug logs are very expensive to
     // calculate and we want to make sure they're optimized out in
     // builds.
     .log_level = switch (builtin.mode) {

@@ -22,8 +22,8 @@ When making tradeoffs, in order:
 
 - Targeted tests: `zig build test -Dtest-filter=<codec>`
 - Prefer `zig build test-lib-vt -Dtest-filter=<codec>` when practical;
-  this code ships in libghostty-vt.
-- Codecs must keep building for `wasm32-freestanding` (libghostty-vt):
+  this code ships in libtermi-vt.
+- Codecs must keep building for `wasm32-freestanding` (libtermi-vt):
   no libc, no `src/simd` (Highway) dependencies. Verify with
   `zig build -Demit-lib-vt -Dtarget=wasm32-freestanding -Doptimize=ReleaseSmall`.
 - Every codec needs a differential property suite: round-trip identity,
@@ -46,7 +46,7 @@ When making tradeoffs, in order:
 
 ## Benchmarking
 
-- Use `ghostty-bench +page-compression` (see `src/benchmark/AGENTS.md`
+- Use `termi-bench +page-compression` (see `src/benchmark/AGENTS.md`
   for the general workflow). Modes: `compress`, `decompress`, `store`,
   and `report` for ratio.
 - Build: `zig build -Demit-bench -Doptimize=ReleaseFast -Demit-macos-app=false`
@@ -55,7 +55,7 @@ When making tradeoffs, in order:
   Supplement with a text corpus and random bytes for worst cases, but
   weigh page corpora highest per the priorities above. Keep corpora
   outside the repository and reuse identical files across comparisons.
-- `ghostty-bench +scrollback-compression` measures the PageList
+- `termi-bench +scrollback-compression` measures the PageList
   transitions around the codec rather than the codec itself.
 - For fast iteration, keep codecs dependent only on `std` so a standalone
   harness can build them directly with `zig build-exe -O ReleaseFast` and
@@ -83,7 +83,7 @@ When making tradeoffs, in order:
 - Tests: `zig build test -Dtest-filter=lz4`. The differential suite is
   `lz4_differential.zig`; run the exhaustive version for any codec
   change:
-  `GHOSTTY_LZ4_SLOW=1 zig build test -Dtest-filter="lz4 differential"`
+  `TERMI_LZ4_SLOW=1 zig build test -Dtest-filter="lz4 differential"`
 - The compressor must keep the standard format restrictions (final five
   bytes literal, matches start at least twelve bytes before the end) so
   blocks stay consumable by optimized external decoders. The differential

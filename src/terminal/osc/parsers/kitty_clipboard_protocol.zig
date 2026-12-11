@@ -327,12 +327,12 @@ test "OSC: 5522: password 1" {
     var p: Parser = .init(testing.allocator);
     defer p.deinit();
 
-    const input = "5522;pw=R2hvc3R0eQ==:name=Qk9CUiBLVVJXQQ==";
+    const input = "5522;pw=VGVybWk=:name=Qk9CUiBLVVJXQQ==";
     for (input) |ch| p.next(ch);
 
     const cmd = p.end('\x1b').?.*;
     try testing.expect(cmd == .kitty_clipboard_protocol);
-    try testing.expectEqualStrings("R2hvc3R0eQ==", cmd.kitty_clipboard_protocol.readOption(.pw).?);
+    try testing.expectEqualStrings("VGVybWk=", cmd.kitty_clipboard_protocol.readOption(.pw).?);
     try testing.expectEqualStrings("Qk9CUiBLVVJXQQ==", cmd.kitty_clipboard_protocol.readOption(.name).?);
 }
 
@@ -342,12 +342,12 @@ test "OSC: 5522: password 2" {
     var p: Parser = .init(testing.allocator);
     defer p.deinit();
 
-    const input = "5522;password=R2hvc3R0eQ==";
+    const input = "5522;password=VGVybWk=";
     for (input) |ch| p.next(ch);
 
     const cmd = p.end('\x1b').?.*;
     try testing.expect(cmd == .kitty_clipboard_protocol);
-    try testing.expectEqualStrings("R2hvc3R0eQ==", cmd.kitty_clipboard_protocol.readOption(.password).?);
+    try testing.expectEqualStrings("VGVybWk=", cmd.kitty_clipboard_protocol.readOption(.password).?);
 }
 
 test "OSC: 5522: example 1" {
@@ -378,12 +378,12 @@ test "OSC: 5522: example 2" {
     var p: Parser = .init(testing.allocator);
     defer p.deinit();
 
-    const input = "5522;type=read:mime=dGV4dC9wbGFpbg==;R2hvc3R0eQ==";
+    const input = "5522;type=read:mime=dGV4dC9wbGFpbg==;VGVybWk=";
     for (input) |ch| p.next(ch);
 
     const cmd = p.end('\x1b').?.*;
     try testing.expect(cmd == .kitty_clipboard_protocol);
-    try testing.expectEqualStrings("R2hvc3R0eQ==", cmd.kitty_clipboard_protocol.payload.?);
+    try testing.expectEqualStrings("VGVybWk=", cmd.kitty_clipboard_protocol.payload.?);
     try testing.expect(cmd.kitty_clipboard_protocol.readOption(.id) == null);
     try testing.expect(cmd.kitty_clipboard_protocol.readOption(.loc) == null);
     try testing.expectEqualStrings("dGV4dC9wbGFpbg==", cmd.kitty_clipboard_protocol.readOption(.mime).?);
@@ -444,12 +444,12 @@ test "OSC: 5522: example 5" {
     var p: Parser = .init(testing.allocator);
     defer p.deinit();
 
-    const input = "5522;type=wdata:mime=dGV4dC9wbGFpbg==;R2hvc3R0eQ==";
+    const input = "5522;type=wdata:mime=dGV4dC9wbGFpbg==;VGVybWk=";
     for (input) |ch| p.next(ch);
 
     const cmd = p.end('\x1b').?.*;
     try testing.expect(cmd == .kitty_clipboard_protocol);
-    try testing.expectEqualStrings("R2hvc3R0eQ==", cmd.kitty_clipboard_protocol.payload.?);
+    try testing.expectEqualStrings("VGVybWk=", cmd.kitty_clipboard_protocol.payload.?);
     try testing.expect(cmd.kitty_clipboard_protocol.readOption(.id) == null);
     try testing.expect(cmd.kitty_clipboard_protocol.readOption(.loc) == null);
     try testing.expectEqualStrings("dGV4dC9wbGFpbg==", cmd.kitty_clipboard_protocol.readOption(.mime).?);

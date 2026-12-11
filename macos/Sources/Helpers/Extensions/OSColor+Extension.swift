@@ -1,7 +1,7 @@
 import Foundation
 import AppKit
 #if !DOCK_TILE_PLUGIN
-import GhosttyKit
+import TermiKit
 #endif
 
 extension NSColor {
@@ -76,7 +76,7 @@ extension NSColor {
 #if !DOCK_TILE_PLUGIN
 extension NSColor {
     /// Create a color from a Termi color.
-    convenience init(termi: ghostty_config_color_s) {
+    convenience init(termi: termi_config_color_s) {
         let red = Double(termi.r) / 255
         let green = Double(termi.g) / 255
         let blue = Double(termi.b) / 255

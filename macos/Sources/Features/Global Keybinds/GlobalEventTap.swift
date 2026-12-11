@@ -3,7 +3,7 @@ import ApplicationServices
 import CoreGraphics
 import Carbon
 import OSLog
-import GhosttyKit
+import TermiKit
 
 // Manages the event tap to monitor global events, currently only used for
 // global keybindings.
@@ -156,8 +156,8 @@ private func cgEventFlagsChangedHandler(
     guard let event: NSEvent = .init(cgEvent: cgEvent) else { return result }
 
     // Build our event input and call termi
-    let key_ev = event.termiKeyEvent(GHOSTTY_ACTION_PRESS)
-    if ghostty_app_key(termi, key_ev) {
+    let key_ev = event.termiKeyEvent(TERMI_ACTION_PRESS)
+    if termi_app_key(termi, key_ev) {
         GlobalEventTap.logger.info("global key event handled event=\(event, privacy: .public)")
         return nil
     }

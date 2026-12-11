@@ -7,7 +7,7 @@ const Config = @import("Config.zig");
 const HelpStrings = @import("HelpStrings.zig");
 const MetallibStep = @import("MetallibStep.zig");
 const UnicodeTables = @import("UnicodeTables.zig");
-const GhosttyFrameData = @import("GhosttyFrameData.zig");
+const TermiFrameData = @import("TermiFrameData.zig");
 const translate_c = @import("translate_c");
 
 config: *const Config,
@@ -16,11 +16,11 @@ options: *std.Build.Step.Options,
 help_strings: HelpStrings,
 metallib: ?*MetallibStep,
 unicode_tables: UnicodeTables,
-framedata: GhosttyFrameData,
+framedata: TermiFrameData,
 uucode_tables: std.Build.LazyPath,
 
 /// Singleton uucode module, instantiated once in `init` and reused
-/// everywhere so that ghostty and vaxis share the same compiled tables in
+/// everywhere so that termi and vaxis share the same compiled tables in
 /// each final binary instead of each linking its own copy.
 ///
 /// Sharing one instance is also a hard requirement (not just an
@@ -68,7 +68,7 @@ pub fn init(b: *std.Build, cfg: *const Config) !SharedDeps {
         break :blk uucode.namedLazyPath("tables.zig");
     };
 
-    // Instantiate the singleton uucode module that both ghostty and vaxis
+    // Instantiate the singleton uucode module that both termi and vaxis
     // import. See the doc comment on `uucode_mod`.
     const uucode_mod = b.dependency("uucode", .{
         .tables_path = uucode_tables,
@@ -135,7 +135,7 @@ fn initTarget(
 ) !void {
     // Update our metallib
     self.metallib = .create(b, .{
-        .name = "Ghostty",
+        .name = "Termi",
         .target = target,
         .sources = &.{b.path("src/renderer/shaders/shaders.metal")},
     });
@@ -184,7 +184,7 @@ pub fn add(
     step.root_module.addOptions("build_options", self.options);
 
     // Every exe needs the terminal options
-    self.config.terminalOptions(.ghostty, optimize).add(b, step.root_module);
+    self.config.terminalOptions(.termi, optimize).add(b, step.root_module);
 
     // Every exe needs the uucode module
     step.root_module.addImport("uucode", self.uucode_mod);
@@ -208,7 +208,7 @@ pub fn add(
         else => {},
     }
 
-    // POSIX C imports that are used throughout Ghostty on a general basis.
+    // POSIX C imports that are used throughout Termi on a general basis.
     // (note: errno is C stdlib but we just include it here because that's
     // where it's generally included otherwise)
     try translate_c.addImportToModule(b, "posix_c", step.root_module, .{
@@ -273,7 +273,7 @@ pub fn add(
         }
     }
 
-    // Libpng - Ghostty doesn't actually use this directly, its only used
+    // Libpng - Termi doesn't actually use this directly, its only used
     // through dependencies, so we only need to add it to our static
     // libs list if we're not using system integration. The dependencies
     // will handle linking it.
@@ -444,7 +444,7 @@ pub fn add(
 
         const metallib = self.metallib.?;
         metallib.output.addStepDependencies(&step.step);
-        step.root_module.addAnonymousImport("ghostty_metallib", .{
+        step.root_module.addAnonymousImport("termi_metallib", .{
             .root_source_file = metallib.output,
         });
     }

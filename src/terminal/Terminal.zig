@@ -309,9 +309,9 @@ pub const Options = struct {
     /// The total storage limit for Kitty images in bytes. Has no effect
     /// if kitty images are disabled at build-time.
     kitty_image_storage_limit: usize = switch (build_options.artifact) {
-        .ghostty => 320 * 1000 * 1000, // 320MB
+        .termi => 320 * 1000 * 1000, // 320MB
 
-        // libghostty we start with a much lower limit since this is an
+        // libtermi we start with a much lower limit since this is an
         // embedded library and we want to be more conservative with memory
         // usage by default.
         .lib => 10 * 1000 * 1000, // 10MB
@@ -2208,7 +2208,7 @@ pub fn semanticPrompt(
             // nested more deeply). If no aid is specified, treat as an
             // aid whose value is the empty string.
 
-            // Ghostty:
+            // Termi:
             // We don't currently do explicit command tracking in any way
             // so there is no need to terminate prior commands. We just
             // perform the `A` action.
@@ -2923,7 +2923,7 @@ pub fn compressionActivity(self: *const Terminal) u64 {
 
 /// The amount of compression work performed by `compress` before returning.
 ///
-/// The declaration order is part of the libghostty-vt C ABI. Removed values
+/// The declaration order is part of the libtermi-vt C ABI. Removed values
 /// must leave a `null` hole so later values retain their integer values.
 pub const CompressionMode = lib.Enum(lib.target, &.{
     "incremental",
@@ -2932,7 +2932,7 @@ pub const CompressionMode = lib.Enum(lib.target, &.{
 
 /// The scheduling result of a `compress` call.
 ///
-/// The declaration order is part of the libghostty-vt C ABI. Removed values
+/// The declaration order is part of the libtermi-vt C ABI. Removed values
 /// must leave a `null` hole so later values retain their integer values.
 pub const CompressionResult = lib.Enum(lib.target, &.{
     "unsupported",
@@ -4896,9 +4896,9 @@ test "Terminal: setTitle accepts its current value" {
     var t = try init(testing.io, testing.allocator, .{ .cols = 5, .rows = 1 });
     defer t.deinit(testing.allocator);
 
-    try t.setTitle("Ghostty");
+    try t.setTitle("Termi");
     try t.setTitle(t.getTitle().?);
-    try testing.expectEqualStrings("Ghostty", t.getTitle().?);
+    try testing.expectEqualStrings("Termi", t.getTitle().?);
 }
 
 /// Switch to the given screen type (alternate or primary).
@@ -5435,7 +5435,7 @@ test "Terminal: zero-width character at start" {
     try testing.expect(!t.isDirty(.{ .screen = .{ .x = 0, .y = 0 } }));
 }
 
-// https://github.com/ghostty-org/ghostty/pull/12581
+// upstream #12581
 test "Terminal: zero-width character attaches to pending wrap cell" {
     var t = try init(testing.io, testing.allocator, .{ .cols = 2, .rows = 2 });
     defer t.deinit(testing.allocator);
@@ -5475,7 +5475,7 @@ test "Terminal: caps zero-width codepoints attached to one cell" {
     );
 }
 
-// https://github.com/mitchellh/ghostty/issues/1400
+// upstream #1400
 test "Terminal: print single very long line" {
     var t = try init(testing.io, testing.allocator, .{ .rows = 5, .cols = 5 });
     defer t.deinit(testing.allocator);
@@ -5730,7 +5730,7 @@ test "Terminal: print multicodepoint grapheme, disabled mode 2027" {
     var t = try init(testing.io, testing.allocator, .{ .cols = 80, .rows = 80 });
     defer t.deinit(testing.allocator);
 
-    // https://github.com/mitchellh/ghostty/issues/289
+    // upstream #289
     // This is: 👨‍👩‍👧 (which may or may not render correctly)
     try t.print(0x1F468);
     try t.print(0x200D);
@@ -5898,7 +5898,7 @@ test "Terminal: print invalid VS16 non-grapheme" {
     var t = try init(testing.io, testing.allocator, .{ .cols = 80, .rows = 80 });
     defer t.deinit(testing.allocator);
 
-    // https://github.com/mitchellh/ghostty/issues/1482
+    // upstream #1482
     try t.print('x');
     try t.print(0xFE0F);
 
@@ -5937,7 +5937,7 @@ test "Terminal: invalid VS16 doesn't mark dirty" {
     try testing.expect(!t.isDirty(.{ .screen = .{ .x = 0, .y = 0 } }));
 }
 
-// https://github.com/ghostty-org/ghostty/pull/12596
+// upstream #12596
 test "Terminal: variation selectors apply to preceding codepoint" {
     var t = try init(testing.io, testing.allocator, .{ .cols = 5, .rows = 5 });
     defer t.deinit(testing.allocator);
@@ -5965,7 +5965,7 @@ test "Terminal: print multicodepoint grapheme, mode 2027" {
     // Enable grapheme clustering
     t.modes.set(.grapheme_cluster, true);
 
-    // https://github.com/mitchellh/ghostty/issues/289
+    // upstream #289
     // This is: 👨‍👩‍👧 (which may or may not render correctly)
     try t.print(0x1F468);
     try t.print(0x200D);
@@ -6139,7 +6139,7 @@ test "Terminal: multicodepoint grapheme marks dirty on every codepoint" {
     // Enable grapheme clustering
     t.modes.set(.grapheme_cluster, true);
 
-    // https://github.com/mitchellh/ghostty/issues/289
+    // upstream #289
     // This is: 👨‍👩‍👧 (which may or may not render correctly)
     try t.print(0x1F468);
     try testing.expect(t.isDirty(.{ .screen = .{ .x = 0, .y = 0 } }));
@@ -6836,7 +6836,7 @@ test "Terminal: print invalid VS16 grapheme" {
     // Enable grapheme clustering
     t.modes.set(.grapheme_cluster, true);
 
-    // https://github.com/mitchellh/ghostty/issues/1482
+    // upstream #1482
     try t.print('x');
     try t.print(0xFE0F); // invalid VS16
 
@@ -6868,7 +6868,7 @@ test "Terminal: print invalid VS16 with second char" {
     // Enable grapheme clustering
     t.modes.set(.grapheme_cluster, true);
 
-    // https://github.com/mitchellh/ghostty/issues/1482
+    // upstream #1482
     try t.print('x');
     try t.print(0xFE0F);
     try t.print('y');
@@ -7070,7 +7070,7 @@ test "Terminal: print invalid VS16 with second char (combining)" {
     // Enable grapheme clustering
     t.modes.set(.grapheme_cluster, true);
 
-    // https://github.com/mitchellh/ghostty/issues/1482
+    // upstream #1482
     try t.print('n');
     try t.print(0xFE0F); // invalid VS16
     try t.print(0x0303); // combining tilde
@@ -7135,7 +7135,7 @@ test "Terminal: overwrite multicodepoint grapheme clears grapheme data" {
     // Enable grapheme clustering
     t.modes.set(.grapheme_cluster, true);
 
-    // https://github.com/mitchellh/ghostty/issues/289
+    // upstream #289
     // This is: 👨‍👩‍👧 (which may or may not render correctly)
     try t.print(0x1F468);
     try t.print(0x200D);
@@ -7175,7 +7175,7 @@ test "Terminal: overwrite multicodepoint grapheme tail clears grapheme data" {
     // Enable grapheme clustering
     t.modes.set(.grapheme_cluster, true);
 
-    // https://github.com/mitchellh/ghostty/issues/289
+    // upstream #289
     // This is: 👨‍👩‍👧 (which may or may not render correctly)
     try t.print(0x1F468);
     try t.print(0x200D);
@@ -10380,7 +10380,7 @@ test "Terminal: eraseChars wide char splits proper cell boundaries" {
     var t = try init(io_impl, alloc, .{ .rows = 1, .cols = 30 });
     defer t.deinit(alloc);
 
-    // This is a test for a bug: https://github.com/ghostty-org/ghostty/issues/2817
+    // This is a test for a bug: upstream #2817
     // To explain the setup:
     // (1) We need our wide characters starting on an even (1-based) column.
     // (2) We need our cursor to be in the middle somewhere.
@@ -16399,7 +16399,7 @@ test "Terminal: fullReset preserves kitty graphics limits" {
     if (comptime !build_options.kitty_graphics) return error.SkipZigTest;
 
     const alloc = testing.allocator;
-    const temp_dir = "/tmp/ghostty-kitty-images";
+    const temp_dir = "/tmp/termi-kitty-images";
 
     var t = try init(testing.io, alloc, .{ .cols = 10, .rows = 10 });
     defer t.deinit(alloc);
@@ -16478,7 +16478,7 @@ test "Terminal: fullReset changes kitty dirty" {
     try testing.expect(t.screens.active.kitty_images.dirty != dirty);
 }
 
-// https://github.com/mitchellh/ghostty/issues/1607
+// upstream #1607
 test "Terminal: fullReset clears alt screen kitty keyboard state" {
     var t = try init(testing.io, testing.allocator, .{ .cols = 10, .rows = 10 });
     defer t.deinit(testing.allocator);
@@ -16679,7 +16679,7 @@ test "Terminal: softReset palette" {
     try testing.expectEqual(color.default[200], t.colors.palette.current[200]);
 }
 
-// https://github.com/mitchellh/ghostty/issues/272
+// upstream #272
 // This is also tested in depth in screen resize tests but I want to keep
 // this test around to ensure we don't regress at multiple layers.
 test "Terminal: resize less cols with wide char then print" {
@@ -16709,7 +16709,7 @@ test "Terminal: resize less cols without reflow cutting wide char tail" {
     try testing.expect(t.screens.active.pages.getCell(.{ .active = .{ .x = 1 } }).?.cell.isEmpty());
 }
 
-// https://github.com/mitchellh/ghostty/issues/723
+// upstream #723
 // This was found via fuzzing so its highly specific.
 test "Terminal: resize with left and right margin set" {
     const alloc = testing.allocator;
@@ -16750,7 +16750,7 @@ test "Terminal: resize without scrollback pull" {
     }
 }
 
-// https://github.com/mitchellh/ghostty/issues/1343
+// upstream #1343
 test "Terminal: resize with wraparound off" {
     const alloc = testing.allocator;
     const io_impl = testing.io;

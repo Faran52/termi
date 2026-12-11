@@ -74,7 +74,7 @@ pub const LoadingImage = struct {
     ///
     /// This can be used to restrict the type of images and other
     /// parameters for resource or security reasons. Note that depending
-    /// on how libghostty is compiled, some of these may be fully unsupported
+    /// on how libtermi is compiled, some of these may be fully unsupported
     /// and ignored (e.g. "file" on wasm32-freestanding).
     pub const Limits = struct {
         file: bool,
@@ -235,7 +235,7 @@ pub const LoadingImage = struct {
 
         // We unlink whatever name the client sent, as the Kitty protocol
         // requires. So a client can remove any shared memory object that
-        // Ghostty can open, including another app group's on macOS if it
+        // Termi can open, including another app group's on macOS if it
         // can guess the name. This applies to any name, not just ones
         // without a leading slash.
         defer file.close(io);
@@ -1016,9 +1016,9 @@ test "image load accepts shared memory names without a leading slash" {
     var buf: [32]u8 = undefined;
     const name = try std.fmt.bufPrintSentinel(&buf, "{s}{d}", .{
         if (comptime builtin.target.os.tag.isDarwin())
-            "ghostty.test/shm-"
+            "termi.test/shm-"
         else
-            "ghostty-test-shm-",
+            "termi-test-shm-",
         std.c.getpid(),
     }, 0);
     const data = "\x01\x02\x03";
@@ -1446,7 +1446,7 @@ test "image load: temporary file in /tmp on macOS" {
 
     const path = try std.fmt.allocPrint(
         alloc,
-        "/tmp/ghostty-test-{s}-tty-graphics-protocol-image.data",
+        "/tmp/termi-test-{s}-tty-graphics-protocol-image.data",
         .{tmp_dir.sub_path},
     );
     defer alloc.free(path);
