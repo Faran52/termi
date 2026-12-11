@@ -8,7 +8,8 @@ import SwiftUI
 /// This controller wraps SPUStandardUpdaterController to provide a simpler interface
 /// for managing updates with Termi's custom driver and delegate. It handles
 /// initialization, starting the updater, and provides the check for updates action.
-class UpdateController {
+@MainActor
+final class UpdateController {
     /// False until Termi publishes its own update feed. While false the updater
     /// never starts, update checks do nothing and the menu item is hidden.
     static let feedAvailable = false

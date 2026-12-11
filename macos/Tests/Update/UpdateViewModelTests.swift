@@ -4,6 +4,7 @@ import SwiftUI
 import Sparkle
 @testable import Termi
 
+@MainActor
 struct UpdateViewModelTests {
     // MARK: - Text Formatting Tests
 

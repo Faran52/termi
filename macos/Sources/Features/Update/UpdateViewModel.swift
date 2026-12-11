@@ -2,6 +2,7 @@ import Foundation
 import SwiftUI
 import Sparkle
 
+@MainActor
 class UpdateViewModel: ObservableObject {
     @Published var state: UpdateState = .idle
 
@@ -223,15 +224,18 @@ enum UpdateState: Equatable {
         }
     }
 
+    @MainActor
     var isCancellable: Bool {
         cancelAction != nil
     }
 
+    @MainActor
     func cancel() {
         cancelAction?()
     }
 
-    private var cancelAction: (() -> Void)? {
+    @MainActor
+    private var cancelAction: (@MainActor () -> Void)? {
         switch self {
         case .idle:
             nil
@@ -258,6 +262,7 @@ enum UpdateState: Equatable {
     /// - For available updates: begins installation
     /// - For ready-to-install: proceeds with installation
     /// - For installing: suppress termination warnings and restart
+    @MainActor
     mutating func confirm() {
         switch self {
         case .updateAvailable(let available):
@@ -299,21 +304,21 @@ enum UpdateState: Equatable {
     }
 
     struct NotFound {
-        let acknowledgement: () -> Void
+        let acknowledgement: @MainActor () -> Void
     }
 
     struct PermissionRequest {
         let request: SPUUpdatePermissionRequest
-        let reply: @Sendable (SUUpdatePermissionResponse) -> Void
+        let reply: @MainActor (SUUpdatePermissionResponse) -> Void
     }
 
     struct Checking {
-        let cancel: () -> Void
+        let cancel: @MainActor () -> Void
     }
 
     struct UpdateAvailable {
         let appcastItem: SUAppcastItem
-        let reply: @Sendable (SPUUserUpdateChoice) -> Void
+        let reply: @MainActor (SPUUserUpdateChoice) -> Void
 
         var releaseNotes: ReleaseNotes? {
             let currentCommit = Bundle.main.infoDictionary?["TermiCommit"] as? String
@@ -387,24 +392,24 @@ enum UpdateState: Equatable {
 
     struct Error {
         let error: any Swift.Error
-        let retry: () -> Void
-        let dismiss: () -> Void
+        let retry: @MainActor () -> Void
+        let dismiss: @MainActor () -> Void
     }
 
     struct Downloading {
-        let cancel: () -> Void
+        let cancel: @MainActor () -> Void
         let expectedLength: UInt64?
         let progress: UInt64
     }
 
-    struct Extracting {
+    struct Extracting: Sendable {
         let progress: Double
     }
 
     struct Installing {
         /// Non-nil if this state is triggered by auto update
         var appcastItem: SUAppcastItem?
-        let retryTerminatingApplication: () -> Void
+        let retryTerminatingApplication: @MainActor () -> Void
 
         var releaseNotes: ReleaseNotes? {
             guard let appcastItem else { return nil }

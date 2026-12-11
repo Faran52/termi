@@ -2,7 +2,8 @@ import Cocoa
 import Sparkle
 
 /// Implement the SPUUserDriver to modify our UpdateViewModel for custom presentation.
-class UpdateDriver: NSObject, SPUUserDriver {
+@MainActor
+final class UpdateDriver: NSObject, SPUUserDriver {
     let viewModel: UpdateViewModel
     let standard: SPUStandardUserDriver
 
