@@ -25,7 +25,7 @@ struct TerminalCommandPaletteView: View {
     @Binding var isPresented: Bool
 
     /// The configuration so we can lookup keyboard shortcuts.
-    @ObservedObject var termiConfig: Termi.Config
+    var termiConfig: Termi.Config
 
     /// The update view model for showing update commands.
     var updateViewModel: UpdateViewModel?

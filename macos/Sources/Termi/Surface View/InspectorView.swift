@@ -6,7 +6,7 @@ import TermiKit
 extension Termi {
     /// InspectableSurface is a type of Surface view that allows an inspector to be attached.
     struct InspectableSurface: View {
-        @EnvironmentObject var termi: Termi.App
+        @Environment(Termi.App.self) private var termi
 
         /// Same as SurfaceWrapper, see the doc comments there.
         @ObservedObject var surfaceView: SurfaceView

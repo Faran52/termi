@@ -22,7 +22,7 @@ extension Termi {
         // Observe SecureInput to detect when its enabled
         private let secureInput = SecureInput.shared
 
-        @EnvironmentObject private var termi: Termi.App
+        @Environment(Termi.App.self) private var termi
         @Environment(\.termiLastFocusedSurface) private var lastFocusedSurface
 
         private var isFocusedSurface: Bool {

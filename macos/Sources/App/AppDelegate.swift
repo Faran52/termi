@@ -7,7 +7,6 @@ import TermiKit
 
 @MainActor
 class AppDelegate: NSObject,
-                    ObservableObject,
                     NSApplicationDelegate,
                     UNUserNotificationCenterDelegate,
                     TermiAppDelegate {

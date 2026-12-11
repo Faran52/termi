@@ -13,7 +13,8 @@ protocol TermiAppDelegate: AnyObject {
 
 extension Termi {
     @MainActor
-    class App: ObservableObject {
+    @Observable
+    class App {
         enum Readiness: String {
             case loading, error, ready
         }
@@ -22,18 +23,18 @@ extension Termi {
         weak var delegate: TermiAppDelegate?
 
         /// The readiness value of the state.
-        @Published var readiness: Readiness = .loading
+        var readiness: Readiness = .loading
 
         /// The global app configuration. This defines the app level configuration plus any behavior
         /// for new windows, tabs, etc. Note that when creating a new window, it may inherit some
         /// configuration (i.e. font size) from the previously focused window. This would override this.
-        @Published private(set) var config: Config
+        private(set) var config: Config
 
         /// Preferred config file than the default ones
         private var configPath: String?
         /// The termi app instance. We only have one of these for the entire app, although I guess
         /// in theory you can have multiple... I don't know why you would...
-        @Published var app: termi_app_t? {
+        var app: termi_app_t? {
             didSet {
                 guard let old = oldValue else { return }
                 termi_app_free(old)
@@ -63,7 +64,7 @@ extension Termi {
             var runtime_cfg = termi_runtime_config_s(
                 userdata: Unmanaged.passUnretained(self).toOpaque(),
                 supports_selection_clipboard: true,
-                wakeup_cb: { userdata in App.wakeup(userdata) },
+                wakeup_cb: termiAppWakeup,
                 action_cb: { app, target, action in
                     MainActor.assumeIsolated { App.action(app!, target: target, action: action) }
                 },
@@ -2544,4 +2545,11 @@ extension Termi {
             }
         }
     }
+}
+
+/// The engine's wakeup callback. It runs on the IO and renderer threads, so it
+/// must be a global function: a closure written inside the main-actor `App.init`
+/// is inferred as main-actor isolated and traps when called off the main thread.
+private func termiAppWakeup(_ userdata: UnsafeMutableRawPointer?) {
+    Termi.App.wakeup(userdata)
 }

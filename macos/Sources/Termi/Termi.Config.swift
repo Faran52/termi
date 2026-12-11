@@ -3,7 +3,8 @@ import TermiKit
 
 extension Termi {
     /// Maps to a `termi_config_t` and the various operations on that.
-    class Config: ObservableObject {
+    @Observable
+    class Config {
         // The underlying C pointer to the Termi config structure. This
         // should never be accessed directly. Any operations on this should
         // be called from the functions on this or another class.

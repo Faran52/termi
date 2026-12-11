@@ -41,7 +41,7 @@ protocol TerminalViewModel: ObservableObject {
 
 /// The main terminal view. This terminal view supports splits.
 struct TerminalView<ViewModel: TerminalViewModel>: View {
-    @ObservedObject var termi: Termi.App
+    var termi: Termi.App
 
     // The required view model
     @ObservedObject var viewModel: ViewModel
@@ -84,7 +84,7 @@ struct TerminalView<ViewModel: TerminalViewModel>: View {
                     TerminalSplitTreeView(
                         tree: viewModel.surfaceTree,
                         action: { delegate?.performSplitAction($0) })
-                        .environmentObject(termi)
+                        .environment(termi)
                         .termiLastFocusedSurface(lastFocusedSurface)
                         .focused($focused)
                         .onAppear { self.focused = true }

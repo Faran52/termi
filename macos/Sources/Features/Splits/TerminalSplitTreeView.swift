@@ -45,7 +45,7 @@ struct TerminalSplitTreeView: View {
 }
 
 private struct TerminalSplitSubtreeView: View {
-    @EnvironmentObject var termi: Termi.App
+    @Environment(Termi.App.self) private var termi
 
     let node: SplitTree<Termi.SurfaceView>.Node
     var isRoot: Bool = false
