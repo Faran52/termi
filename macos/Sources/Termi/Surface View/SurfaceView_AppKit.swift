@@ -6,8 +6,10 @@ import UserNotifications
 import TermiKit
 
 extension Termi {
+    // @preconcurrency Codable: state restoration encodes and decodes surfaces on main through
+    // nonisolated NSCoder/Codable generics (SplitTree, CodableBridge); the runtime check asserts main.
     /// The NSView implementation for a terminal surface.
-    class SurfaceView: OSSurfaceView, Codable, Identifiable {
+    class SurfaceView: OSSurfaceView, @preconcurrency Codable, Identifiable {
         // The current title of the surface as defined by the pty. This can be
         // changed with escape codes.
         @Published private(set) var title: String = "" {
@@ -28,9 +30,12 @@ extension Termi {
 
                 // If we have a new progress report, start a timer to remove it after 15 seconds
                 if progressReport != nil {
+                    // Scheduled on the main run loop, so the block runs on main.
                     progressReportTimer = Timer.scheduledTimer(withTimeInterval: 15.0, repeats: false) { [weak self] _ in
-                        self?.progressReport = nil
-                        self?.progressReportTimer = nil
+                        MainActor.assumeIsolated {
+                            self?.progressReport = nil
+                            self?.progressReportTimer = nil
+                        }
                     }
                 }
             }
@@ -293,9 +298,12 @@ extension Termi {
             }
 
             // Set a timer to show the ghost emoji after 500ms if no title is set
+            // Scheduled on the main run loop, so the block runs on main.
             titleFallbackTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: false) { [weak self] _ in
-                if let self = self, self.title.isEmpty {
-                    self.title = "👻"
+                MainActor.assumeIsolated {
+                    if let self, self.title.isEmpty {
+                        self.title = "👻"
+                    }
                 }
             }
 
@@ -405,7 +413,7 @@ extension Termi {
             fatalError("init(coder:) is not supported for this view")
         }
 
-        deinit {
+        isolated deinit {
             // Resolve clipboard callback state while surfaceModel is still
             // alive. The request's weak SurfaceView reference is already nil
             // during deinit, so didSet passes this instance explicitly.
@@ -650,12 +658,15 @@ extension Termi {
                 withTimeInterval: 0.075,
                 repeats: false
             ) { [weak self] _ in
-                // Set the title if it wasn't manually set.
-                guard self?.titleFromTerminal == nil else {
-                    self?.titleFromTerminal = title
-                    return
+                // Scheduled on the main run loop, so the block runs on main.
+                MainActor.assumeIsolated {
+                    // Set the title if it wasn't manually set.
+                    guard self?.titleFromTerminal == nil else {
+                        self?.titleFromTerminal = title
+                        return
+                    }
+                    self?.title = title
                 }
-                self?.title = title
             }
         }
 
@@ -1946,7 +1957,7 @@ extension Termi.SurfaceView {
 
 // MARK: - NSTextInputClient
 
-extension Termi.SurfaceView: NSTextInputClient {
+extension Termi.SurfaceView: @MainActor NSTextInputClient {
     func hasMarkedText() -> Bool {
         return markedText.length > 0
     }
@@ -2195,7 +2206,7 @@ extension Termi.SurfaceView: NSTextInputClient {
 // MARK: Services
 
 // https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/SysServices/Articles/using.html
-extension Termi.SurfaceView: NSServicesMenuRequestor {
+extension Termi.SurfaceView: @MainActor NSServicesMenuRequestor {
     override func validRequestor(
         forSendType sendType: NSPasteboard.PasteboardType?,
         returnType: NSPasteboard.PasteboardType?
@@ -2445,8 +2456,8 @@ extension Termi.SurfaceView {
 /// Caches a value for some period of time, evicting it automatically when that time expires.
 /// We use this to cache our surface content. This probably should be extracted some day
 /// to a more generic helper.
-class CachedValue<T> {
-    private let lock = NSLock()
+@MainActor
+final class CachedValue<T> {
     private var value: T?
     private let fetch: () -> T
     private let duration: Duration
@@ -2457,24 +2468,18 @@ class CachedValue<T> {
         self.fetch = fetch
     }
 
-    deinit {
-        lock.lock()
+    isolated deinit {
         expiryTask?.cancel()
-        lock.unlock()
     }
 
     func get() -> T {
-        lock.lock()
-        defer { lock.unlock() }
-
         if let value {
             return value
         }
 
         // We don't have a value (or it expired). Fetch and store.
         let result = fetch()
-        let now = ContinuousClock.now
-        let expires = now + duration
+        let expires = ContinuousClock.now + duration
         self.value = result
 
         // Schedule a task to clear the value
@@ -2491,9 +2496,6 @@ class CachedValue<T> {
     }
 
     private func expire() {
-        lock.lock()
-        defer { lock.unlock() }
-
         value = nil
         expiryTask = nil
     }
