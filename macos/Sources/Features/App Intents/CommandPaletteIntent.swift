@@ -2,7 +2,6 @@ import AppKit
 import AppIntents
 
 /// App intent that invokes a command palette entry.
-@available(macOS 14.0, *)
 struct CommandPaletteIntent: AppIntent {
     static var title: LocalizedStringResource = "Invoke Command Palette Action"
 
@@ -19,10 +18,7 @@ struct CommandPaletteIntent: AppIntent {
     )
     var command: CommandEntity
 
-#if compiler(>=6.2)
-    @available(macOS 26.0, *)
     static var supportedModes: IntentModes = .background
-#endif
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<Bool> {

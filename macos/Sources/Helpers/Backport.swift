@@ -26,33 +26,21 @@ enum BackportKeyPressResult {
 
 extension Backport where Content: View {
     func pointerVisibility(_ v: BackportVisibility) -> some View {
-        if #available(macOS 15, *) {
-            return content.pointerVisibility(v.official)
-        } else {
-            return content
-        }
+        return content.pointerVisibility(v.official)
     }
 
     func pointerStyle(_ style: BackportPointerStyle?) -> some View {
-        if #available(macOS 15, *) {
-            return content.pointerStyle(style?.official)
-        } else {
-            return content
-        }
+        return content.pointerStyle(style?.official)
     }
 
     /// Backported onKeyPress that works on macOS 14+ and is a no-op on macOS 13.
     func onKeyPress(_ key: KeyEquivalent, action: @escaping (EventModifiers) -> BackportKeyPressResult) -> some View {
-        if #available(macOS 14, *) {
-            return content.onKeyPress(key, phases: .down, action: { keyPress in
-                switch action(keyPress.modifiers) {
-                case .handled: return .handled
-                case .ignored: return .ignored
-                }
-            })
-        } else {
-            return content
-        }
+        return content.onKeyPress(key, phases: .down, action: { keyPress in
+            switch action(keyPress.modifiers) {
+            case .handled: return .handled
+            case .ignored: return .ignored
+            }
+        })
     }
 }
 
@@ -61,7 +49,6 @@ enum BackportVisibility {
     case visible
     case hidden
 
-    @available(macOS 15, *)
     var official: Visibility {
         switch self {
         case .automatic: return .automatic
@@ -85,7 +72,6 @@ enum BackportPointerStyle {
     case resizeUpDown
     case resizeLeftRight
 
-    @available(macOS 15, *)
     var official: PointerStyle {
         switch self {
         case .default: return .default
@@ -107,7 +93,6 @@ enum BackportPointerStyle {
 enum BackportGlass {
     case regular, clear
 
-    @available(macOS 26, *)
     var official: Glass {
         switch self {
         case .regular: return .regular
@@ -145,30 +130,26 @@ struct BackportSelectionTextField: View {
     }
 
     var body: some View {
-        if #available(macOS 26, *) {
-            TextField(
-                titleKey,
-                text: _text,
-                selection: Binding(
-                    get: {
-                        if let textSelection {
-                            TextSelection(range: textSelection)
-                        } else {
-                            nil
-                        }
-                    },
-                    set: { selection in
-                        if let selection,
-                           case .selection(let range) = selection.indices {
-                            self.textSelection = range
-                        } else {
-                            self.textSelection = nil
-                        }
+        TextField(
+            titleKey,
+            text: _text,
+            selection: Binding(
+                get: {
+                    if let textSelection {
+                        TextSelection(range: textSelection)
+                    } else {
+                        nil
                     }
-                )
+                },
+                set: { selection in
+                    if let selection,
+                       case .selection(let range) = selection.indices {
+                        self.textSelection = range
+                    } else {
+                        self.textSelection = nil
+                    }
+                }
             )
-        } else {
-            TextField(titleKey, text: _text)
-        }
+        )
     }
 }

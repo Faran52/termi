@@ -22,16 +22,7 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
         case .native: "Terminal"
         case .hidden: "TerminalHiddenTitlebar"
         case .transparent: "TerminalTransparentTitlebar"
-        case .tabs:
-#if compiler(>=6.2)
-            if #available(macOS 26.0, *) {
-                "TerminalTabsTitlebarTahoe"
-            } else {
-                "TerminalTabsTitlebarVentura"
-            }
-#else
-            "TerminalTabsTitlebarVentura"
-#endif
+        case .tabs: "TerminalTabsTitlebarTahoe"
         }
 
         return nib
@@ -1581,25 +1572,23 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
         // find a better workaround. For now, this improves things dramatically.
         //
         // Reproduction: titlebar tabs, create two tabs, "move tab left"
-        if #available(macOS 26, *) {
-            if window is TitlebarTabsTahoeTerminalWindow {
-                // Move the tabs we pass over to the other side of our tab
-                // instead of moving our tab: removing the selected tab makes
-                // AppKit briefly show a neighbor.
-                if action.amount < 0 {
-                    for passed in tabbedWindows[finalIndex..<selectedIndex].reversed() {
-                        tabGroup.removeWindow(passed)
-                        selectedWindow.addTabbedWindowSafely(passed, ordered: .above)
-                    }
-                } else {
-                    for passed in tabbedWindows[(selectedIndex + 1)...finalIndex] {
-                        tabGroup.removeWindow(passed)
-                        selectedWindow.addTabbedWindowSafely(passed, ordered: .below)
-                    }
+        if window is TitlebarTabsTahoeTerminalWindow {
+            // Move the tabs we pass over to the other side of our tab
+            // instead of moving our tab: removing the selected tab makes
+            // AppKit briefly show a neighbor.
+            if action.amount < 0 {
+                for passed in tabbedWindows[finalIndex..<selectedIndex].reversed() {
+                    tabGroup.removeWindow(passed)
+                    selectedWindow.addTabbedWindowSafely(passed, ordered: .above)
                 }
-
-                return
+            } else {
+                for passed in tabbedWindows[(selectedIndex + 1)...finalIndex] {
+                    tabGroup.removeWindow(passed)
+                    selectedWindow.addTabbedWindowSafely(passed, ordered: .below)
+                }
             }
+
+            return
         }
 
         // Begin a group of window operations to minimize visual updates

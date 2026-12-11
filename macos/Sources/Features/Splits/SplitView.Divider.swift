@@ -62,24 +62,6 @@ extension SplitView {
                     .frame(width: visibleWidth, height: visibleHeight)
             }
             .backport.pointerStyle(pointerStyle)
-            .onHover { isHovered in
-                // macOS 15+ we use the pointerStyle helper which is much less
-                // error-prone versus manual NSCursor push/pop
-                if #available(macOS 15, *) {
-                    return
-                }
-
-                if isHovered {
-                    switch direction {
-                    case .horizontal:
-                        NSCursor.resizeLeftRight.push()
-                    case .vertical:
-                        NSCursor.resizeUpDown.push()
-                    }
-                } else {
-                    NSCursor.pop()
-                }
-            }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(axLabel)
             .accessibilityValue("\(Int(split * 100))%")

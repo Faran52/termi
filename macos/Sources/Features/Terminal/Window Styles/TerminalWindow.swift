@@ -473,7 +473,7 @@ class TerminalWindow: NSWindow {
         //
         // AppKit will relayout the frame when the font changes, that's
         // why we need this hack in the first place.
-        guard #available(macOS 26.0, *), titlebarFont != nil else {
+        guard titlebarFont != nil else {
             return
         }
 
@@ -683,11 +683,7 @@ extension TerminalWindow {
 
         /// Calculates the top padding based on toolbar visibility and macOS version
         fileprivate var accessoryTopPadding: CGFloat {
-            if #available(macOS 26.0, *) {
-                return hasToolbar ? 10 : 5
-            } else {
-                return hasToolbar ? 9 : 4
-            }
+            return hasToolbar ? 10 : 5
         }
     }
 

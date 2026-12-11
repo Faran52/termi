@@ -54,10 +54,6 @@ struct TerminalViewContainerTests {
         let config = MockConfig(backgroundBlur: .macosGlassRegular, backgroundColor: .clear, backgroundOpacity: 1)
         await view.termiConfigDidChange(config, preferredBackgroundColor: nil)
         try await Task.sleep(nanoseconds: UInt64(1e8)) // wait for the view to be setup if needed
-        if #available(macOS 26.0, *) {
-            #expect(view.glassEffectView != nil)
-        } else {
-            #expect(view.glassEffectView == nil)
-        }
+        #expect(view.glassEffectView != nil)
     }
 }

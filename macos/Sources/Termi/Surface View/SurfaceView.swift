@@ -461,11 +461,7 @@ extension Termi {
         }
 
         private var clipShape: some Shape {
-            if #available(macOS 26.0, *) {
-                return ConcentricRectangle(corners: .concentric(minimum: 8), isUniform: true)
-            } else {
-                return RoundedRectangle(cornerRadius: 8)
-            }
+            return ConcentricRectangle(corners: .concentric(minimum: 8), isUniform: true)
         }
 
         enum Corner {

@@ -46,18 +46,6 @@ class TransparentTitlebarTerminalWindow: TerminalWindow {
         }
     }
 
-    override func update() {
-        super.update()
-
-        // On macOS 13 to 15, we need to hide the NSVisualEffectView in order to allow our
-        // titlebar to be truly transparent.
-        if #unavailable(macOS 26) {
-            if !effectViewIsHidden {
-                hideEffectView()
-            }
-        }
-    }
-
     // MARK: Appearance
 
     override func syncAppearance(_ surfaceConfig: Termi.SurfaceView.DerivedConfig) {
@@ -74,14 +62,9 @@ class TransparentTitlebarTerminalWindow: TerminalWindow {
         // references changed (e.g. tabGroup is new).
         setupKVO()
 
-        if #available(macOS 26.0, *) {
-            syncAppearanceTahoe(surfaceConfig)
-        } else {
-            syncAppearanceVentura(surfaceConfig)
-        }
+        syncAppearanceTahoe(surfaceConfig)
     }
 
-    @available(macOS 26.0, *)
     private func syncAppearanceTahoe(_ surfaceConfig: Termi.SurfaceView.DerivedConfig) {
         // When we have transparency, we need to set the titlebar background to match the
         // window background but with opacity. The window background is set using the
@@ -116,21 +99,6 @@ class TransparentTitlebarTerminalWindow: TerminalWindow {
             }
         }
 
-    }
-
-    @available(macOS 13.0, *)
-    private func syncAppearanceVentura(_ surfaceConfig: Termi.SurfaceView.DerivedConfig) {
-        guard let titlebarContainer else { return }
-
-        // Setup the titlebar background color to match ours
-        titlebarContainer.wantsLayer = true
-        titlebarContainer.layer?.backgroundColor = preferredBackgroundColor?.cgColor
-
-        // See the docs for the function that sets this to true on why
-        effectViewIsHidden = false
-
-        // Necessary to not draw the border around the title
-        titlebarAppearsTransparent = true
     }
 
     @available(macOS 27.0, *)
@@ -222,29 +190,5 @@ class TransparentTitlebarTerminalWindow: TerminalWindow {
                 self.syncAppearance(lastSurfaceConfig)
             }
         }
-    }
-
-    // MARK: macOS 13 to 15
-
-    // We only need to set this once, but need to do it after the window has been created in order
-    // to determine if the theme is using a very dark background, in which case we don't want to
-    // remove the effect view if the default tab bar is being used since the effect created in
-    // `updateTabsForVeryDarkBackgrounds` creates a confusing visual design.
-    private var effectViewIsHidden = false
-
-    private func hideEffectView() {
-        guard !effectViewIsHidden else { return }
-
-        // By hiding the visual effect view, we allow the window's (or titlebar's in this case)
-        // background color to show through. If we were to set `titlebarAppearsTransparent` to true
-        // the selected tab would look fine, but the unselected ones and new tab button backgrounds
-        // would be an opaque color. When the titlebar isn't transparent, however, the system applies
-        // a compositing effect to the unselected tab backgrounds, which makes them blend with the
-        // titlebar's/window's background.
-        if let effectView = titlebarContainer?.descendants(withClassName: "NSVisualEffectView").first {
-            effectView.isHidden = true
-        }
-
-        effectViewIsHidden = true
     }
 }
