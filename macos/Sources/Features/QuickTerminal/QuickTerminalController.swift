@@ -97,7 +97,7 @@ class QuickTerminalController: BaseTerminalController {
         fatalError("init(coder:) is not supported for this view")
     }
 
-    deinit {
+    isolated deinit {
         // Remove all of our notificationcenter subscriptions
         let center = NotificationCenter.default
         center.removeObserver(self)
@@ -593,12 +593,15 @@ class QuickTerminalController: BaseTerminalController {
                 terminalSize: derivedConfig.quickTerminalSize,
                 closedFrame: window.frame)
         }, completionHandler: {
-            // This causes the window to be removed from the screen list and macOS
-            // handles what should be focused next.
-            window.orderOut(self)
-            // If our application is hidden previously, we hide it again
-            if (NSApp.delegate as? AppDelegate)?.hiddenState != nil {
-                NSApp.hide(nil)
+            // AppKit runs animation completion handlers on the main thread.
+            MainActor.assumeIsolated {
+                // This causes the window to be removed from the screen list and macOS
+                // handles what should be focused next.
+                window.orderOut(self)
+                // If our application is hidden previously, we hide it again
+                if (NSApp.delegate as? AppDelegate)?.hiddenState != nil {
+                    NSApp.hide(nil)
+                }
             }
         })
     }
@@ -770,7 +773,8 @@ class QuickTerminalController: BaseTerminalController {
 
     /// Hides the dock globally (not just NSApp). This is only used if the quick terminal is
     /// in a conflicting position with the dock.
-    private class HiddenDock {
+    @MainActor
+    private final class HiddenDock {
         let previousAutoHide: Bool
         private var hidden: Bool = false
 
@@ -778,7 +782,7 @@ class QuickTerminalController: BaseTerminalController {
             previousAutoHide = Dock.autoHideEnabled
         }
 
-        deinit {
+        isolated deinit {
             restore()
         }
 
