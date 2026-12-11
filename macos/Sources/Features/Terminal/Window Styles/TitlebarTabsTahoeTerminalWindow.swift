@@ -13,11 +13,8 @@ class TitlebarTabsTahoeTerminalWindow: TransparentTitlebarTerminalWindow, NSTool
     /// the native tabs back into the menu bar.
     override var supportsUpdateAccessory: Bool { false }
 
-    deinit {
-        // AppKit releases windows on the main thread; isolated deinit needs macOS 15.4.
-        MainActor.assumeIsolated {
-            tabBarObserver = nil
-        }
+    isolated deinit {
+        tabBarObserver = nil
     }
 
     // MARK: NSWindow

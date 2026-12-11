@@ -70,13 +70,9 @@ final class TabTitleEditor: NSObject, NSTextFieldDelegate {
         }
     }
 
-    deinit {
-        // The editor belongs to its window, which AppKit releases on the main thread;
-        // isolated deinit needs macOS 15.4.
-        MainActor.assumeIsolated {
-            if let eventMonitor {
-                NSEvent.removeMonitor(eventMonitor)
-            }
+    isolated deinit {
+        if let eventMonitor {
+            NSEvent.removeMonitor(eventMonitor)
         }
     }
 

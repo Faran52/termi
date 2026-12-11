@@ -126,11 +126,9 @@ extension Termi {
             self.readiness = .ready
         }
 
-        deinit {
-            // The app delegate owns the only App for the life of the process and releases it on
-            // the main thread; isolated deinit needs macOS 15.4, so check main isolation instead.
+        isolated deinit {
             // This will force the didSet callbacks to run which free.
-            MainActor.assumeIsolated { self.app = nil }
+            self.app = nil
             NotificationCenter.default.removeObserver(self)
         }
 
