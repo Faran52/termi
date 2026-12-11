@@ -1063,6 +1063,7 @@ extension Termi {
     /// will lose focus. There has to be some nice SwiftUI-native way to fix this but I can't
     /// figure it out so we're going to do this hacky thing to bring focus back to the terminal
     /// that should have it.
+    @MainActor
     static func moveFocus(
         to: SurfaceView,
         from: SurfaceView? = nil,
@@ -1086,31 +1087,37 @@ extension Termi {
             0.05
         }
 
-        let work: DispatchWorkItem = .init {
-            // If the callback runs before the surface is attached to a view
-            // then the window will be nil. We just reschedule in that case.
-            guard let window = to.window else {
-                moveFocus(to: to, from: from, delay: nextDelay)
-                return
-            }
-
-            // If we had a previously focused node and its not where we're sending
-            // focus, make sure that we explicitly tell it to lose focus. In theory
-            // we should NOT have to do this but the focus callback isn't getting
-            // called for some reason.
-            if let from = from {
-                _ = from.resignFirstResponder()
-            }
-
-            window.makeFirstResponder(to)
-        }
-
-        let queue = DispatchQueue.main
+        // Same-thread deferral on purpose: the focus change must land after the
+        // current layout pass (and after the given delay).
         if let delay {
-            queue.asyncAfter(deadline: .now() + delay, execute: work)
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                applyFocus(to: to, from: from, nextDelay: nextDelay)
+            }
         } else {
-            queue.async(execute: work)
+            DispatchQueue.main.async {
+                applyFocus(to: to, from: from, nextDelay: nextDelay)
+            }
         }
+    }
+
+    @MainActor
+    private static func applyFocus(to: SurfaceView, from: SurfaceView?, nextDelay: TimeInterval) {
+        // If the callback runs before the surface is attached to a view
+        // then the window will be nil. We just reschedule in that case.
+        guard let window = to.window else {
+            moveFocus(to: to, from: from, delay: nextDelay)
+            return
+        }
+
+        // If we had a previously focused node and its not where we're sending
+        // focus, make sure that we explicitly tell it to lose focus. In theory
+        // we should NOT have to do this but the focus callback isn't getting
+        // called for some reason.
+        if let from = from {
+            _ = from.resignFirstResponder()
+        }
+
+        window.makeFirstResponder(to)
     }
 }
 
@@ -1123,7 +1130,7 @@ private struct TermiSurfaceViewKey: EnvironmentKey {
 private struct TermiLastFocusedSurfaceKey: EnvironmentKey {
     /// Optional read-only last-focused surface reference. If a surface view is currently focused this
     /// is equal to the currently focused surface.
-    static let defaultValue: Weak<Termi.SurfaceView>? = nil
+    static var defaultValue: Weak<Termi.SurfaceView>? { nil }
 }
 
 extension EnvironmentValues {

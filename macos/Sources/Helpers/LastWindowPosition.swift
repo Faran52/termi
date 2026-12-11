@@ -1,7 +1,8 @@
 import Cocoa
 
 /// Manages the persistence and restoration of window positions across app launches.
-class LastWindowPosition {
+@MainActor
+final class LastWindowPosition {
     static let shared = LastWindowPosition()
 
     private let positionKey = "NSWindowLastPosition"

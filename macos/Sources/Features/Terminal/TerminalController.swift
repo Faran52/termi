@@ -130,7 +130,7 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
         fatalError("init(coder:) is not supported for this view")
     }
 
-    deinit {
+    isolated deinit {
         // Remove all of our notificationcenter subscriptions
         let center = NotificationCenter.default
         center.removeObserver(self)
@@ -1778,6 +1778,7 @@ extension TerminalController {
         /// A content size, set with `window.setContentSize`
         case contentIntrinsicSize
 
+        @MainActor
         func isChanged(for window: NSWindow) -> Bool {
             switch self {
             case .frame(let rect):
@@ -1791,6 +1792,7 @@ extension TerminalController {
             }
         }
 
+        @MainActor
         func apply(to window: NSWindow) {
             switch self {
             case .frame(let rect):

@@ -1,6 +1,7 @@
 import SwiftUI
 
 /// This delegate is notified of the completion result of the clipboard confirmation dialog.
+@MainActor
 protocol ClipboardConfirmationViewDelegate: AnyObject {
     func clipboardConfirmationComplete(_ action: ClipboardConfirmationView.Action, remember: Bool)
 }

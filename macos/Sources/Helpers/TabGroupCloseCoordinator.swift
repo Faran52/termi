@@ -6,7 +6,8 @@ import AppKit
 /// an entire window (with all its tabs). When macOS native tabs are used, close
 /// operations can be ambiguous - this coordinator tracks close requests across
 /// multiple windows in a tab group to determine the user's intent.
-class TabGroupCloseCoordinator {
+@MainActor
+final class TabGroupCloseCoordinator {
     /// The scope of a close operation.
     enum CloseScope {
         case tab
@@ -14,6 +15,7 @@ class TabGroupCloseCoordinator {
     }
 
     /// Protocol that window controllers must implement to use the coordinator.
+    @MainActor
     protocol Controller {
         /// The tab group close coordinator instance for this controller.
         var tabGroupCloseCoordinator: TabGroupCloseCoordinator { get }
@@ -34,7 +36,7 @@ class TabGroupCloseCoordinator {
     /// Timer used to debounce close requests and determine intent.
     private var debounceTimer: Timer?
 
-    deinit {
+    isolated deinit {
         trigger(.tab)
     }
 
@@ -100,7 +102,8 @@ class TabGroupCloseCoordinator {
             withTimeInterval: Duration.milliseconds(100).timeInterval,
             repeats: false
         ) { [weak self] _ in
-            self?.trigger(.tab)
+            // Scheduled on the main run loop.
+            MainActor.assumeIsolated { self?.trigger(.tab) }
         }
     }
 
