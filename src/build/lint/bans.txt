@@ -1,0 +1,19 @@
+# "ban <text>" then "allow <path under src/>" for each file still allowed to use it.
+# Global allocators: pass an allocator in instead.
+ban heap.page_allocator
+allow cli/list_actions.zig
+allow crash/sentry.zig
+allow global.zig
+allow inspector/widgets/pagelist.zig
+allow os/TempDir.zig
+allow terminal/PageList.zig
+allow terminal/page.zig
+ban heap.c_allocator
+allow benchmark/cli.zig
+allow global.zig
+allow lib/allocator.zig
+allow main_build_data.zig
+allow main_termi.zig
+allow renderer/metal/Device.zig
+allow synthetic/cli.zig
+ban heap.raw_c_allocator

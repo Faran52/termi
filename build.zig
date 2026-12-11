@@ -60,6 +60,30 @@ pub fn build(b: *std.Build) !void {
         "Update translation files",
     );
 
+    // Architecture rules (src/build/lint) and zig fmt --check. Tests run it too.
+    const lint_step = b.step("lint", "Check architecture rules and formatting");
+    {
+        const lint_exe = b.addExecutable(.{
+            .name = "lint",
+            .root_module = b.createModule(.{
+                .root_source_file = b.path("src/build/lint/main.zig"),
+                .target = b.graph.host,
+            }),
+        });
+        const run = b.addRunArtifact(lint_exe);
+        run.setCwd(b.path("."));
+        run.addArgs(&.{ "src", "src/build/lint" });
+        run.has_side_effects = true;
+        lint_step.dependOn(&run.step);
+
+        const fmt = b.addFmt(.{
+            .paths = &.{ b.path("src"), b.path("pkg"), b.path("build.zig"), b.path("build.zig.zon") },
+            .check = true,
+        });
+        lint_step.dependOn(&fmt.step);
+        test_step.dependOn(lint_step);
+    }
+
     // Resources like terminfo, shell integration, themes, etc.
     const resources = try buildpkg.TermiResources.init(b, &config, &deps);
     const i18n = if (config.i18n) try buildpkg.TermiI18n.init(b, &config) else null;

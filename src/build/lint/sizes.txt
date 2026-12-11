@@ -1,0 +1,22 @@
+# Files allowed above 1500 non-test lines: "<path under src/> <cap>". A cap may only go down.
+Surface.zig 6663
+apprt/embedded.zig 2542
+cli/list_themes.zig 1822
+config/Config.zig 9960
+font/nerd_font_tables.zig 2366
+input/Binding.zig 2961
+renderer/generic.zig 3694
+terminal/PageList.zig 8174
+terminal/Screen.zig 4284
+terminal/Terminal.zig 5349
+terminal/formatter.zig 2473
+terminal/kitty/graphics_storage.zig 2413
+terminal/page.zig 2707
+terminal/render.zig 3390
+terminal/snapshot/grid.zig 1579
+terminal/snapshot/kitty.zig 2503
+terminal/stream.zig 4340
+terminal/stream_terminal.zig 2734
+terminal/tmux/viewer.zig 1705
+termio/Exec.zig 1829
+termio/stream_handler.zig 1948
