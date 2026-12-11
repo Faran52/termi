@@ -26,6 +26,7 @@ const cli = @import("../cli.zig");
 const conditional = @import("conditional.zig");
 const Conditional = conditional.Conditional;
 const file_load = @import("file_load.zig");
+const jsonpkg = @import("json.zig");
 const formatterpkg = @import("formatter.zig");
 const themepkg = @import("theme.zig");
 const url = @import("url.zig");
@@ -3703,8 +3704,15 @@ fn loadFsFile(self: *Config, alloc: Allocator, file: *std.Io.File, path: []const
     try self.loadReader(alloc, reader, path);
 }
 
-/// Load config from the given Reader.
+/// Load config from the given Reader. A path ending in `.json` is read as
+/// settings.json (see `json.zig`); anything else as key=value lines.
 fn loadReader(self: *Config, alloc: Allocator, reader: *std.Io.Reader, path: []const u8) !void {
+    if (std.ascii.endsWithIgnoreCase(path, ".json")) {
+        try self.loadJsonReader(alloc, reader, path);
+        try self.expandPaths(std.fs.path.dirname(path).?);
+        return;
+    }
+
     bom: {
         // If the file starts with a UTF-8 byte order mark, skip it.
         // https://en.wikipedia.org/wiki/Byte_order_mark#UTF-8
@@ -3718,6 +3726,86 @@ fn loadReader(self: *Config, alloc: Allocator, reader: *std.Io.Reader, path: []c
     var iter: cli.args.LineIterator = .{ .r = reader, .filepath = path };
     try self.loadIter(alloc, &iter);
     try self.expandPaths(std.fs.path.dirname(path).?);
+}
+
+/// Load settings.json from the given Reader. Invalid JSON adds one
+/// diagnostic and loads nothing from the file.
+fn loadJsonReader(self: *Config, alloc: Allocator, reader: *std.Io.Reader, path: []const u8) !void {
+    if (self._arena == null) self._arena = .init(alloc);
+    const arena = self._arena.?.allocator();
+
+    const input = reader.allocRemaining(arena, .limited(16 * 1024 * 1024)) catch |err| switch (err) {
+        error.OutOfMemory => return error.OutOfMemory,
+        else => {
+            try self._diagnostics.append(arena, .{
+                .message = try arena.printSentinel("could not read the file: {}", .{err}, 0),
+                .location = .{ .file = .{ .path = try arena.dupe(u8, path), .line = 0 } },
+            });
+            return;
+        },
+    };
+
+    var parse_err: jsonpkg.ParseError = .{};
+    const entries = jsonpkg.parse(arena, input, &parse_err) catch |err| switch (err) {
+        error.OutOfMemory => return error.OutOfMemory,
+        error.InvalidJson => {
+            try self._diagnostics.append(arena, .{
+                .message = try arena.dupeSentinel(u8, parse_err.message, 0),
+                .location = .{ .file = .{ .path = try arena.dupe(u8, path), .line = parse_err.line } },
+            });
+            return;
+        },
+    };
+
+    var iter: jsonpkg.Iterator = .{ .entries = entries, .filepath = path };
+    try self.loadIter(alloc, &iter);
+}
+
+test "load settings.json" {
+    const testing = std.testing;
+    const alloc = testing.allocator;
+
+    const data =
+        \\{
+        \\  // comment
+        \\  "abnormal-command-exit-runtime": 2500,
+        \\  "font-family": ["A", "B"],
+        \\  "window-padding-balance": true,
+        \\  "palette": { "0": "#112233" },
+        \\  "no-such-key": 1,
+        \\}
+    ;
+    var reader: std.Io.Reader = .fixed(data);
+    var cfg = try Config.default(alloc);
+    defer cfg.deinit();
+    try cfg.loadReader(alloc, &reader, "/home/termi/.config/termi/settings.json");
+    try cfg.finalize();
+
+    try testing.expectEqual(2500, cfg.@"abnormal-command-exit-runtime");
+    try testing.expectEqual(2, cfg.@"font-family".list.items.len);
+    try testing.expectEqualStrings("B", cfg.@"font-family".list.items[1]);
+    try testing.expectEqual(.true, cfg.@"window-padding-balance");
+    try testing.expectEqual(0x11, cfg.palette.value[0].r);
+
+    // The unknown key is reported at its line.
+    const items = cfg._diagnostics.items();
+    try testing.expectEqual(1, items.len);
+    try testing.expectEqualStrings("no-such-key", items[0].key);
+    try testing.expectEqual(7, items[0].location.file.line);
+}
+
+test "load settings.json: invalid JSON is one diagnostic" {
+    const testing = std.testing;
+    const alloc = testing.allocator;
+
+    var reader: std.Io.Reader = .fixed("{\n  \"font-size\": 14\n  \"x\": 1\n}");
+    var cfg = try Config.default(alloc);
+    defer cfg.deinit();
+    try cfg.loadReader(alloc, &reader, "/home/termi/.config/termi/settings.json");
+
+    const items = cfg._diagnostics.items();
+    try testing.expectEqual(1, items.len);
+    try testing.expectEqual(3, items[0].location.file.line);
 }
 
 test "handle bom in config files" {
