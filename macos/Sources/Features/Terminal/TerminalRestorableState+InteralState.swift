@@ -19,6 +19,7 @@ extension TerminalRestorableState {
 }
 
 extension TerminalRestorableState.InternalState where ViewType == Termi.SurfaceView {
+    @MainActor
     init(from controller: TerminalController) {
         self.init(
             focusedSurface: controller.focusedSurface?.id.uuidString,

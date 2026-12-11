@@ -84,6 +84,7 @@ final class TerminalRestorableState: TerminalRestorable {
     /// we use an internal type to perform migration and tests
     private let internalState: InternalState<Termi.SurfaceView>
 
+    @MainActor
     init(from controller: TerminalController) {
         internalState = .init(from: controller)
     }

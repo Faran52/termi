@@ -1,6 +1,7 @@
 import AppKit
 
 /// Delegate used by ``TabTitleEditor`` to resolve tab-specific behavior.
+@MainActor
 protocol TabTitleEditorDelegate: AnyObject {
     /// Returns whether inline rename should be allowed for the given tab window.
     func tabTitleEditor(
@@ -35,6 +36,7 @@ protocol TabTitleEditorDelegate: AnyObject {
 }
 
 /// Handles inline tab title editing for native AppKit window tabs.
+@MainActor
 final class TabTitleEditor: NSObject, NSTextFieldDelegate {
     /// Host window containing the tab bar where editing occurs.
     private weak var hostWindow: NSWindow?
@@ -69,8 +71,12 @@ final class TabTitleEditor: NSObject, NSTextFieldDelegate {
     }
 
     deinit {
-        if let eventMonitor {
-            NSEvent.removeMonitor(eventMonitor)
+        // The editor belongs to its window, which AppKit releases on the main thread;
+        // isolated deinit needs macOS 15.4.
+        MainActor.assumeIsolated {
+            if let eventMonitor {
+                NSEvent.removeMonitor(eventMonitor)
+            }
         }
     }
 
@@ -375,6 +381,7 @@ private extension TabTitleEditor {
 }
 
 private extension TabTitleEditor {
+    @MainActor
     struct TabUIState {
         /// Original hidden state for title labels that are temporarily hidden while editing.
         let labels: [(label: NSTextField, wasHidden: Bool)]

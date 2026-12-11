@@ -17,6 +17,7 @@ struct QuickTerminalRestorableState: TerminalRestorable {
 
     private let internalState: InternalState<Termi.SurfaceView>
 
+    @MainActor
     init(from controller: QuickTerminalController) {
         controller.saveScreenState(exitFullscreen: true)
         self.internalState = .init(from: controller)
@@ -48,6 +49,7 @@ extension QuickTerminalRestorableState {
 }
 
 extension QuickTerminalRestorableState.InternalState where ViewType == Termi.SurfaceView {
+    @MainActor
     init(from controller: QuickTerminalController) {
         self.init(
             focusedSurface: controller.focusedSurface?.id.uuidString,

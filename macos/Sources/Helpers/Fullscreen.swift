@@ -11,6 +11,7 @@ enum FullscreenMode: String, Codable {
     /// Initializes the fullscreen style implementation for the mode. This will not toggle any
     /// fullscreen properties. This may fail if the window isn't configured properly for a given
     /// mode.
+    @MainActor
     func style(for window: NSWindow) -> FullscreenStyle? {
         switch self {
         case .native:
@@ -29,6 +30,7 @@ enum FullscreenMode: String, Codable {
 }
 
 /// Protocol that must be implemented by all fullscreen styles.
+@MainActor
 protocol FullscreenStyle {
     var delegate: FullscreenDelegate? { get set }
     var fullscreenMode: FullscreenMode { get }
@@ -40,6 +42,7 @@ protocol FullscreenStyle {
 }
 
 /// Delegate that can be implemented for fullscreen implementations.
+@MainActor
 protocol FullscreenDelegate: AnyObject {
     /// Called whenever the fullscreen state changed. You can call isFullscreen to see
     /// the current state.
@@ -47,6 +50,7 @@ protocol FullscreenDelegate: AnyObject {
 }
 
 /// The base class for fullscreen implementations, cannot be used as a FullscreenStyle on its own.
+@MainActor
 class FullscreenBase {
     let window: NSWindow
     weak var delegate: FullscreenDelegate?
@@ -389,6 +393,7 @@ class NonNativeFullscreen: FullscreenBase, FullscreenStyle {
     }
 
     /// The state that must be saved for non-native fullscreen to exit fullscreen.
+    @MainActor
     class SavedState {
         let screenID: UInt32?
         let tabGroup: NSWindowTabGroup?
