@@ -17,7 +17,7 @@ extension Termi {
             return result
         }
 
-        private static let quoteUnsafe = /[^\w@%+=:,.\/-]/
+        private static var quoteUnsafe: Regex<Substring> { /[^\w@%+=:,.\/-]/ }
 
         /// Returns a copy of the string quoted so that a shell treats it as a
         /// single, literal argument.

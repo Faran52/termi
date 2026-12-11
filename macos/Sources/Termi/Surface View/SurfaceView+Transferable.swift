@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 
 /// Conformance to `Transferable` enables drag-and-drop.
 extension Termi.SurfaceView: Transferable {
-    static var transferRepresentation: some TransferRepresentation {
+    nonisolated static var transferRepresentation: some TransferRepresentation {
         DataRepresentation(contentType: .termiSurfaceId) { surface in
             withUnsafeBytes(of: surface.id.uuid) { Data($0) }
         } importing: { data in

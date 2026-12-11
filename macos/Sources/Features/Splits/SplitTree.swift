@@ -352,6 +352,7 @@ extension SplitTree {
     /// Ignores x/y coordinates and assumes views are laid out in a perfect grid.
     /// Also ignores any possible padding between views.
     /// - Returns: The total width and height needed to contain all views
+    @MainActor
     func viewBounds() -> CGSize {
         guard let root else { return .zero }
         return root.viewBounds()
@@ -800,6 +801,7 @@ extension SplitTree.Node {
     /// Returns the total bounds of this subtree using NSView bounds.
     /// Ignores x/y coordinates and assumes views are laid out in a perfect grid.
     /// - Returns: The total width and height needed to contain all views in this subtree
+    @MainActor
     func viewBounds() -> CGSize {
         switch self {
         case .leaf(let view):

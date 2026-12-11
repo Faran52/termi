@@ -2,7 +2,8 @@ import Cocoa
 import SwiftUI
 
 /// This helps manage the stateful nature of NSCursor hiding and unhiding.
-class Cursor {
+@MainActor
+enum Cursor {
     private static var counter: UInt = 0
 
     static var isVisible: Bool {

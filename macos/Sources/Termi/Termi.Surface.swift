@@ -38,7 +38,8 @@ extension Termi {
             // value so we don't capture `self` and then we detach it in a task.
             // We can't wait for the task to succeed so this will happen sometime
             // but that's okay.
-            let surface = self.surface
+            // The pointer is no longer reachable through self, so the task owns it exclusively.
+            nonisolated(unsafe) let surface = self.surface
             Task.detached { @MainActor in
                 termi_surface_free(surface)
             }

@@ -28,9 +28,8 @@ extension NSPasteboard.PasteboardType {
 
 extension NSPasteboard {
     /// The pasteboard to used for Termi selection.
-    static var termiSelection: NSPasteboard = {
-        NSPasteboard(name: .init("com.faran52.termi.selection"))
-    }()
+    /// AppKit returns the same pasteboard object for a name on every lookup.
+    static var termiSelection: NSPasteboard { NSPasteboard(name: .init("com.faran52.termi.selection")) }
 
     /// Gets the contents of the pasteboard as a string following a specific set of semantics.
     /// Does these things in order:

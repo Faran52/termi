@@ -16,7 +16,7 @@ extension NSScreen {
     // Returns true if the given screen has a visible dock. This isn't
     // point-in-time visible, this is true if the dock is always visible
     // AND present on this screen.
-    var hasDock: Bool {
+    @MainActor var hasDock: Bool {
         // If the dock autohides then we don't have a dock ever.
         if let dockAutohide = UserDefaults.termi.persistentDomain(forName: "com.apple.dock")?["autohide"] as? Bool {
             if dockAutohide { return false }

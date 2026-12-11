@@ -5,7 +5,7 @@ extension Termi {
     /// A preference key that propagates the ID of the SurfaceView currently being dragged,
     /// or nil if no surface is being dragged.
     struct DraggingSurfaceKey: PreferenceKey {
-        static var defaultValue: SurfaceView.ID?
+        static let defaultValue: SurfaceView.ID? = nil
 
         static func reduce(value: inout SurfaceView.ID?, nextValue: () -> SurfaceView.ID?) {
             value = nextValue() ?? value
@@ -105,7 +105,7 @@ extension Termi {
         /// Whether the current drag was cancelled by pressing escape.
         private var dragCancelledByEscape: Bool = false
 
-        deinit {
+        isolated deinit {
             if let escapeMonitor {
                 NSEvent.removeMonitor(escapeMonitor)
             }

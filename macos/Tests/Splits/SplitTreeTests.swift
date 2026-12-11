@@ -389,7 +389,7 @@ struct SplitTreeTests {
 
     // MARK: - View Bounds
 
-    @Test func viewBoundsReturnsLeafViewSize() {
+    @Test @MainActor func viewBoundsReturnsLeafViewSize() {
         let view1 = MockView()
         view1.frame = NSRect(x: 0, y: 0, width: 500, height: 300)
         let tree = SplitTree<MockView>(view: view1)
@@ -399,7 +399,7 @@ struct SplitTreeTests {
         #expect(bounds.height == 300)
     }
 
-    @Test func viewBoundsReturnsZeroForEmptyTree() {
+    @Test @MainActor func viewBoundsReturnsZeroForEmptyTree() {
         let tree = SplitTree<MockView>()
         let bounds = tree.viewBounds()
 
@@ -407,7 +407,7 @@ struct SplitTreeTests {
         #expect(bounds.height == 0)
     }
 
-    @Test func viewBoundsHorizontalSplit() throws {
+    @Test @MainActor func viewBoundsHorizontalSplit() throws {
         let view1 = MockView()
         let view2 = MockView()
         view1.frame = NSRect(x: 0, y: 0, width: 400, height: 300)
@@ -420,7 +420,7 @@ struct SplitTreeTests {
         #expect(bounds.height == 500)
     }
 
-    @Test func viewBoundsVerticalSplit() throws {
+    @Test @MainActor func viewBoundsVerticalSplit() throws {
         let view1 = MockView()
         let view2 = MockView()
         view1.frame = NSRect(x: 0, y: 0, width: 300, height: 200)

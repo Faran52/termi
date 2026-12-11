@@ -84,7 +84,7 @@ class TerminalViewContainer: NSView {
         if glassEffectView == nil {
             updateGlassEffectIfNeeded()
         } else {
-            DispatchQueue.main.async(execute: updateGlassEffectIfNeeded)
+            DispatchQueue.main.async { self.updateGlassEffectIfNeeded() }
         }
     }
 }

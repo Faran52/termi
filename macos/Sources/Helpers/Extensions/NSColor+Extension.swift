@@ -2,7 +2,8 @@ import AppKit
 
 extension NSColor {
     /// Using a color list let's us get localized names.
-    private static let appleColorList: NSColorList? = NSColorList(named: "Apple")
+    /// AppKit keeps named color lists loaded, so looking it up each time is cheap.
+    private static var appleColorList: NSColorList? { NSColorList(named: "Apple") }
 
     convenience init?(named name: String) {
         guard let colorList = Self.appleColorList,

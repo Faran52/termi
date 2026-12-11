@@ -174,7 +174,7 @@ private struct TerminalSplitLeaf: View {
             _ = provider.loadTransferable(type: Termi.SurfaceView.self) { [weak destinationSurface] result in
                 switch result {
                 case .success(let sourceSurface):
-                    DispatchQueue.main.async {
+                    Task { @MainActor [weak destinationSurface] in
                         // Don't allow dropping on self
                         guard let destinationSurface else { return }
                         guard sourceSurface !== destinationSurface else { return }

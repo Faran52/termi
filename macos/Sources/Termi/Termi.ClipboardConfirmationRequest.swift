@@ -70,6 +70,7 @@ extension Termi {
     /// libtermi state cannot leak when no UI is available to handle the
     /// notification. Cancellation is deferred because notification delivery
     /// occurs from inside the libtermi callback that created the request.
+    @MainActor
     final class ClipboardConfirmationRequest {
         private(set) weak var surface: SurfaceView?
 
@@ -109,7 +110,7 @@ extension Termi {
             self.completion = completion
         }
 
-        deinit {
+        isolated deinit {
             guard let surface, let completion else { return }
             self.completion = nil
             DispatchQueue.main.async {

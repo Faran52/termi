@@ -12,7 +12,8 @@ import OSLog
 // it. You have to yield secure input on application deactivation (because
 // it'll affect other apps) and reacquire on reactivation, and every enable
 // needs to be balanced with a disable.
-class SecureInput: ObservableObject {
+@MainActor
+final class SecureInput: ObservableObject {
     static let shared = SecureInput()
 
     private static let logger = Logger(
@@ -57,7 +58,7 @@ class SecureInput: ObservableObject {
             object: nil)
     }
 
-    deinit {
+    isolated deinit {
         NotificationCenter.default.removeObserver(self)
 
         // Reset our state so that we can ensure we set the proper secure input

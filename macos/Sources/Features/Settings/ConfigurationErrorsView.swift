@@ -1,5 +1,6 @@
 import SwiftUI
 
+@MainActor
 protocol ConfigurationErrorsViewModel: ObservableObject {
     var errors: [String] { get set }
 }

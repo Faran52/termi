@@ -95,7 +95,8 @@ class ExpiringUndoManager: UndoManager {
 /// - The specified duration expires
 /// - The ExpiringTarget instance is deallocated
 /// - The expire() method is called manually
-private class ExpiringTarget {
+@MainActor
+private final class ExpiringTarget {
     /// The actual target object for the undo operation, held weakly to avoid retain cycles.
     private(set) weak var target: AnyObject?
 
@@ -117,7 +118,8 @@ private class ExpiringTarget {
         self.timer = Timer.scheduledTimer(
             withTimeInterval: duration.timeInterval,
             repeats: false) { [weak self] _ in
-            self?.expire()
+            // Scheduled on the main run loop.
+            MainActor.assumeIsolated { self?.expire() }
         }
     }
 
@@ -132,17 +134,17 @@ private class ExpiringTarget {
         timer = nil
     }
 
-    deinit {
+    isolated deinit {
         expire()
     }
 }
 
 extension ExpiringTarget: Hashable, Equatable {
-    static func == (lhs: ExpiringTarget, rhs: ExpiringTarget) -> Bool {
+    nonisolated static func == (lhs: ExpiringTarget, rhs: ExpiringTarget) -> Bool {
         return lhs === rhs
     }
 
-    func hash(into hasher: inout Hasher) {
+    nonisolated func hash(into hasher: inout Hasher) {
         hasher.combine(ObjectIdentifier(self))
     }
 }

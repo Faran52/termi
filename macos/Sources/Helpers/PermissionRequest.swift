@@ -185,7 +185,7 @@ class PermissionRequest {
     /// Conforms to NSSecureCoding for safe archiving/unarchiving
     @objc(StoredPermission)
     private class StoredPermission: NSObject, NSSecureCoding {
-        static var supportsSecureCoding: Bool = true
+        static var supportsSecureCoding: Bool { true }
 
         let result: Bool
         let expiry: Date

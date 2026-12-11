@@ -39,7 +39,7 @@ extension Termi {
                 }
             }
             .onReceive(pubInspector) { onControlInspector($0) }
-            .onChange(of: surfaceView.inspectorVisible) { inspectorVisible in
+            .onChange(of: surfaceView.inspectorVisible) { _, inspectorVisible in
                 // When we show the inspector, we want to focus on the inspector.
                 // When we hide the inspector, we want to move focus back to the surface.
                 if inspectorVisible {
@@ -91,7 +91,7 @@ extension Termi {
     }
 
     /// Inspector view is the view for the surface inspector (similar to a web inspector).
-    class InspectorView: MTKView, NSTextInputClient {
+    class InspectorView: MTKView, @MainActor NSTextInputClient {
         let commandQueue: MTLCommandQueue
 
         var surfaceView: SurfaceView? {
@@ -143,7 +143,7 @@ extension Termi {
             fatalError("init(coder:) is not supported for this view")
         }
 
-        deinit {
+        isolated deinit {
             trackingAreas.forEach { removeTrackingArea($0) }
             NotificationCenter.default.removeObserver(self)
         }
