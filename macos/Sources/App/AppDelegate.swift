@@ -247,19 +247,13 @@ class AppDelegate: NSObject,
             matching: [.keyDown],
             handler: localEventHandler)
 
-        // Notifications
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(windowDidBecomeKey),
-            name: NSWindow.didBecomeKeyNotification,
-            object: nil
-        )
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(keyboardSelectionDidChange(_:)),
-            name: NSTextInputContext.keyboardSelectionDidChangeNotification,
-            object: nil
-        )
+        // System notifications.
+        messageObservers.observe(NSWindow.didBecomeKeyNotification) { [weak self] in
+            self?.windowDidBecomeKey($0)
+        }
+        messageObservers.observe(NSTextInputContext.keyboardSelectionDidChangeNotification) { [weak self] _ in
+            self?.keyboardSelectionDidChange()
+        }
 
         // Typed app messages.
         messageObservers.observe(Termi.Message.QuickTerminalVisibilityDidChange.self) { [weak self] in
@@ -672,7 +666,7 @@ class AppDelegate: NSObject,
         return event
     }
 
-    @objc private func windowDidBecomeKey(_ notification: Notification) {
+    private func windowDidBecomeKey(_ notification: Notification) {
         syncFloatOnTopMenu(notification.object as? NSWindow)
     }
 
@@ -688,7 +682,7 @@ class AppDelegate: NSObject,
         termiConfigDidChange(config: message.config)
     }
 
-    @MainActor @objc private func keyboardSelectionDidChange(_ notification: Notification) {
+    private func keyboardSelectionDidChange() {
         syncMenuShortcuts(termi.config)
         TerminalController.all.forEach { $0.relabelTabs() }
     }

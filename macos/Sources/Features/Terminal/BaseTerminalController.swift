@@ -161,12 +161,9 @@ class BaseTerminalController: NSWindowController,
         setupClipboardConfirmationObservation()
 
         // Setup our notifications for behaviors
-        let center = NotificationCenter.default
-        center.addObserver(
-            self,
-            selector: #selector(didChangeScreenParametersNotification),
-            name: NSApplication.didChangeScreenParametersNotification,
-            object: nil)
+        messageObservers.observe(NSApplication.didChangeScreenParametersNotification) { [weak self] _ in
+            self?.didChangeScreenParameters()
+        }
 
         // Typed messages: the app-wide config, and actions aimed at a surface in our tree.
         messageObservers.observe(Termi.Message.ConfigDidChange.self) { [weak self] in
@@ -216,7 +213,6 @@ class BaseTerminalController: NSWindowController,
         titleTask?.cancel()
         bellStateTask?.cancel()
         clipboardConfirmationTask?.cancel()
-        NotificationCenter.default.removeObserver(self)
         undoManager?.removeAllActions(withTarget: self)
         if let eventMonitor {
             NSEvent.removeMonitor(eventMonitor)
@@ -570,7 +566,7 @@ class BaseTerminalController: NSWindowController,
 
     // MARK: Notifications
 
-    @objc private func didChangeScreenParametersNotification(_ notification: Notification) {
+    private func didChangeScreenParameters() {
         // If we have a window that is visible and it is outside the bounds of the
         // screen then we clamp it back to within the screen.
         guard let window else { return }

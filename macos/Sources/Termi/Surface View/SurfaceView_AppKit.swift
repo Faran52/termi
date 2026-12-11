@@ -371,7 +371,6 @@ extension Termi {
 
             // Before we initialize the surface we want to register our notifications
             // so there is no window where we can't receive them.
-            let center = NotificationCenter.default
             // A drag can emit multiple selection changes. Debounce so screen
             // readers hear one announcement once the selection settles.
             messageObservers.observe(Termi.Message.SelectionDidChange.self, of: self) { [weak self] _ in
@@ -399,11 +398,9 @@ extension Termi {
                 // Bell state goes to true
                 self?.bell = true
             }
-            center.addObserver(
-                self,
-                selector: #selector(windowDidChangeScreen),
-                name: NSWindow.didChangeScreenNotification,
-                object: nil)
+            messageObservers.observe(NSWindow.didChangeScreenNotification) { [weak self] in
+                self?.windowDidChangeScreen($0)
+            }
 
             // Listen for local events that we need to know of outside of
             // single surface handlers.
@@ -452,10 +449,6 @@ extension Termi {
             // The needle task holds the search state; stop it with the view.
             searchNeedleTask?.cancel()
             accessibilitySelectionTask?.cancel()
-
-            // Remove all of our notificationcenter subscriptions
-            let center = NotificationCenter.default
-            center.removeObserver(self)
 
             // Remove our event monitor
             if let eventMonitor {
@@ -877,7 +870,7 @@ extension Termi {
             }
         }
 
-        @objc private func windowDidChangeScreen(notification: SwiftUI.Notification) {
+        private func windowDidChangeScreen(_ notification: Notification) {
             guard let window = self.window else { return }
             guard let object = notification.object as? NSWindow, window == object else { return }
             guard let screen = window.screen else { return }

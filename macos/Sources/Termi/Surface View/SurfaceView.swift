@@ -30,27 +30,22 @@ extension Termi {
         }
 
         var body: some View {
-            let center = NotificationCenter.default
-
             ZStack {
                 // We use a GeometryReader to get the frame bounds so that our metal surface
                 // is up to date. See TerminalSurfaceView for why we don't use the NSView
                 // resize callback.
                 GeometryReader { geo in
-                    let pubBecomeKey = center.publisher(for: NSWindow.didBecomeKeyNotification)
-                    let pubResign = center.publisher(for: NSWindow.didResignKeyNotification)
-
                     SurfaceRepresentable(view: surfaceView, size: geo.size)
                         .focused($surfaceFocus)
                         .focusedValue(\.termiSurfacePwd, surfaceView.pwd)
                         .focusedValue(\.termiSurfaceView, surfaceView)
                         .focusedValue(\.termiSurfaceCellSize, surfaceView.cellSize)
-                        .onReceive(pubBecomeKey) { notification in
+                        .onNotification(NSWindow.didBecomeKeyNotification) { notification in
                             guard let window = notification.object as? NSWindow else { return }
                             guard let surfaceWindow = surfaceView.window else { return }
                             windowFocus = surfaceWindow == window
                         }
-                        .onReceive(pubResign) { notification in
+                        .onNotification(NSWindow.didResignKeyNotification) { notification in
                             guard let window = notification.object as? NSWindow else { return }
                             guard let surfaceWindow = surfaceView.window else { return }
                             if surfaceWindow == window {
@@ -372,11 +367,7 @@ extension Termi {
                     .onChange(of: searchState.needle.text) {
                         searchState.writePasteboardNeedle()
                     }
-                    .onReceive(
-                        NotificationCenter.default.publisher(
-                            for: NSApplication.didBecomeActiveNotification
-                        )
-                    ) { _ in
+                    .onNotification(NSApplication.didBecomeActiveNotification) { _ in
                         // When the app becomes active, we want to check for external changes
                         // to our synced needle.
                         searchState.readPasteboardNeedle()

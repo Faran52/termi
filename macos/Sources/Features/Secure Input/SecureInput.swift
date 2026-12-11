@@ -42,26 +42,21 @@ final class SecureInput {
         global || scoped.contains(where: { $0.value })
     }
 
+    @ObservationIgnored private let observers = MessageObservers()
+
     private init() {
         // Add notifications for application active/resign so we can disable
         // secure input. This is only useful for global enabling of secure
         // input.
-        let center = NotificationCenter.default
-        center.addObserver(
-            self,
-            selector: #selector(onDidResignActive(notification:)),
-            name: NSApplication.didResignActiveNotification,
-            object: nil)
-        center.addObserver(
-            self,
-            selector: #selector(onDidBecomeActive(notification:)),
-            name: NSApplication.didBecomeActiveNotification,
-            object: nil)
+        observers.observe(NSApplication.didResignActiveNotification) { [weak self] _ in
+            self?.onDidResignActive()
+        }
+        observers.observe(NSApplication.didBecomeActiveNotification) { [weak self] _ in
+            self?.onDidBecomeActive()
+        }
     }
 
     isolated deinit {
-        NotificationCenter.default.removeObserver(self)
-
         // Reset our state so that we can ensure we set the proper secure input
         // system state
         scoped.removeAll()
@@ -108,7 +103,7 @@ final class SecureInput {
 
     // MARK: Notifications
 
-    @objc private func onDidBecomeActive(notification: NSNotification) {
+    private func onDidBecomeActive() {
         // We only want to re-enable if we're not already enabled and we
         // desire to be enabled.
         guard !enabled && desired else { return }
@@ -122,7 +117,7 @@ final class SecureInput {
         Self.logger.warning("secure input apply failed err=\(err, privacy: .public)")
     }
 
-    @objc private func onDidResignActive(notification: NSNotification) {
+    private func onDidResignActive() {
         // We only want to disable if we're enabled.
         guard enabled else { return }
         let err = DisableSecureEventInput()

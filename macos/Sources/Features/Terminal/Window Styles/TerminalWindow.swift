@@ -8,6 +8,12 @@ class TerminalWindow: NSWindow {
     /// Typed NotificationCenter observations; subclasses add theirs here too.
     let messageObservers = MessageObservers()
 
+    /// Frame observations of the titlebar text fields, replaced on each title appearance sync.
+    private let titlebarFieldObservers = MessageObservers()
+
+    /// Posted by AppKit before any menu opens; no public constant exists for it.
+    private static let menuWillOpenNotification = Notification.Name(rawValue: "NSMenuWillOpenNotification")
+
     /// This is the key in UserDefaults to use for the default `level` value. This is
     /// used by the manual float on top menu item feature.
     static let defaultLevelKey: String = "TerminalDefaultLevel"
@@ -78,12 +84,9 @@ class TerminalWindow: NSWindow {
         MainActor.assumeIsolated {
             // This is fragile, but there doesn't seem to be an official API for customizing
             // native tab bar menus.
-            // NotificationCenter drops selector-based observers when they deallocate.
-            NotificationCenter.default.addObserver(
-                self,
-                selector: #selector(menuWillOpen(_:)),
-                name: Notification.Name(rawValue: "NSMenuWillOpenNotification"),
-                object: nil)
+            messageObservers.observe(Self.menuWillOpenNotification) { [weak self] in
+                self?.menuWillOpen($0)
+            }
 
             // This is required so that window restoration properly creates our tabs
             // again. I'm not sure why this is required. If you don't do this, then
@@ -457,7 +460,7 @@ class TerminalWindow: NSWindow {
             }
         }
 
-        NotificationCenter.default.removeObserver(self, name: NSView.frameDidChangeNotification, object: nil)
+        titlebarFieldObservers.removeAll()
 
         // macOS 15 doesn't seem to need to adjust the frame.
         //
@@ -484,15 +487,13 @@ class TerminalWindow: NSWindow {
 
         titlebarTextFields.forEach { field in
             field.postsFrameChangedNotifications = true
-            NotificationCenter.default.addObserver(
-                self,
-                selector: #selector(titlebarTextFieldFrameDidChange(_:)),
-                name: NSView.frameDidChangeNotification,
-                object: field)
+            titlebarFieldObservers.observe(NSView.frameDidChangeNotification, object: field) { [weak self] in
+                self?.titlebarTextFieldFrameDidChange($0)
+            }
         }
     }
 
-    @objc private func titlebarTextFieldFrameDidChange(_ notification: Notification) {
+    private func titlebarTextFieldFrameDidChange(_ notification: Notification) {
         guard let field = notification.object as? NSTextField else { return }
         setWindowTitleFrameSize(field)
     }
@@ -622,7 +623,7 @@ class TerminalWindow: NSWindow {
     }
 
     // Menus open on the main thread.
-    @objc private func menuWillOpen(_ notification: Notification) {
+    private func menuWillOpen(_ notification: Notification) {
         guard let menu = notification.object as? NSMenu else { return }
         configureTabContextMenuIfNeeded(menu)
     }

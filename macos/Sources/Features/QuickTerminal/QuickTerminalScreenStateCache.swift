@@ -6,7 +6,8 @@ import Cocoa
 /// This cache tracks the last closed window frame for each screen, allowing the quick terminal
 /// to restore to its previous size and position when reopened. It uses stable display UUIDs
 /// to survive NSScreen garbage collection and automatically prunes stale entries.
-class QuickTerminalScreenStateCache {
+@MainActor
+final class QuickTerminalScreenStateCache {
     typealias Entries = [UUID: DisplayEntry]
 
     /// The maximum number of saved screen states we retain. This is to avoid some kind of
@@ -20,17 +21,13 @@ class QuickTerminalScreenStateCache {
     /// Keyed by display UUID to survive NSScreen garbage collection.
     private(set) var stateByDisplay: Entries = [:]
 
+    private let observers = MessageObservers()
+
     init(stateByDisplay: Entries = [:]) {
         self.stateByDisplay = stateByDisplay
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(onScreensChanged(_:)),
-            name: NSApplication.didChangeScreenParametersNotification,
-            object: nil)
-    }
-
-    deinit {
-        NotificationCenter.default.removeObserver(self)
+        observers.observe(NSApplication.didChangeScreenParametersNotification) { [weak self] _ in
+            self?.onScreensChanged()
+        }
     }
 
     /// Save the window frame for a screen.
@@ -61,7 +58,7 @@ class QuickTerminalScreenStateCache {
         return entry.frame
     }
 
-    @objc private func onScreensChanged(_ note: Notification) {
+    private func onScreensChanged() {
         let screens = NSScreen.screens
         let now = Date()
         let currentIDs = Set(screens.compactMap { $0.displayUUID })

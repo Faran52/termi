@@ -59,12 +59,9 @@ class QuickTerminalController: BaseTerminalController {
         super.init(termi, baseConfig: base, surfaceTree: .init())
 
         // Setup our notifications for behaviors
-        let center = NotificationCenter.default
-        center.addObserver(
-            self,
-            selector: #selector(applicationWillTerminate(_:)),
-            name: NSApplication.willTerminateNotification,
-            object: nil)
+        messageObservers.observe(NSApplication.willTerminateNotification) { [weak self] _ in
+            self?.applicationWillTerminate()
+        }
         messageObservers.observe(Termi.Message.ToggleFullscreen.self) { [weak self] in
             self?.onToggleFullscreen($0)
         }
@@ -78,11 +75,9 @@ class QuickTerminalController: BaseTerminalController {
         messageObservers.observe(Termi.Message.NewTab.self) { [weak self] in
             self?.onNewTab($0)
         }
-        center.addObserver(
-            self,
-            selector: #selector(windowDidResize(_:)),
-            name: NSWindow.didResizeNotification,
-            object: nil)
+        messageObservers.observe(NSWindow.didResizeNotification) { [weak self] in
+            self?.windowDidResize($0)
+        }
     }
 
     required init?(coder: NSCoder) {
@@ -90,10 +85,6 @@ class QuickTerminalController: BaseTerminalController {
     }
 
     isolated deinit {
-        // Remove all of our notificationcenter subscriptions
-        let center = NotificationCenter.default
-        center.removeObserver(self)
-
         // Make sure we restore our hidden dock
         hiddenDock = nil
     }
@@ -672,7 +663,7 @@ class QuickTerminalController: BaseTerminalController {
 
     // MARK: Notifications
 
-    @objc private func applicationWillTerminate(_ notification: Notification) {
+    private func applicationWillTerminate() {
         // If the application is going to terminate we want to make sure we
         // restore any global dock state. I think deinit should be called which
         // would call this anyways but I can't be sure so I will do this too.

@@ -86,6 +86,7 @@ extension Termi {
     /// Inspector view is the view for the surface inspector (similar to a web inspector).
     class InspectorView: MTKView, @MainActor NSTextInputClient {
         let commandQueue: MTLCommandQueue
+        private let observers = MessageObservers()
 
         var surfaceView: SurfaceView? {
             didSet { surfaceViewDidChange() }
@@ -125,11 +126,9 @@ extension Termi {
             updateTrackingAreas()
 
             // Observe occlusion state to pause rendering when not visible
-            NotificationCenter.default.addObserver(
-                self,
-                selector: #selector(windowDidChangeOcclusionState),
-                name: NSWindow.didChangeOcclusionStateNotification,
-                object: nil)
+            observers.observe(NSWindow.didChangeOcclusionStateNotification) { [weak self] in
+                self?.windowDidChangeOcclusionState($0)
+            }
         }
 
         required init(coder: NSCoder) {
@@ -138,10 +137,9 @@ extension Termi {
 
         isolated deinit {
             trackingAreas.forEach { removeTrackingArea($0) }
-            NotificationCenter.default.removeObserver(self)
         }
 
-        @objc private func windowDidChangeOcclusionState(_ notification: NSNotification) {
+        private func windowDidChangeOcclusionState(_ notification: Notification) {
             guard let window = notification.object as? NSWindow,
                   window == self.window else { return }
             // Pause rendering when our window isn't visible.

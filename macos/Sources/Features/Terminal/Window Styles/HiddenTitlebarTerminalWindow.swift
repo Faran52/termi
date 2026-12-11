@@ -18,10 +18,6 @@ class HiddenTitlebarTerminalWindow: TerminalWindow {
         }
     }
 
-    deinit {
-        NotificationCenter.default.removeObserver(self)
-    }
-
     private static let hiddenStyleMask: NSWindow.StyleMask = [
         // We need `titled` in the mask to get the normal window frame
         .titled,

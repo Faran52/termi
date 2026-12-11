@@ -127,13 +127,8 @@ class TitlebarTabsTahoeTerminalWindow: TransparentTitlebarTerminalWindow, NSTool
 
     // MARK: Tab Bar Setup
 
-    private var tabBarObserver: NSObjectProtocol? {
-        didSet {
-            // When we change this we want to clear our old observer
-            guard let oldValue else { return }
-            NotificationCenter.default.removeObserver(oldValue)
-        }
-    }
+    /// Observes the tab bar's frame; setting it to nil removes the observation.
+    private var tabBarObserver: MessageObservers?
 
     /// Take the NSTabBar that is on the window and convert it into titlebar tabs.
     ///
@@ -220,24 +215,19 @@ class TitlebarTabsTahoeTerminalWindow: TransparentTitlebarTerminalWindow, NSTool
         // happens, we need to remove our custom constraints and re-apply them once the
         // tab bar has proper dimensions again to avoid constraint conflicts.
         tabBarView.postsFrameChangedNotifications = true
-        tabBarObserver = NotificationCenter.default.addObserver(
-            forName: NSView.frameDidChangeNotification,
-            object: tabBarView,
-            queue: .main
-        ) { [weak self] _ in
-            // Delivered on the main queue.
-            MainActor.assumeIsolated {
-                guard let self else { return }
+        let observer = MessageObservers()
+        observer.observe(NSView.frameDidChangeNotification, object: tabBarView) { [weak self] _ in
+            guard let self else { return }
 
-                // Remove the observer so we can call setup again.
-                self.tabBarObserver = nil
+            // Remove the observer so we can call setup again.
+            self.tabBarObserver = nil
 
-                // Wait a tick to let the new tab bars appear and then set them up.
-                Task { @MainActor in
-                    self.setupTabBar()
-                }
+            // Wait a tick to let the new tab bars appear and then set them up.
+            Task { @MainActor in
+                self.setupTabBar()
             }
         }
+        tabBarObserver = observer
     }
 
     func removeTabBar() {

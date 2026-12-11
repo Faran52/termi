@@ -96,12 +96,9 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
         messageObservers.observe(Termi.Message.CloseWindow.self) { [weak self] in
             self?.onCloseWindow($0)
         }
-        let center = NotificationCenter.default
-        center.addObserver(
-            self,
-            selector: #selector(onFrameDidChange),
-            name: NSView.frameDidChangeNotification,
-            object: nil)
+        messageObservers.observe(NSView.frameDidChangeNotification) { [weak self] _ in
+            self?.onFrameDidChange()
+        }
     }
 
     required init?(coder: NSCoder) {
@@ -110,10 +107,6 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
 
     isolated deinit {
         surfaceAppearanceTask?.cancel()
-
-        // Remove all of our notificationcenter subscriptions
-        let center = NotificationCenter.default
-        center.removeObserver(self)
     }
 
     private func cancelPendingInitialPresentation() {
@@ -590,7 +583,7 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
         }
     }
 
-    @objc private func onFrameDidChange(_ notification: NSNotification) {
+    private func onFrameDidChange() {
         // This is a huge hack to set the proper shortcut for tab selection
         // on tab reordering using the mouse. There is no event, delegate, etc.
         // as far as I can tell for when a tab is manually reordered with the

@@ -32,6 +32,9 @@ extension Termi {
 
         /// Preferred config file than the default ones
         private var configPath: String?
+
+        /// System notification observations, removed when the app is released.
+        @ObservationIgnored private let observers = MessageObservers()
         /// The termi app instance. We only have one of these for the entire app, although I guess
         /// in theory you can have multiple... I don't know why you would...
         var app: termi_app_t? {
@@ -108,29 +111,21 @@ extension Termi {
             // Set our initial focus state
             termi_app_set_focus(app, NSApp.isActive)
 
-            let center = NotificationCenter.default
-            center.addObserver(
-                self,
-                selector: #selector(keyboardSelectionDidChange(notification:)),
-                name: NSTextInputContext.keyboardSelectionDidChangeNotification,
-                object: nil)
-            center.addObserver(
-                self,
-                selector: #selector(applicationDidBecomeActive(notification:)),
-                name: NSApplication.didBecomeActiveNotification,
-                object: nil)
-            center.addObserver(
-                self,
-                selector: #selector(applicationDidResignActive(notification:)),
-                name: NSApplication.didResignActiveNotification,
-                object: nil)
+            observers.observe(NSTextInputContext.keyboardSelectionDidChangeNotification) { [weak self] _ in
+                self?.keyboardSelectionDidChange()
+            }
+            observers.observe(NSApplication.didBecomeActiveNotification) { [weak self] _ in
+                self?.applicationDidChangeActive(true)
+            }
+            observers.observe(NSApplication.didResignActiveNotification) { [weak self] _ in
+                self?.applicationDidChangeActive(false)
+            }
             self.readiness = .ready
         }
 
         isolated deinit {
             // This will force the didSet callbacks to run which free.
             self.app = nil
-            NotificationCenter.default.removeObserver(self)
         }
 
         // MARK: App Operations
@@ -288,21 +283,15 @@ extension Termi {
 
         // Called when the selected keyboard changes. We have to notify Termi so that
         // it can reload the keyboard mapping for input.
-        @objc private func keyboardSelectionDidChange(notification: NSNotification) {
+        private func keyboardSelectionDidChange() {
             guard let app = self.app else { return }
             termi_app_keyboard_changed(app)
         }
 
-        // Called when the app becomes active.
-        @objc private func applicationDidBecomeActive(notification: NSNotification) {
+        // Called when the app becomes active or inactive.
+        private func applicationDidChangeActive(_ active: Bool) {
             guard let app = self.app else { return }
-            termi_app_set_focus(app, true)
-        }
-
-        // Called when the app becomes inactive.
-        @objc private func applicationDidResignActive(notification: NSNotification) {
-            guard let app = self.app else { return }
-            termi_app_set_focus(app, false)
+            termi_app_set_focus(app, active)
         }
 
         // MARK: Termi Callbacks (macOS)

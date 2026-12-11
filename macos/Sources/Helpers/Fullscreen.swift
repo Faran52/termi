@@ -55,34 +55,28 @@ class FullscreenBase {
     let window: NSWindow
     weak var delegate: FullscreenDelegate?
 
+    /// Notification observations for the life of this fullscreen style.
+    let observers = MessageObservers()
+
     required init?(_ window: NSWindow) {
         self.window = window
 
         // We want to trigger delegate methods on window native fullscreen
         // changes (didEnterFullScreenNotification, etc.) no matter what our
         // fullscreen style is.
-        let center = NotificationCenter.default
-        center.addObserver(
-            self,
-            selector: #selector(didEnterFullScreenNotification),
-            name: NSWindow.didEnterFullScreenNotification,
-            object: window)
-        center.addObserver(
-            self,
-            selector: #selector(didExitFullScreenNotification),
-            name: NSWindow.didExitFullScreenNotification,
-            object: window)
+        observers.observe(NSWindow.didEnterFullScreenNotification, object: window) { [weak self] _ in
+            self?.didEnterFullScreen()
+        }
+        observers.observe(NSWindow.didExitFullScreenNotification, object: window) { [weak self] _ in
+            self?.didExitFullScreen()
+        }
     }
 
-    deinit {
-        NotificationCenter.default.removeObserver(self)
-    }
-
-    @objc private func didEnterFullScreenNotification(_ notification: Notification) {
+    private func didEnterFullScreen() {
         delegate?.fullscreenDidChange()
     }
 
-    @objc private func didExitFullScreenNotification(_ notification: Notification) {
+    private func didExitFullScreen() {
         NotificationCenter.default.post(Termi.Message.FullscreenDidExit(fullscreen: self), subject: self)
         delegate?.fullscreenDidChange()
     }
@@ -155,21 +149,18 @@ class NonNativeFullscreen: FullscreenBase, FullscreenStyle {
 
     private var savedState: SavedState?
 
+    /// Screen-change observation, active only while in fullscreen.
+    private let screenObservers = MessageObservers()
+
     required init?(_ window: NSWindow) {
         super.init(window)
 
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(windowWillCloseNotification),
-            name: NSWindow.willCloseNotification,
-            object: window)
+        observers.observe(NSWindow.willCloseNotification, object: window) { [weak self] _ in
+            self?.windowWillClose()
+        }
     }
 
-    deinit {
-        NotificationCenter.default.removeObserver(self)
-    }
-
-    @objc private func windowWillCloseNotification(_ notification: Notification) {
+    private func windowWillClose() {
         // When the window closes we need to explicitly exit non-native fullscreen
         // otherwise some state like the menu bar can remain hidden.
         exit()
@@ -217,11 +208,9 @@ class NonNativeFullscreen: FullscreenBase, FullscreenStyle {
         }
 
         // When we change screens we need to redo everything.
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(windowDidChangeScreen),
-            name: NSWindow.didChangeScreenNotification,
-            object: window)
+        screenObservers.observe(NSWindow.didChangeScreenNotification, object: window) { [weak self] in
+            self?.windowDidChangeScreen($0)
+        }
 
         // Being untitled let's our content take up the full frame.
         window.styleMask.remove(.titled)
@@ -251,10 +240,8 @@ class NonNativeFullscreen: FullscreenBase, FullscreenStyle {
         guard isFullscreen else { return }
         guard let savedState else { return }
 
-        // Remove all our notifications. We remove them one by one because
-        // we don't want to remove the observers that our superclass sets.
-        let center = NotificationCenter.default
-        center.removeObserver(self, name: NSWindow.didChangeScreenNotification, object: window)
+        // Stop following screen changes; the observers set in init stay.
+        screenObservers.removeAll()
 
         // See enter where we do the same thing to understand why.
         let firstResponder = window.firstResponder
@@ -351,7 +338,7 @@ class NonNativeFullscreen: FullscreenBase, FullscreenStyle {
 
     // MARK: Window Events
 
-    @objc func windowDidChangeScreen(_ notification: Notification) {
+    func windowDidChangeScreen(_ notification: Notification) {
         guard isFullscreen else { return }
         guard let savedState else { return }
 
