@@ -9,36 +9,42 @@ import AppKit
 @objc(TermiScriptMouseScrollCommand)
 final class ScriptMouseScrollCommand: NSScriptCommand {
     override func performDefaultImplementation() -> Any? {
-        guard NSApp.validateScript(command: self) else { return nil }
+        // Cocoa scripting runs commands on the main thread.
+        MainActor.assumeIsolatedNonSendable(self) { $0.runCommand() }
+        return nil
+    }
+
+    private func runCommand() {
+        guard NSApp.validateScript(command: self) else { return }
 
         guard let x = evaluatedArguments?["x"] as? Double else {
             scriptErrorNumber = errAEParamMissed
             scriptErrorString = "Missing x scroll delta."
-            return nil
+            return
         }
 
         guard let y = evaluatedArguments?["y"] as? Double else {
             scriptErrorNumber = errAEParamMissed
             scriptErrorString = "Missing y scroll delta."
-            return nil
+            return
         }
 
         guard let terminal = evaluatedArguments?["terminal"] as? ScriptTerminal else {
             scriptErrorNumber = errAEParamMissed
             scriptErrorString = "Missing terminal target."
-            return nil
+            return
         }
 
         guard let surfaceView = terminal.surfaceView else {
             scriptErrorNumber = errAEEventFailed
             scriptErrorString = "Terminal surface is no longer available."
-            return nil
+            return
         }
 
         guard let surface = surfaceView.surfaceModel else {
             scriptErrorNumber = errAEEventFailed
             scriptErrorString = "Terminal surface model is not available."
-            return nil
+            return
         }
 
         let precision = evaluatedArguments?["precision"] as? Bool ?? false
@@ -66,6 +72,5 @@ final class ScriptMouseScrollCommand: NSScriptCommand {
         )
         surface.sendMouseScroll(scrollEvent)
 
-        return nil
     }
 }

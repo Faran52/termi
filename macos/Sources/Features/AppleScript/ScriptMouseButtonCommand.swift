@@ -9,31 +9,37 @@ import AppKit
 @objc(TermiScriptMouseButtonCommand)
 final class ScriptMouseButtonCommand: NSScriptCommand {
     override func performDefaultImplementation() -> Any? {
-        guard NSApp.validateScript(command: self) else { return nil }
+        // Cocoa scripting runs commands on the main thread.
+        MainActor.assumeIsolatedNonSendable(self) { $0.runCommand() }
+        return nil
+    }
+
+    private func runCommand() {
+        guard NSApp.validateScript(command: self) else { return }
 
         guard let buttonCode = directParameter as? UInt32,
               let button = ScriptMouseButtonValue(code: buttonCode) else {
             scriptErrorNumber = errAEParamMissed
             scriptErrorString = "Missing or unknown mouse button."
-            return nil
+            return
         }
 
         guard let terminal = evaluatedArguments?["terminal"] as? ScriptTerminal else {
             scriptErrorNumber = errAEParamMissed
             scriptErrorString = "Missing terminal target."
-            return nil
+            return
         }
 
         guard let surfaceView = terminal.surfaceView else {
             scriptErrorNumber = errAEEventFailed
             scriptErrorString = "Terminal surface is no longer available."
-            return nil
+            return
         }
 
         guard let surface = surfaceView.surfaceModel else {
             scriptErrorNumber = errAEEventFailed
             scriptErrorString = "Terminal surface model is not available."
-            return nil
+            return
         }
 
         let action: Termi.Input.MouseState
@@ -52,7 +58,7 @@ final class ScriptMouseButtonCommand: NSScriptCommand {
             guard let parsed = Termi.Input.Mods(scriptModifiers: modsString) else {
                 scriptErrorNumber = errAECoercionFail
                 scriptErrorString = "Unknown modifier in: \(modsString)"
-                return nil
+                return
             }
             mods = parsed
         } else {
@@ -66,7 +72,6 @@ final class ScriptMouseButtonCommand: NSScriptCommand {
         )
         surface.sendMouseButton(mouseEvent)
 
-        return nil
     }
 }
 

@@ -216,17 +216,20 @@ final class ScriptWindow: NSObject {
     /// references for later script statements. This specifier encodes:
     /// `application -> scriptWindows[id]`.
     override var objectSpecifier: NSScriptObjectSpecifier? {
-        guard NSApp.isAppleScriptEnabled else { return nil }
-        guard let appClassDescription = NSApplication.shared.classDescription as? NSScriptClassDescription else {
-            return nil
-        }
+        // Cocoa scripting asks for object specifiers on the main thread.
+        MainActor.assumeIsolatedNonSendable {
+            guard NSApp.isAppleScriptEnabled else { return nil }
+            guard let appClassDescription = NSApplication.shared.classDescription as? NSScriptClassDescription else {
+                return nil
+            }
 
-        return NSUniqueIDSpecifier(
-            containerClassDescription: appClassDescription,
-            containerSpecifier: nil,
-            key: "scriptWindows",
-            uniqueID: stableID
-        )
+            return NSUniqueIDSpecifier(
+                containerClassDescription: appClassDescription,
+                containerSpecifier: nil,
+                key: "scriptWindows",
+                uniqueID: stableID
+            )
+        }
     }
 }
 

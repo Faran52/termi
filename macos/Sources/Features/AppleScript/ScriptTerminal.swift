@@ -196,17 +196,20 @@ final class ScriptTerminal: NSObject {
     /// referenced in follow-up script statements because AppleScript cannot
     /// express where the object came from (`application.terminals[id]`).
     override var objectSpecifier: NSScriptObjectSpecifier? {
-        guard NSApp.isAppleScriptEnabled else { return nil }
-        guard let appClassDescription = NSApplication.shared.classDescription as? NSScriptClassDescription else {
-            return nil
-        }
+        // Cocoa scripting asks for object specifiers on the main thread.
+        MainActor.assumeIsolatedNonSendable {
+            guard NSApp.isAppleScriptEnabled else { return nil }
+            guard let appClassDescription = NSApplication.shared.classDescription as? NSScriptClassDescription else {
+                return nil
+            }
 
-        return NSUniqueIDSpecifier(
-            containerClassDescription: appClassDescription,
-            containerSpecifier: nil,
-            key: "terminals",
-            uniqueID: stableID
-        )
+            return NSUniqueIDSpecifier(
+                containerClassDescription: appClassDescription,
+                containerSpecifier: nil,
+                key: "terminals",
+                uniqueID: stableID
+            )
+        }
     }
 }
 

@@ -173,21 +173,24 @@ final class ScriptTab: NSObject {
 
     /// Provides Cocoa scripting with a canonical "path" back to this object.
     override var objectSpecifier: NSScriptObjectSpecifier? {
-        guard NSApp.isAppleScriptEnabled else { return nil }
-        guard let window else { return nil }
-        guard let windowClassDescription = window.classDescription as? NSScriptClassDescription else {
-            return nil
-        }
-        guard let windowSpecifier = window.objectSpecifier else { return nil }
+        // Cocoa scripting asks for object specifiers on the main thread.
+        MainActor.assumeIsolatedNonSendable {
+            guard NSApp.isAppleScriptEnabled else { return nil }
+            guard let window else { return nil }
+            guard let windowClassDescription = window.classDescription as? NSScriptClassDescription else {
+                return nil
+            }
+            guard let windowSpecifier = window.objectSpecifier else { return nil }
 
-        // This tells Cocoa how to re-find this tab later:
-        // application -> scriptWindows[id] -> tabs[id].
-        return NSUniqueIDSpecifier(
-            containerClassDescription: windowClassDescription,
-            containerSpecifier: windowSpecifier,
-            key: "tabs",
-            uniqueID: stableID
-        )
+            // This tells Cocoa how to re-find this tab later:
+            // application -> scriptWindows[id] -> tabs[id].
+            return NSUniqueIDSpecifier(
+                containerClassDescription: windowClassDescription,
+                containerSpecifier: windowSpecifier,
+                key: "tabs",
+                uniqueID: stableID
+            )
+        }
     }
 }
 
