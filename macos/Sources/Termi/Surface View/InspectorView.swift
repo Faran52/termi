@@ -19,9 +19,6 @@ extension Termi {
         @State private var split: CGFloat = 0.5
 
         var body: some View {
-            let center = NotificationCenter.default
-            let pubInspector = center.publisher(for: Notification.didControlInspector, object: surfaceView)
-
             ZStack {
                 if !surfaceView.inspectorVisible {
                     SurfaceWrapper(surfaceView: surfaceView, isSplit: isSplit)
@@ -38,7 +35,7 @@ extension Termi {
                     })
                 }
             }
-            .onReceive(pubInspector) { onControlInspector($0) }
+            .onMessage(Termi.Message.ControlInspector.self, of: surfaceView) { onControlInspector($0.mode) }
             .onChange(of: surfaceView.inspectorVisible) { _, inspectorVisible in
                 // When we show the inspector, we want to focus on the inspector.
                 // When we hide the inspector, we want to move focus back to the surface.
@@ -54,11 +51,7 @@ extension Termi {
             }
         }
 
-        private func onControlInspector(_ notification: SwiftUI.Notification) {
-            // Determine our mode
-            guard let modeAny = notification.userInfo?["mode"] else { return }
-            guard let mode = modeAny as? termi_action_inspector_e else { return }
-
+        private func onControlInspector(_ mode: termi_action_inspector_e) {
             switch mode {
             case TERMI_INSPECTOR_TOGGLE:
                 surfaceView.inspectorVisible = !surfaceView.inspectorVisible

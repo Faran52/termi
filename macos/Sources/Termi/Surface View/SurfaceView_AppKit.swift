@@ -138,6 +138,9 @@ extension Termi {
         // Cancellable for the debounced accessibility selection-change post.
         @ObservationIgnored private var accessibilitySelectionTask: Task<Void, Never>?
 
+        /// Typed NotificationCenter observations for this surface.
+        @ObservationIgnored private let messageObservers = MessageObservers()
+
         // Whether the pointer should be visible or not
         private(set) var pointerStyle: CursorStyle = .horizontalText
 
@@ -310,12 +313,9 @@ extension Termi {
             super.init(frame: NSRect(x: 0, y: 0, width: 800, height: 600))
 
             // Register before the surface exists so no readonly change is missed.
-            NotificationCenter.default.addObserver(
-                self,
-                selector: #selector(termiDidChangeReadonly(_:)),
-                name: .termiDidChangeReadonly,
-                object: self,
-            )
+            messageObservers.observe(Termi.Message.ReadonlyDidChange.self, of: self) { [weak self] in
+                self?.readonly = $0.readonly
+            }
 
             // Our cache of screen data
             cachedScreenContents = .init(duration: .milliseconds(500)) { [weak self] in
@@ -374,47 +374,31 @@ extension Termi {
             let center = NotificationCenter.default
             // A drag can emit multiple selection changes. Debounce so screen
             // readers hear one announcement once the selection settles.
-            center.addObserver(
-                self,
-                selector: #selector(termiSelectionDidChange(_:)),
-                name: .termiSelectionDidChange,
-                object: self,
-            )
-            center.addObserver(
-                self,
-                selector: #selector(onUpdateRendererHealth),
-                name: Termi.Notification.didUpdateRendererHealth,
-                object: self)
-            center.addObserver(
-                self,
-                selector: #selector(termiDidContinueKeySequence),
-                name: Termi.Notification.didContinueKeySequence,
-                object: self)
-            center.addObserver(
-                self,
-                selector: #selector(termiDidEndKeySequence),
-                name: Termi.Notification.didEndKeySequence,
-                object: self)
-            center.addObserver(
-                self,
-                selector: #selector(termiDidChangeKeyTable),
-                name: Termi.Notification.didChangeKeyTable,
-                object: self)
-            center.addObserver(
-                self,
-                selector: #selector(termiConfigDidChange(_:)),
-                name: .termiConfigDidChange,
-                object: self)
-            center.addObserver(
-                self,
-                selector: #selector(termiColorDidChange(_:)),
-                name: .termiColorDidChange,
-                object: self)
-            center.addObserver(
-                self,
-                selector: #selector(termiBellDidRing(_:)),
-                name: .termiBellDidRing,
-                object: self)
+            messageObservers.observe(Termi.Message.SelectionDidChange.self, of: self) { [weak self] _ in
+                self?.termiSelectionDidChange()
+            }
+            messageObservers.observe(Termi.Message.RendererHealthDidChange.self, of: self) { [weak self] in
+                self?.onUpdateRendererHealth($0)
+            }
+            messageObservers.observe(Termi.Message.KeySequenceDidContinue.self, of: self) { [weak self] in
+                self?.termiDidContinueKeySequence($0)
+            }
+            messageObservers.observe(Termi.Message.KeySequenceDidEnd.self, of: self) { [weak self] _ in
+                self?.termiDidEndKeySequence()
+            }
+            messageObservers.observe(Termi.Message.KeyTableDidChange.self, of: self) { [weak self] in
+                self?.termiDidChangeKeyTable($0)
+            }
+            messageObservers.observe(Termi.Message.ConfigDidChange.self, of: self) { [weak self] in
+                self?.termiConfigDidChange($0)
+            }
+            messageObservers.observe(Termi.Message.ColorDidChange.self, of: self) { [weak self] in
+                self?.termiColorDidChange($0)
+            }
+            messageObservers.observe(Termi.Message.BellDidRing.self, of: self) { [weak self] _ in
+                // Bell state goes to true
+                self?.bell = true
+            }
             center.addObserver(
                 self,
                 selector: #selector(windowDidChangeScreen),
@@ -500,18 +484,13 @@ extension Termi {
             searchState = nil
         }
 
-        @objc private func termiSelectionDidChange(_ notification: Foundation.Notification) {
+        private func termiSelectionDidChange() {
             accessibilitySelectionTask?.cancel()
             accessibilitySelectionTask = Task { @MainActor [weak self] in
                 try? await Task.sleep(for: .milliseconds(100))
                 guard !Task.isCancelled, let self else { return }
                 NSAccessibility.post(element: self, notification: .selectedTextChanged)
             }
-        }
-
-        @objc private func termiDidChangeReadonly(_ notification: Foundation.Notification) {
-            guard let value = notification.userInfo?[Foundation.Notification.Name.ReadonlyKey] as? Bool else { return }
-            readonly = value
         }
 
         /// Triggers a brief highlight animation on this surface.
@@ -827,30 +806,28 @@ extension Termi {
 
         // MARK: - Notifications
 
-        @objc private func onUpdateRendererHealth(notification: SwiftUI.Notification) {
-            guard let healthAny = notification.userInfo?["health"] else { return }
-            guard let health = healthAny as? termi_action_renderer_health_e else { return }
+        private func onUpdateRendererHealth(_ message: Termi.Message.RendererHealthDidChange) {
+            let health = message.health
             Task { @MainActor [weak self] in
                 self?.healthy = health == TERMI_RENDERER_HEALTH_HEALTHY
             }
         }
 
-        @objc private func termiDidContinueKeySequence(notification: SwiftUI.Notification) {
-            guard let keyAny = notification.userInfo?[Termi.Notification.KeySequenceKey] else { return }
-            guard let key = keyAny as? KeyboardShortcut else { return }
+        private func termiDidContinueKeySequence(_ message: Termi.Message.KeySequenceDidContinue) {
+            guard let key = message.key else { return }
             Task { @MainActor [weak self] in
                 self?.keySequence.append(key)
             }
         }
 
-        @objc private func termiDidEndKeySequence(notification: SwiftUI.Notification) {
+        private func termiDidEndKeySequence() {
             Task { @MainActor [weak self] in
                 self?.keySequence = []
             }
         }
 
-        @objc private func termiDidChangeKeyTable(notification: SwiftUI.Notification) {
-            guard let action = notification.userInfo?[Termi.Notification.KeyTableKey] as? Termi.Action.KeyTable else { return }
+        private func termiDidChangeKeyTable(_ message: Termi.Message.KeyTableDidChange) {
+            let action = message.action
 
             Task { @MainActor [weak self] in
                 guard let self else { return }
@@ -865,11 +842,8 @@ extension Termi {
             }
         }
 
-        @objc private func termiConfigDidChange(_ notification: SwiftUI.Notification) {
-            // Get our managed configuration object out
-            guard let config = notification.userInfo?[
-                SwiftUI.Notification.Name.TermiConfigChangeKey
-            ] as? Termi.Config else { return }
+        private func termiConfigDidChange(_ message: Termi.Message.ConfigDidChange) {
+            let config = message.config
 
             // Update our derived config
             Task { @MainActor [weak self] in
@@ -888,10 +862,8 @@ extension Termi {
             }
         }
 
-        @objc private func termiColorDidChange(_ notification: SwiftUI.Notification) {
-            guard let change = notification.userInfo?[
-                SwiftUI.Notification.Name.TermiColorChangeKey
-            ] as? Termi.Action.ColorChange else { return }
+        private func termiColorDidChange(_ message: Termi.Message.ColorDidChange) {
+            let change = message.change
 
             switch change.kind {
             case .background:
@@ -903,11 +875,6 @@ extension Termi {
                 // We don't do anything for the other colors yet.
                 break
             }
-        }
-
-        @objc private func termiBellDidRing(_ notification: SwiftUI.Notification) {
-            // Bell state goes to true
-            bell = true
         }
 
         @objc private func windowDidChangeScreen(notification: SwiftUI.Notification) {

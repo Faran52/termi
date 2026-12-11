@@ -69,60 +69,39 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
         super.init(termi, baseConfig: base, surfaceTree: tree)
 
         // Setup our notifications for behaviors
+        messageObservers.observe(Termi.Message.ToggleFullscreen.self) { [weak self] in
+            self?.onToggleFullscreen($0)
+        }
+        messageObservers.observe(Termi.Message.MoveTab.self) { [weak self] in
+            self?.onMoveTab($0)
+        }
+        messageObservers.observe(Termi.Message.GotoTab.self) { [weak self] in
+            self?.onGotoTab($0)
+        }
+        messageObservers.observe(Termi.Message.CloseTab.self) { [weak self] in
+            self?.onCloseTab($0)
+        }
+        messageObservers.observe(Termi.Message.CloseOtherTabs.self) { [weak self] in
+            self?.onCloseOtherTabs($0)
+        }
+        messageObservers.observe(Termi.Message.CloseTabsOnTheRight.self) { [weak self] in
+            self?.onCloseTabsOnTheRight($0)
+        }
+        messageObservers.observe(Termi.Message.ResetWindowSize.self) { [weak self] in
+            self?.onResetWindowSize($0)
+        }
+        messageObservers.observe(Termi.Message.ConfigDidChange.self) { [weak self] in
+            self?.termiConfigDidChange($0)
+        }
+        messageObservers.observe(Termi.Message.CloseWindow.self) { [weak self] in
+            self?.onCloseWindow($0)
+        }
         let center = NotificationCenter.default
-        center.addObserver(
-            self,
-            selector: #selector(onToggleFullscreen),
-            name: Termi.Notification.termiToggleFullscreen,
-            object: nil)
-        center.addObserver(
-            self,
-            selector: #selector(onMoveTab),
-            name: .termiMoveTab,
-            object: nil)
-        center.addObserver(
-            self,
-            selector: #selector(onGotoTab),
-            name: Termi.Notification.termiGotoTab,
-            object: nil)
-        center.addObserver(
-            self,
-            selector: #selector(onCloseTab),
-            name: .termiCloseTab,
-            object: nil)
-        center.addObserver(
-            self,
-            selector: #selector(onCloseOtherTabs),
-            name: .termiCloseOtherTabs,
-            object: nil)
-        center.addObserver(
-            self,
-            selector: #selector(onCloseTabsOnTheRight),
-            name: .termiCloseTabsOnTheRight,
-            object: nil)
-        center.addObserver(
-            self,
-            selector: #selector(onResetWindowSize),
-            name: .termiResetWindowSize,
-            object: nil
-        )
-        center.addObserver(
-            self,
-            selector: #selector(termiConfigDidChange(_:)),
-            name: .termiConfigDidChange,
-            object: nil
-        )
         center.addObserver(
             self,
             selector: #selector(onFrameDidChange),
             name: NSView.frameDidChangeNotification,
             object: nil)
-        center.addObserver(
-            self,
-            selector: #selector(onCloseWindow),
-            name: .termiCloseWindow,
-            object: nil
-        )
     }
 
     required init?(coder: NSCoder) {
@@ -540,14 +519,11 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
 
     // MARK: - Methods
 
-    @objc private func termiConfigDidChange(_ notification: Notification) {
-        // Get our managed configuration object out
-        guard let config = notification.userInfo?[
-            Notification.Name.TermiConfigChangeKey
-        ] as? Termi.Config else { return }
+    private func termiConfigDidChange(_ message: Termi.Message.ConfigDidChange) {
+        let config = message.config
 
         // If this is an app-level config update then we update some things.
-        if notification.object == nil {
+        if message.surface == nil {
             // Update our derived config
             self.derivedConfig = DerivedConfig(config)
             syncRestoration(config)
@@ -1531,13 +1507,13 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
 
     // MARK: - Notifications
 
-    @objc private func onMoveTab(notification: SwiftUI.Notification) {
-        guard let target = notification.object as? Termi.SurfaceView else { return }
+    private func onMoveTab(_ message: Termi.Message.MoveTab) {
+        let target = message.surface
         guard target == self.focusedSurface else { return }
         guard let window = self.window else { return }
 
         // Get the move action
-        guard let action = notification.userInfo?[Notification.Name.TermiMoveTabKey] as? Termi.Action.MoveTab else { return }
+        let action = message.action
         guard action.amount != 0 else { return }
 
         // Determine our current selected index
@@ -1601,15 +1577,13 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
         NSAnimationContext.endGrouping()
     }
 
-    @objc private func onGotoTab(notification: SwiftUI.Notification) {
-        guard let target = notification.object as? Termi.SurfaceView else { return }
+    private func onGotoTab(_ message: Termi.Message.GotoTab) {
+        let target = message.surface
         guard target == self.focusedSurface else { return }
         guard let window = self.window else { return }
 
         // Get the tab index from the notification
-        guard let tabEnumAny = notification.userInfo?[Termi.Notification.GotoTabKey] else { return }
-        guard let tabEnum = tabEnumAny as? termi_action_goto_tab_e else { return }
-        let tabIndex: Int32 = tabEnum.rawValue
+        let tabIndex: Int32 = message.tab.rawValue
 
         guard let windowController = window.windowController else { return }
         guard let tabGroup = windowController.window?.tabGroup else { return }
@@ -1653,51 +1627,42 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
         targetWindow.makeKeyAndOrderFront(nil)
     }
 
-    @objc private func onCloseTab(notification: SwiftUI.Notification) {
-        guard let target = notification.object as? Termi.SurfaceView else { return }
+    private func onCloseTab(_ message: Termi.Message.CloseTab) {
+        let target = message.surface
         guard surfaceTree.contains(target) else { return }
         closeTab(self)
     }
 
-    @objc private func onCloseOtherTabs(notification: SwiftUI.Notification) {
-        guard let target = notification.object as? Termi.SurfaceView else { return }
+    private func onCloseOtherTabs(_ message: Termi.Message.CloseOtherTabs) {
+        let target = message.surface
         guard surfaceTree.contains(target) else { return }
         closeOtherTabs(self)
     }
 
-    @objc private func onCloseTabsOnTheRight(notification: SwiftUI.Notification) {
-        guard let target = notification.object as? Termi.SurfaceView else { return }
+    private func onCloseTabsOnTheRight(_ message: Termi.Message.CloseTabsOnTheRight) {
+        let target = message.surface
         guard surfaceTree.contains(target) else { return }
         closeTabsOnTheRight(self)
     }
 
-    @objc private func onCloseWindow(notification: SwiftUI.Notification) {
-        guard let target = notification.object as? Termi.SurfaceView else { return }
+    private func onCloseWindow(_ message: Termi.Message.CloseWindow) {
+        let target = message.surface
         guard surfaceTree.contains(target) else { return }
         closeWindow(self)
     }
 
-    @objc private func onResetWindowSize(notification: SwiftUI.Notification) {
-        guard let target = notification.object as? Termi.SurfaceView else { return }
+    private func onResetWindowSize(_ message: Termi.Message.ResetWindowSize) {
+        let target = message.surface
         guard surfaceTree.contains(target) else { return }
         returnToDefaultSize(nil)
     }
 
-    @objc private func onToggleFullscreen(notification: SwiftUI.Notification) {
-        guard let target = notification.object as? Termi.SurfaceView else { return }
+    private func onToggleFullscreen(_ message: Termi.Message.ToggleFullscreen) {
+        let target = message.surface
         guard target == self.focusedSurface else { return }
 
         // Get the fullscreen mode we want to toggle
-        let fullscreenMode: FullscreenMode
-        if let any = notification.userInfo?[Termi.Notification.FullscreenModeKey],
-           let mode = any as? FullscreenMode {
-            fullscreenMode = mode
-        } else {
-            Termi.logger.warning("no fullscreen mode specified or invalid mode, doing nothing")
-            return
-        }
-
-        toggleFullscreen(mode: fullscreenMode)
+        toggleFullscreen(mode: message.mode)
     }
 
     struct DerivedConfig {

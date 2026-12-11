@@ -16,6 +16,7 @@ class SurfaceScrollView: NSView {
     private let documentView: NSView
     private let surfaceView: Termi.SurfaceView
     private var observers: [NSObjectProtocol] = []
+    private let messageObservers = MessageObservers()
     private var surfaceObservationTasks: [Task<Void, Never>] = []
     private var isLiveScrolling = false
 
@@ -75,13 +76,9 @@ class SurfaceScrollView: NSView {
         })
 
         // Listen for scrollbar updates from Termi
-        observers.append(NotificationCenter.default.addObserver(
-            forName: .termiDidUpdateScrollbar,
-            object: surfaceView,
-            queue: .main
-        ) { [weak self] notification in
-            MainActor.assumeIsolatedNonSendable(notification) { self?.handleScrollbarUpdate($0) }
-        })
+        messageObservers.observe(Termi.Message.ScrollbarDidUpdate.self, of: surfaceView) { [weak self] in
+            self?.handleScrollbarUpdate($0.scrollbar)
+        }
 
         // Listen for live scroll events
         observers.append(NotificationCenter.default.addObserver(
@@ -293,10 +290,7 @@ class SurfaceScrollView: NSView {
     /// - `total`: Total rows in scrollback + active area
     /// - `offset`: First visible row (0 = top of history)
     /// - `len`: Number of visible rows (viewport height)
-    private func handleScrollbarUpdate(_ notification: Notification) {
-        guard let scrollbar = notification.userInfo?[SwiftUI.Notification.Name.ScrollbarKey] as? Termi.Action.Scrollbar else {
-            return
-        }
+    private func handleScrollbarUpdate(_ scrollbar: Termi.Action.Scrollbar) {
         surfaceView.scrollbar = scrollbar
         synchronizeScrollView()
     }

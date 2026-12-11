@@ -174,9 +174,8 @@ struct TerminalCommandPaletteView: View {
                     sortKey: ObjectIdentifier(surface)
                 ) {
                     NotificationCenter.default.post(
-                        name: Termi.Notification.termiPresentTerminal,
-                        object: surface
-                    )
+                        Termi.Message.PresentTerminal(surface: surface),
+                        subject: surface)
                 }
             }
         }

@@ -242,12 +242,10 @@ extension Termi {
                 let endsInWindow = NSApplication.shared.windows.contains { window in
                     window.isVisible && window.frame.contains(screenPoint)
                 }
-                if !endsInWindow {
+                if !endsInWindow, let surfaceView {
                     NotificationCenter.default.post(
-                        name: .termiSurfaceDragEndedNoTarget,
-                        object: surfaceView,
-                        userInfo: [Foundation.Notification.Name.termiSurfaceDragEndedNoTargetPointKey: screenPoint]
-                    )
+                        Termi.Message.SurfaceDragEndedNoTarget(surface: surfaceView, point: screenPoint),
+                        subject: surfaceView)
                 }
             }
 
@@ -255,14 +253,4 @@ extension Termi {
             onDragStateChanged?(false)
         }
     }
-}
-
-extension Notification.Name {
-    /// Posted when a surface drag session ends with no operation (the drag was
-    /// released outside a valid drop target) and was not cancelled by the user
-    /// pressing escape. The notification's object is the SurfaceView that was dragged.
-    static let termiSurfaceDragEndedNoTarget = Notification.Name("termiSurfaceDragEndedNoTarget")
-
-    /// Key for the screen point where the drag ended in the userInfo dictionary.
-    static let termiSurfaceDragEndedNoTargetPointKey = "endedAtPoint"
 }

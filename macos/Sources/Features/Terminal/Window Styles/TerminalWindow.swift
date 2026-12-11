@@ -5,11 +5,8 @@ import TermiKit
 /// The base class for all standalone, "normal" terminal windows. This sets the basic
 /// style and configuration of the window based on the app configuration.
 class TerminalWindow: NSWindow {
-    /// Posted when a terminal window awakes from nib.
-    static let terminalDidAwake = Notification.Name("TerminalWindowDidAwake")
-
-    /// Posted when a terminal window will close
-    static let terminalWillCloseNotification = Notification.Name("TerminalWindowWillClose")
+    /// Typed NotificationCenter observations; subclasses add theirs here too.
+    let messageObservers = MessageObservers()
 
     /// This is the key in UserDefaults to use for the default `level` value. This is
     /// used by the manual float on top menu item feature.
@@ -79,9 +76,6 @@ class TerminalWindow: NSWindow {
     override func awakeFromNib() {
         // Nibs load on the main thread; awakeFromNib is not annotated @MainActor in the SDK.
         MainActor.assumeIsolated {
-            // Notify that this terminal window has loaded
-            NotificationCenter.default.post(name: Self.terminalDidAwake, object: self)
-
             // This is fragile, but there doesn't seem to be an official API for customizing
             // native tab bar menus.
             // NotificationCenter drops selector-based observers when they deallocate.
@@ -191,7 +185,7 @@ class TerminalWindow: NSWindow {
 
     override func close() {
         tabTitleEditor.finishEditing(commit: true)
-        NotificationCenter.default.post(name: Self.terminalWillCloseNotification, object: self)
+        NotificationCenter.default.post(Termi.Message.TerminalWindowWillClose(window: self), subject: self)
         super.close()
     }
 

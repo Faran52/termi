@@ -309,9 +309,9 @@ extension Termi {
 
         static func closeSurface(_ userdata: UnsafeMutableRawPointer?, processAlive: Bool) {
             let surface = self.surfaceUserdata(from: userdata)
-            NotificationCenter.default.post(name: Notification.termiCloseSurface, object: surface, userInfo: [
-                "process_alive": processAlive,
-            ])
+            NotificationCenter.default.post(
+                Termi.Message.CloseSurface(surface: surface, processAlive: processAlive),
+                subject: surface)
         }
 
         static func readClipboard(
@@ -951,22 +951,12 @@ extension Termi {
         private static func newWindow(_ app: termi_app_t, target: termi_target_s) {
             switch target.tag {
             case TERMI_TARGET_APP:
-                NotificationCenter.default.post(
-                    name: Notification.termiNewWindow,
-                    object: nil,
-                    userInfo: [:]
-                )
+                NotificationCenter.default.post(Termi.Message.NewWindow(surface: nil, config: nil))
 
             case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
-                NotificationCenter.default.post(
-                    name: Notification.termiNewWindow,
-                    object: surfaceView,
-                    userInfo: [
-                        Notification.NewSurfaceConfigKey: SurfaceConfiguration(from: termi_surface_inherited_config(surface, TERMI_SURFACE_CONTEXT_WINDOW)),
-                    ]
-                )
+                NotificationCenter.default.post(Termi.Message.NewWindow(surface: surfaceView, config: SurfaceConfiguration(from: termi_surface_inherited_config(surface, TERMI_SURFACE_CONTEXT_WINDOW))), subject: surfaceView)
 
             default:
                 assertionFailure()
@@ -976,11 +966,7 @@ extension Termi {
         private static func newTab(_ app: termi_app_t, target: termi_target_s) {
             switch target.tag {
             case TERMI_TARGET_APP:
-                NotificationCenter.default.post(
-                    name: Notification.termiNewTab,
-                    object: nil,
-                    userInfo: [:]
-                )
+                NotificationCenter.default.post(Termi.Message.NewTab(surface: nil, config: nil))
 
             case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
@@ -996,13 +982,7 @@ extension Termi {
                     return
                 }
 
-                NotificationCenter.default.post(
-                    name: Notification.termiNewTab,
-                    object: surfaceView,
-                    userInfo: [
-                        Notification.NewSurfaceConfigKey: SurfaceConfiguration(from: termi_surface_inherited_config(surface, TERMI_SURFACE_CONTEXT_TAB)),
-                    ]
-                )
+                NotificationCenter.default.post(Termi.Message.NewTab(surface: surfaceView, config: SurfaceConfiguration(from: termi_surface_inherited_config(surface, TERMI_SURFACE_CONTEXT_TAB))), subject: surfaceView)
 
             default:
                 assertionFailure()
@@ -1023,14 +1003,7 @@ extension Termi {
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
 
-                NotificationCenter.default.post(
-                    name: Notification.termiNewSplit,
-                    object: surfaceView,
-                    userInfo: [
-                        "direction": direction,
-                        Notification.NewSurfaceConfigKey: SurfaceConfiguration(from: termi_surface_inherited_config(surface, TERMI_SURFACE_CONTEXT_SPLIT)),
-                    ]
-                )
+                NotificationCenter.default.post(Termi.Message.NewSplit(surface: surfaceView, direction: direction, config: SurfaceConfiguration(from: termi_surface_inherited_config(surface, TERMI_SURFACE_CONTEXT_SPLIT))), subject: surfaceView)
 
             default:
                 assertionFailure()
@@ -1049,10 +1022,7 @@ extension Termi {
                 guard let surface = target.target.surface else { return false }
                 guard let surfaceView = self.surfaceView(from: surface) else { return false }
 
-                NotificationCenter.default.post(
-                    name: Notification.termiPresentTerminal,
-                    object: surfaceView
-                )
+                NotificationCenter.default.post(Termi.Message.PresentTerminal(surface: surfaceView), subject: surfaceView)
                 return true
 
             default:
@@ -1073,24 +1043,15 @@ extension Termi {
 
                 switch mode {
                 case TERMI_ACTION_CLOSE_TAB_MODE_THIS:
-                    NotificationCenter.default.post(
-                        name: .termiCloseTab,
-                        object: surfaceView
-                    )
+                    NotificationCenter.default.post(Termi.Message.CloseTab(surface: surfaceView), subject: surfaceView)
                     return
 
                 case TERMI_ACTION_CLOSE_TAB_MODE_OTHER:
-                    NotificationCenter.default.post(
-                        name: .termiCloseOtherTabs,
-                        object: surfaceView
-                    )
+                    NotificationCenter.default.post(Termi.Message.CloseOtherTabs(surface: surfaceView), subject: surfaceView)
                     return
 
                 case TERMI_ACTION_CLOSE_TAB_MODE_RIGHT:
-                    NotificationCenter.default.post(
-                        name: .termiCloseTabsOnTheRight,
-                        object: surfaceView
-                    )
+                    NotificationCenter.default.post(Termi.Message.CloseTabsOnTheRight(surface: surfaceView), subject: surfaceView)
                     return
 
                 default:
@@ -1112,10 +1073,7 @@ extension Termi {
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
 
-                NotificationCenter.default.post(
-                    name: .termiCloseWindow,
-                    object: surfaceView
-                )
+                NotificationCenter.default.post(Termi.Message.CloseWindow(surface: surfaceView), subject: surfaceView)
 
             default:
                 assertionFailure()
@@ -1143,13 +1101,7 @@ extension Termi {
                     Termi.logger.warning("unknown fullscreen mode raw=\(raw.rawValue, privacy: .public)")
                     return
                 }
-                NotificationCenter.default.post(
-                    name: Notification.termiToggleFullscreen,
-                    object: surfaceView,
-                    userInfo: [
-                        Notification.FullscreenModeKey: mode,
-                    ]
-                )
+                NotificationCenter.default.post(Termi.Message.ToggleFullscreen(surface: surfaceView, mode: mode), subject: surfaceView)
 
             default:
                 assertionFailure()
@@ -1167,10 +1119,7 @@ extension Termi {
             case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
-                NotificationCenter.default.post(
-                    name: .termiCommandPaletteDidToggle,
-                    object: surfaceView
-                )
+                NotificationCenter.default.post(Termi.Message.ToggleCommandPalette(surface: surfaceView), subject: surfaceView)
 
             default:
                 assertionFailure()
@@ -1189,10 +1138,7 @@ extension Termi {
             case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
-                NotificationCenter.default.post(
-                    name: .termiMaximizeDidToggle,
-                    object: surfaceView
-                )
+                NotificationCenter.default.post(Termi.Message.ToggleMaximize(surface: surfaceView), subject: surfaceView)
 
             default:
                 assertionFailure()
@@ -1221,10 +1167,7 @@ extension Termi {
             case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
-                NotificationCenter.default.post(
-                    name: .termiBellDidRing,
-                    object: surfaceView
-                )
+                NotificationCenter.default.post(Termi.Message.BellDidRing(surface: surfaceView), subject: surfaceView)
 
             default:
                 assertionFailure()
@@ -1242,10 +1185,7 @@ extension Termi {
             case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
-                NotificationCenter.default.post(
-                    name: .termiSelectionDidChange,
-                    object: surfaceView
-                )
+                NotificationCenter.default.post(Termi.Message.SelectionDidChange(surface: surfaceView), subject: surfaceView)
 
             default:
                 assertionFailure()
@@ -1264,13 +1204,7 @@ extension Termi {
             case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
-                NotificationCenter.default.post(
-                    name: .termiDidChangeReadonly,
-                    object: surfaceView,
-                    userInfo: [
-                        SwiftUI.Notification.Name.ReadonlyKey: v == TERMI_READONLY_ON,
-                    ]
-                )
+                NotificationCenter.default.post(Termi.Message.ReadonlyDidChange(surface: surfaceView, readonly: v == TERMI_READONLY_ON), subject: surfaceView)
 
             default:
                 assertionFailure()
@@ -1293,13 +1227,7 @@ extension Termi {
                     // See gotoTab for notes on this check.
                     guard (surfaceView.window?.tabGroup?.windows.count ?? 0) > 1 else { return false }
 
-                    NotificationCenter.default.post(
-                        name: .termiMoveTab,
-                        object: surfaceView,
-                        userInfo: [
-                            SwiftUI.Notification.Name.TermiMoveTabKey: Action.MoveTab(c: move),
-                        ]
-                    )
+                    NotificationCenter.default.post(Termi.Message.MoveTab(surface: surfaceView, action: Action.MoveTab(c: move)), subject: surfaceView)
 
                 default:
                     assertionFailure()
@@ -1350,13 +1278,7 @@ extension Termi {
                     // we should make this more accurate later.
                     guard (surfaceView.window?.tabGroup?.windows.count ?? 0) > 1 else { return false }
 
-                    NotificationCenter.default.post(
-                        name: Notification.termiGotoTab,
-                        object: surfaceView,
-                        userInfo: [
-                            Notification.GotoTabKey: tab,
-                        ]
-                    )
+                    NotificationCenter.default.post(Termi.Message.GotoTab(surface: surfaceView, tab: tab), subject: surfaceView)
 
                 default:
                     assertionFailure()
@@ -1397,13 +1319,7 @@ extension Termi {
                     }
 
                     // We have a valid target, post the notification to perform the navigation
-                    NotificationCenter.default.post(
-                        name: Notification.termiFocusSplit,
-                        object: surfaceView,
-                        userInfo: [
-                            Notification.SplitDirectionKey: splitDirection as Any,
-                        ]
-                    )
+                    NotificationCenter.default.post(Termi.Message.FocusSplit(surface: surfaceView, direction: splitDirection), subject: surfaceView)
 
                     return true
 
@@ -1489,14 +1405,7 @@ extension Termi {
                     guard controller.surfaceTree.isSplit else { return false }
 
                     guard let resizeDirection = SplitResizeDirection.from(direction: resize.direction) else { return false }
-                    NotificationCenter.default.post(
-                        name: Notification.didResizeSplit,
-                        object: surfaceView,
-                        userInfo: [
-                            Notification.ResizeSplitDirectionKey: resizeDirection,
-                            Notification.ResizeSplitAmountKey: resize.amount,
-                        ]
-                    )
+                    NotificationCenter.default.post(Termi.Message.ResizeSplit(surface: surfaceView, direction: resizeDirection, amount: resize.amount), subject: surfaceView)
                     return true
 
                 default:
@@ -1516,10 +1425,7 @@ extension Termi {
             case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
-                NotificationCenter.default.post(
-                    name: Notification.didEqualizeSplits,
-                    object: surfaceView
-                )
+                NotificationCenter.default.post(Termi.Message.EqualizeSplits(surface: surfaceView), subject: surfaceView)
 
             default:
                 assertionFailure()
@@ -1542,10 +1448,7 @@ extension Termi {
                 // If the window has no splits, the action is not performable
                 guard controller.surfaceTree.isSplit else { return false }
 
-                NotificationCenter.default.post(
-                    name: Notification.didToggleSplitZoom,
-                    object: surfaceView
-                )
+                NotificationCenter.default.post(Termi.Message.ToggleSplitZoom(surface: surfaceView), subject: surfaceView)
                 return true
 
             default:
@@ -1566,11 +1469,7 @@ extension Termi {
             case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
-                NotificationCenter.default.post(
-                    name: Notification.didControlInspector,
-                    object: surfaceView,
-                    userInfo: ["mode": mode]
-                )
+                NotificationCenter.default.post(Termi.Message.ControlInspector(surface: surfaceView, mode: mode), subject: surfaceView)
 
             default:
                 assertionFailure()
@@ -1692,10 +1591,7 @@ extension Termi {
                 let actions = config.notifyOnCommandFinishAction
 
                 if actions.contains(.bell) {
-                    NotificationCenter.default.post(
-                        name: .termiBellDidRing,
-                        object: surfaceView
-                    )
+                    NotificationCenter.default.post(Termi.Message.BellDidRing(surface: surfaceView), subject: surfaceView)
                 }
 
                 if actions.contains(.notify) {
@@ -2091,10 +1987,7 @@ extension Termi {
             case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
-                NotificationCenter.default.post(
-                    name: .termiResetWindowSize,
-                    object: surfaceView
-                )
+                NotificationCenter.default.post(Termi.Message.ResetWindowSize(surface: surfaceView), subject: surfaceView)
 
             default:
                 assertionFailure()
@@ -2157,12 +2050,9 @@ extension Termi {
                 return
 
             case TERMI_TARGET_SURFACE:
-                guard let surface = target.target.surface else { return }
-                guard let surfaceView = self.surfaceView(from: surface) else { return }
-                NotificationCenter.default.post(
-                    name: Notification.inspectorNeedsDisplay,
-                    object: surfaceView
-                )
+                // Nothing observed the old inspectorNeedsDisplay notification; the
+                // inspector view draws on its own, so there is nothing to do here.
+                return
 
             default:
                 assertionFailure()
@@ -2181,13 +2071,7 @@ extension Termi {
             case TERMI_TARGET_SURFACE:
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
-                NotificationCenter.default.post(
-                    name: Notification.didUpdateRendererHealth,
-                    object: surfaceView,
-                    userInfo: [
-                        "health": v,
-                    ]
-                )
+                NotificationCenter.default.post(Termi.Message.RendererHealthDidChange(surface: surfaceView, health: v), subject: surfaceView)
 
             default:
                 assertionFailure()
@@ -2208,18 +2092,9 @@ extension Termi {
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
                 Task { @MainActor in
                     if v.active {
-                        NotificationCenter.default.post(
-                            name: Notification.didContinueKeySequence,
-                            object: surfaceView,
-                            userInfo: [
-                                Notification.KeySequenceKey: keyboardShortcut(for: v.trigger) as Any
-                            ]
-                        )
+                        NotificationCenter.default.post(Termi.Message.KeySequenceDidContinue(surface: surfaceView, key: keyboardShortcut(for: v.trigger)), subject: surfaceView)
                     } else {
-                        NotificationCenter.default.post(
-                            name: Notification.didEndKeySequence,
-                            object: surfaceView
-                        )
+                        NotificationCenter.default.post(Termi.Message.KeySequenceDidEnd(surface: surfaceView), subject: surfaceView)
                     }
                 }
 
@@ -2242,11 +2117,7 @@ extension Termi {
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
                 guard let action = Termi.Action.KeyTable(c: v) else { return }
 
-                NotificationCenter.default.post(
-                    name: Notification.didChangeKeyTable,
-                    object: surfaceView,
-                    userInfo: [Notification.KeyTableKey: action]
-                )
+                NotificationCenter.default.post(Termi.Message.KeyTableDidChange(surface: surfaceView, action: action), subject: surfaceView)
 
             default:
                 assertionFailure()
@@ -2303,13 +2174,7 @@ extension Termi {
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
 
                 let scrollbar = Termi.Action.Scrollbar(c: v)
-                NotificationCenter.default.post(
-                    name: .termiDidUpdateScrollbar,
-                    object: surfaceView,
-                    userInfo: [
-                        SwiftUI.Notification.Name.ScrollbarKey: scrollbar
-                    ]
-                )
+                NotificationCenter.default.post(Termi.Message.ScrollbarDidUpdate(surface: surfaceView, scrollbar: scrollbar), subject: surfaceView)
 
             default:
                 assertionFailure()
@@ -2339,7 +2204,7 @@ extension Termi {
                         surfaceView.searchState = Termi.SurfaceView.SearchState(from: startSearch)
                     }
 
-                    NotificationCenter.default.post(name: .termiSearchFocus, object: surfaceView)
+                    NotificationCenter.default.post(Termi.Message.SearchFocus(surface: surfaceView), subject: surfaceView)
                 }
 
             default:
@@ -2453,13 +2318,7 @@ extension Termi {
                 switch target.tag {
                 case TERMI_TARGET_APP:
                     // Notify the world that the app config changed
-                    NotificationCenter.default.post(
-                        name: .termiConfigDidChange,
-                        object: nil,
-                        userInfo: [
-                            SwiftUI.Notification.Name.TermiConfigChangeKey: config,
-                        ]
-                    )
+                    NotificationCenter.default.post(Termi.Message.ConfigDidChange(surface: nil, config: config))
 
                     // We also REPLACE our app-level config when this happens. This lets
                     // all the various things that depend on this but are still theme specific
@@ -2473,13 +2332,7 @@ extension Termi {
                 case TERMI_TARGET_SURFACE:
                     guard let surface = target.target.surface else { return }
                     guard let surfaceView = self.surfaceView(from: surface) else { return }
-                    NotificationCenter.default.post(
-                        name: .termiConfigDidChange,
-                        object: surfaceView,
-                        userInfo: [
-                            SwiftUI.Notification.Name.TermiConfigChangeKey: config,
-                        ]
-                    )
+                    NotificationCenter.default.post(Termi.Message.ConfigDidChange(surface: surfaceView, config: config), subject: surfaceView)
 
                 default:
                     assertionFailure()
@@ -2498,13 +2351,7 @@ extension Termi {
                 case TERMI_TARGET_SURFACE:
                     guard let surface = target.target.surface else { return }
                     guard let surfaceView = self.surfaceView(from: surface) else { return }
-                    NotificationCenter.default.post(
-                        name: .termiColorDidChange,
-                        object: surfaceView,
-                        userInfo: [
-                            SwiftUI.Notification.Name.TermiColorChangeKey: Action.ColorChange(c: change)
-                        ]
-                    )
+                    NotificationCenter.default.post(Termi.Message.ColorDidChange(surface: surfaceView, change: Action.ColorChange(c: change)), subject: surfaceView)
 
                 default:
                     assertionFailure()

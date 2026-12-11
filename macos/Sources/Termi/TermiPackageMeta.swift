@@ -10,7 +10,4 @@ enum Termi {
         subsystem: Bundle.main.bundleIdentifier!,
         category: "termi"
     )
-
-    // All the notifications that will be emitted will be put here.
-    struct Notification {}
 }

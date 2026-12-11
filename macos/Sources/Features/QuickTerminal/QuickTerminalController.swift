@@ -65,27 +65,19 @@ class QuickTerminalController: BaseTerminalController {
             selector: #selector(applicationWillTerminate(_:)),
             name: NSApplication.willTerminateNotification,
             object: nil)
-        center.addObserver(
-            self,
-            selector: #selector(onToggleFullscreen(notification:)),
-            name: Termi.Notification.termiToggleFullscreen,
-            object: nil)
-        center.addObserver(
-            self,
-            selector: #selector(termiConfigDidChange(_:)),
-            name: .termiConfigDidChange,
-            object: nil)
-        center.addObserver(
-            self,
-            selector: #selector(closeWindow(_:)),
-            name: .termiCloseWindow,
-            object: nil
-        )
-        center.addObserver(
-            self,
-            selector: #selector(onNewTab),
-            name: Termi.Notification.termiNewTab,
-            object: nil)
+        messageObservers.observe(Termi.Message.ToggleFullscreen.self) { [weak self] in
+            self?.onToggleFullscreen($0)
+        }
+        messageObservers.observe(Termi.Message.ConfigDidChange.self) { [weak self] in
+            self?.termiConfigDidChange($0)
+        }
+        // Any surface's close_window action hides the quick terminal (kept from upstream).
+        messageObservers.observe(Termi.Message.CloseWindow.self) { [weak self] _ in
+            self?.animateOut()
+        }
+        messageObservers.observe(Termi.Message.NewTab.self) { [weak self] in
+            self?.onNewTab($0)
+        }
         center.addObserver(
             self,
             selector: #selector(windowDidResize(_:)),
@@ -340,9 +332,8 @@ class QuickTerminalController: BaseTerminalController {
 
         // Notify the change
         NotificationCenter.default.post(
-            name: .quickTerminalDidChangeVisibility,
-            object: self
-        )
+            Termi.Message.QuickTerminalVisibilityDidChange(controller: self),
+            subject: self)
 
         // If we have a previously focused application and it isn't us, then
         // we want to store it so we can restore state later.
@@ -400,9 +391,8 @@ class QuickTerminalController: BaseTerminalController {
 
         // Notify the change
         NotificationCenter.default.post(
-            name: .quickTerminalDidChangeVisibility,
-            object: self
-        )
+            Termi.Message.QuickTerminalVisibilityDidChange(controller: self),
+            subject: self)
 
         animateWindowOut(window: window, to: position)
     }
@@ -689,9 +679,8 @@ class QuickTerminalController: BaseTerminalController {
         hiddenDock = nil
     }
 
-    @objc private func onToggleFullscreen(notification: SwiftUI.Notification) {
-        guard let target = notification.object as? Termi.SurfaceView else { return }
-        guard target == self.focusedSurface else { return }
+    private func onToggleFullscreen(_ message: Termi.Message.ToggleFullscreen) {
+        guard message.surface == self.focusedSurface else { return }
         onToggleFullscreen()
     }
 
@@ -717,15 +706,11 @@ class QuickTerminalController: BaseTerminalController {
         toggleFullscreen(mode: mode)
     }
 
-    @objc private func termiConfigDidChange(_ notification: Notification) {
+    private func termiConfigDidChange(_ message: Termi.Message.ConfigDidChange) {
         // We only care if the configuration is a global configuration, not a
         // surface-specific one.
-        guard notification.object == nil else { return }
-
-        // Get our managed configuration object out
-        guard let config = notification.userInfo?[
-            Notification.Name.TermiConfigChangeKey
-        ] as? Termi.Config else { return }
+        guard message.surface == nil else { return }
+        let config = message.config
 
         // Update our derived config
         self.derivedConfig = DerivedConfig(config)
@@ -735,8 +720,8 @@ class QuickTerminalController: BaseTerminalController {
         terminalViewContainer?.termiConfigDidChange(config, preferredBackgroundColor: nil)
     }
 
-    @objc private func onNewTab(notification: SwiftUI.Notification) {
-        guard let surfaceView = notification.object as? Termi.SurfaceView else { return }
+    private func onNewTab(_ message: Termi.Message.NewTab) {
+        guard let surfaceView = message.surface else { return }
         guard let window = surfaceView.window else { return }
         guard window.windowController is QuickTerminalController else { return }
         // Tabs aren't supported with Quick Terminals or derivatives
@@ -802,9 +787,4 @@ class QuickTerminalController: BaseTerminalController {
             hidden = false
         }
     }
-}
-
-extension Notification.Name {
-    /// The quick terminal did become hidden or visible.
-    static let quickTerminalDidChangeVisibility = Notification.Name("QuickTerminalDidChangeVisibility")
 }

@@ -12,11 +12,9 @@ class HiddenTitlebarTerminalWindow: TerminalWindow {
             reapplyHiddenStyle()
 
             // Notifications
-            NotificationCenter.default.addObserver(
-                self,
-                selector: #selector(fullscreenDidExit(_:)),
-                name: .fullscreenDidExit,
-                object: nil)
+            messageObservers.observe(Termi.Message.FullscreenDidExit.self) { [weak self] in
+                self?.fullscreenDidExit($0)
+            }
         }
     }
 
@@ -108,10 +106,9 @@ class HiddenTitlebarTerminalWindow: TerminalWindow {
 
     // MARK: Notifications
 
-    @objc private func fullscreenDidExit(_ notification: Notification) {
+    private func fullscreenDidExit(_ message: Termi.Message.FullscreenDidExit) {
         // Make sure they're talking about our window
-        guard let fullscreen = notification.object as? FullscreenBase else { return }
-        guard fullscreen.window == self else { return }
+        guard message.fullscreen.window == self else { return }
 
         // On exit we need to reapply the style because macOS breaks it usually.
         // This is safe to call repeatedly so if its not broken its still safe.

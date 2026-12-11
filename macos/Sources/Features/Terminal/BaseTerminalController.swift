@@ -92,6 +92,9 @@ class BaseTerminalController: NSWindowController,
     var isBackgroundOpaque: Bool = false
 
     /// Watches the title and bell of the focused (or last focused) surface.
+    /// Typed NotificationCenter observations; subclasses add theirs here too.
+    @ObservationIgnored let messageObservers = MessageObservers()
+
     @ObservationIgnored private var titleTask: Task<Void, Never>?
 
     /// Aggregates the bell state across all surfaces in this controller.
@@ -164,63 +167,43 @@ class BaseTerminalController: NSWindowController,
             selector: #selector(didChangeScreenParametersNotification),
             name: NSApplication.didChangeScreenParametersNotification,
             object: nil)
-        center.addObserver(
-            self,
-            selector: #selector(termiConfigDidChangeBase(_:)),
-            name: .termiConfigDidChange,
-            object: nil)
-        center.addObserver(
-            self,
-            selector: #selector(termiCommandPaletteDidToggle(_:)),
-            name: .termiCommandPaletteDidToggle,
-            object: nil)
-        center.addObserver(
-            self,
-            selector: #selector(termiMaximizeDidToggle(_:)),
-            name: .termiMaximizeDidToggle,
-            object: nil)
+
+        // Typed messages: the app-wide config, and actions aimed at a surface in our tree.
+        messageObservers.observe(Termi.Message.ConfigDidChange.self) { [weak self] in
+            self?.termiConfigDidChangeBase($0)
+        }
+        messageObservers.observe(Termi.Message.ToggleCommandPalette.self) { [weak self] in
+            self?.termiCommandPaletteDidToggle($0)
+        }
+        messageObservers.observe(Termi.Message.ToggleMaximize.self) { [weak self] in
+            self?.termiMaximizeDidToggle($0)
+        }
 
         // Splits
-        center.addObserver(
-            self,
-            selector: #selector(termiDidCloseSurface(_:)),
-            name: Termi.Notification.termiCloseSurface,
-            object: nil)
-        center.addObserver(
-            self,
-            selector: #selector(termiDidNewSplit(_:)),
-            name: Termi.Notification.termiNewSplit,
-            object: nil)
-        center.addObserver(
-            self,
-            selector: #selector(termiDidEqualizeSplits(_:)),
-            name: Termi.Notification.didEqualizeSplits,
-            object: nil)
-        center.addObserver(
-            self,
-            selector: #selector(termiDidFocusSplit(_:)),
-            name: Termi.Notification.termiFocusSplit,
-            object: nil)
-        center.addObserver(
-            self,
-            selector: #selector(termiDidToggleSplitZoom(_:)),
-            name: Termi.Notification.didToggleSplitZoom,
-            object: nil)
-        center.addObserver(
-            self,
-            selector: #selector(termiDidResizeSplit(_:)),
-            name: Termi.Notification.didResizeSplit,
-            object: nil)
-        center.addObserver(
-            self,
-            selector: #selector(termiDidPresentTerminal(_:)),
-            name: Termi.Notification.termiPresentTerminal,
-            object: nil)
-        center.addObserver(
-            self,
-            selector: #selector(termiSurfaceDragEndedNoTarget(_:)),
-            name: .termiSurfaceDragEndedNoTarget,
-            object: nil)
+        messageObservers.observe(Termi.Message.CloseSurface.self) { [weak self] in
+            self?.termiDidCloseSurface($0)
+        }
+        messageObservers.observe(Termi.Message.NewSplit.self) { [weak self] in
+            self?.termiDidNewSplit($0)
+        }
+        messageObservers.observe(Termi.Message.EqualizeSplits.self) { [weak self] in
+            self?.termiDidEqualizeSplits($0)
+        }
+        messageObservers.observe(Termi.Message.FocusSplit.self) { [weak self] in
+            self?.termiDidFocusSplit($0)
+        }
+        messageObservers.observe(Termi.Message.ToggleSplitZoom.self) { [weak self] in
+            self?.termiDidToggleSplitZoom($0)
+        }
+        messageObservers.observe(Termi.Message.ResizeSplit.self) { [weak self] in
+            self?.termiDidResizeSplit($0)
+        }
+        messageObservers.observe(Termi.Message.PresentTerminal.self) { [weak self] in
+            self?.termiDidPresentTerminal($0)
+        }
+        messageObservers.observe(Termi.Message.SurfaceDragEndedNoTarget.self) { [weak self] in
+            self?.termiSurfaceDragEndedNoTarget($0)
+        }
 
         // Listen for local events that we need to know of outside of
         // single surface handlers.
@@ -631,53 +614,41 @@ class BaseTerminalController: NSWindowController,
         window.setFrame(newFrame, display: true)
     }
 
-    @objc private func termiConfigDidChangeBase(_ notification: Notification) {
+    private func termiConfigDidChangeBase(_ message: Termi.Message.ConfigDidChange) {
         // We only care if the configuration is a global configuration, not a
         // surface-specific one.
-        guard notification.object == nil else { return }
-
-        // Get our managed configuration object out
-        guard let config = notification.userInfo?[
-            Notification.Name.TermiConfigChangeKey
-        ] as? Termi.Config else { return }
+        guard message.surface == nil else { return }
 
         // Update our derived config
-        self.derivedConfig = DerivedConfig(config)
+        self.derivedConfig = DerivedConfig(message.config)
     }
 
-    @objc private func termiCommandPaletteDidToggle(_ notification: Notification) {
-        guard let surfaceView = notification.object as? Termi.SurfaceView else { return }
+    private func termiCommandPaletteDidToggle(_ message: Termi.Message.ToggleCommandPalette) {
+        let surfaceView = message.surface
         guard surfaceTree.contains(surfaceView) else { return }
         toggleCommandPalette(nil)
     }
 
-    @objc private func termiMaximizeDidToggle(_ notification: Notification) {
+    private func termiMaximizeDidToggle(_ message: Termi.Message.ToggleMaximize) {
         guard let window else { return }
-        guard let surfaceView = notification.object as? Termi.SurfaceView else { return }
+        let surfaceView = message.surface
         guard surfaceTree.contains(surfaceView) else { return }
         window.zoom(nil)
     }
 
-    @objc private func termiDidCloseSurface(_ notification: Notification) {
-        guard let target = notification.object as? Termi.SurfaceView else { return }
-        guard let node = surfaceTree.root?.node(view: target) else { return }
-        closeSurface(
-            node,
-            withConfirmation: (notification.userInfo?["process_alive"] as? Bool) ?? false)
+    private func termiDidCloseSurface(_ message: Termi.Message.CloseSurface) {
+        guard let node = surfaceTree.root?.node(view: message.surface) else { return }
+        closeSurface(node, withConfirmation: message.processAlive)
     }
 
-    @objc private func termiDidNewSplit(_ notification: Notification) {
+    private func termiDidNewSplit(_ message: Termi.Message.NewSplit) {
         // The target must be within our tree
-        guard let oldView = notification.object as? Termi.SurfaceView else { return }
+        let oldView = message.surface
         guard surfaceTree.root?.node(view: oldView) != nil else { return }
-
-        // Notification must contain our base config
-        let configAny = notification.userInfo?[Termi.Notification.NewSurfaceConfigKey]
-        let config = configAny as? Termi.SurfaceConfiguration
+        let config = message.config
 
         // Determine our desired direction
-        guard let directionAny = notification.userInfo?["direction"] else { return }
-        guard let direction = directionAny as? termi_action_split_direction_e else { return }
+        let direction = message.direction
         let splitDirection: SplitTree<Termi.SurfaceView>.NewDirection
         switch direction {
         case TERMI_SPLIT_DIRECTION_RIGHT: splitDirection = .right
@@ -690,8 +661,8 @@ class BaseTerminalController: NSWindowController,
         newSplit(at: oldView, direction: splitDirection, baseConfig: config)
     }
 
-    @objc private func termiDidEqualizeSplits(_ notification: Notification) {
-        guard let target = notification.object as? Termi.SurfaceView else { return }
+    private func termiDidEqualizeSplits(_ message: Termi.Message.EqualizeSplits) {
+        let target = message.surface
 
         // Check if target surface is in current controller's tree
         guard surfaceTree.contains(target) else { return }
@@ -700,14 +671,11 @@ class BaseTerminalController: NSWindowController,
         surfaceTree = surfaceTree.equalized()
     }
 
-    @objc private func termiDidFocusSplit(_ notification: Notification) {
+    private func termiDidFocusSplit(_ message: Termi.Message.FocusSplit) {
         // The target must be within our tree
-        guard let target = notification.object as? Termi.SurfaceView else { return }
+        let target = message.surface
         guard surfaceTree.root?.node(view: target) != nil else { return }
-
-        // Get the direction from the notification
-        guard let directionAny = notification.userInfo?[Termi.Notification.SplitDirectionKey] else { return }
-        guard let direction = directionAny as? Termi.SplitFocusDirection else { return }
+        let direction = message.direction
 
         // Find the node for the target surface
         guard let targetNode = surfaceTree.root?.node(view: target) else { return }
@@ -733,9 +701,9 @@ class BaseTerminalController: NSWindowController,
         }
     }
 
-    @objc private func termiDidToggleSplitZoom(_ notification: Notification) {
+    private func termiDidToggleSplitZoom(_ message: Termi.Message.ToggleSplitZoom) {
         // The target must be within our tree
-        guard let target = notification.object as? Termi.SurfaceView else { return }
+        let target = message.surface
         guard let targetNode = surfaceTree.root?.node(view: target) else { return }
 
         // Toggle the zoomed state
@@ -761,17 +729,11 @@ class BaseTerminalController: NSWindowController,
         }
     }
 
-    @objc private func termiDidResizeSplit(_ notification: Notification) {
+    private func termiDidResizeSplit(_ message: Termi.Message.ResizeSplit) {
         // The target must be within our tree
-        guard let target = notification.object as? Termi.SurfaceView else { return }
-        guard let targetNode = surfaceTree.root?.node(view: target) else { return }
-
-        // Extract direction and amount from notification
-        guard let directionAny = notification.userInfo?[Termi.Notification.ResizeSplitDirectionKey] else { return }
-        guard let direction = directionAny as? Termi.SplitResizeDirection else { return }
-
-        guard let amountAny = notification.userInfo?[Termi.Notification.ResizeSplitAmountKey] else { return }
-        guard let amount = amountAny as? UInt16 else { return }
+        guard let targetNode = surfaceTree.root?.node(view: message.surface) else { return }
+        let direction = message.direction
+        let amount = message.amount
 
         // Convert Termi.SplitResizeDirection to SplitTree.Spatial.Direction
         let spatialDirection: SplitTree<Termi.SurfaceView>.Spatial.Direction
@@ -793,8 +755,8 @@ class BaseTerminalController: NSWindowController,
         }
     }
 
-    @objc private func termiDidPresentTerminal(_ notification: Notification) {
-        guard let target = notification.object as? Termi.SurfaceView else { return }
+    private func termiDidPresentTerminal(_ message: Termi.Message.PresentTerminal) {
+        let target = message.surface
         guard surfaceTree.contains(target) else { return }
 
         // Bring the window to front and focus the surface.
@@ -809,8 +771,8 @@ class BaseTerminalController: NSWindowController,
         target.highlight()
     }
 
-    @objc private func termiSurfaceDragEndedNoTarget(_ notification: Notification) {
-        guard let target = notification.object as? Termi.SurfaceView else { return }
+    private func termiSurfaceDragEndedNoTarget(_ message: Termi.Message.SurfaceDragEndedNoTarget) {
+        let target = message.surface
         guard let targetNode = surfaceTree.root?.node(view: target) else { return }
 
         // If our tree isn't split, then we never create a new window, because
@@ -841,7 +803,7 @@ class BaseTerminalController: NSWindowController,
         _ = TerminalController.newWindow(
             termi,
             tree: newTree,
-            position: notification.userInfo?[Notification.Name.termiSurfaceDragEndedNoTargetPointKey] as? NSPoint,
+            position: message.point,
             confirmUndo: false,
             inheritBackgroundOpacity: isBackgroundOpaque)
     }
@@ -1246,10 +1208,8 @@ class BaseTerminalController: NSWindowController,
         if bell {
             bell = false
             NotificationCenter.default.post(
-                name: .terminalWindowBellDidChangeNotification,
-                object: self,
-                userInfo: [Notification.Name.terminalWindowHasBellKey: false]
-            )
+                Termi.Message.WindowBellDidChange(controller: self, hasBell: false),
+                subject: self)
         }
 
         // I don't know if this is required anymore. We previously had a ref cycle between
@@ -1611,9 +1571,7 @@ extension BaseTerminalController {
         // surface gains focus.
         if !target.focused {
             if !target.bell {
-                NotificationCenter.default.post(
-                    name: .termiBellDidRing,
-                    object: target)
+                NotificationCenter.default.post(Termi.Message.BellDidRing(surface: target), subject: target)
             }
             return
         }
@@ -1689,7 +1647,7 @@ extension BaseTerminalController {
 // MARK: Bell Observation
 
 extension BaseTerminalController {
-    /// Posts an app-wide notification whenever this terminal window's aggregate
+    /// Posts an app-wide message whenever this terminal window's aggregate
     /// bell state changes.
     private func setupBellObservation() {
         bellStateTask = Task { @MainActor [weak self] in
@@ -1703,19 +1661,9 @@ extension BaseTerminalController {
                 last = hasBell
                 bell = hasBell
                 NotificationCenter.default.post(
-                    name: .terminalWindowBellDidChangeNotification,
-                    object: self,
-                    userInfo: [Notification.Name.terminalWindowHasBellKey: hasBell]
-                )
+                    Termi.Message.WindowBellDidChange(controller: self, hasBell: hasBell),
+                    subject: self)
             }
         }
     }
-}
-
-// MARK: Notifications
-
-extension Notification.Name {
-    /// Terminal window aggregate bell state changed.
-    static let terminalWindowBellDidChangeNotification = Notification.Name("com.faran52.termi.terminalWindowBellDidChange")
-    static let terminalWindowHasBellKey = terminalWindowBellDidChangeNotification.rawValue + ".hasBell"
 }

@@ -6,24 +6,19 @@ import Sparkle
 final class UpdateDriver: NSObject, SPUUserDriver {
     let viewModel: UpdateViewModel
     let standard: SPUStandardUserDriver
+    private let messageObservers = MessageObservers()
 
     init(viewModel: UpdateViewModel, hostBundle: Bundle) {
         self.viewModel = viewModel
         self.standard = SPUStandardUserDriver(hostBundle: hostBundle, delegate: nil)
         super.init()
 
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(handleTerminalWindowWillClose),
-            name: TerminalWindow.terminalWillCloseNotification,
-            object: nil)
+        messageObservers.observe(Termi.Message.TerminalWindowWillClose.self) { [weak self] _ in
+            self?.handleTerminalWindowWillClose()
+        }
     }
 
-    deinit {
-        NotificationCenter.default.removeObserver(self)
-    }
-
-    @objc private func handleTerminalWindowWillClose() {
+    private func handleTerminalWindowWillClose() {
         // If we lost the ability to show unobtrusive states, cancel whatever
         // update state we're in. This will allow the manual `check for updates`
         // call to initialize the standard driver.

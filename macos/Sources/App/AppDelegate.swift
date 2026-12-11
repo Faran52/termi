@@ -92,6 +92,9 @@ class AppDelegate: NSObject,
     /// seconds since the process was launched.
     private var applicationLaunchTime: TimeInterval = 0
 
+    /// Typed NotificationCenter observations.
+    private let messageObservers = MessageObservers()
+
     /// AppKit treats positional command-line arguments as documents to open. This
     /// filter consumes the corresponding open-file events for arguments following
     /// `-e`. It is initialized lazily because most launches never open a file.
@@ -253,44 +256,30 @@ class AppDelegate: NSObject,
         )
         NotificationCenter.default.addObserver(
             self,
-            selector: #selector(quickTerminalDidChangeVisibility),
-            name: .quickTerminalDidChangeVisibility,
-            object: nil
-        )
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(termiConfigDidChange(_:)),
-            name: .termiConfigDidChange,
-            object: nil
-        )
-        NotificationCenter.default.addObserver(
-            self,
             selector: #selector(keyboardSelectionDidChange(_:)),
             name: NSTextInputContext.keyboardSelectionDidChangeNotification,
             object: nil
         )
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(termiBellDidRing(_:)),
-            name: .termiBellDidRing,
-            object: nil
-        )
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(terminalWindowHasBell(_:)),
-            name: .terminalWindowBellDidChangeNotification,
-            object: nil
-        )
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(termiNewWindow(_:)),
-            name: Termi.Notification.termiNewWindow,
-            object: nil)
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(termiNewTab(_:)),
-            name: Termi.Notification.termiNewTab,
-            object: nil)
+
+        // Typed app messages.
+        messageObservers.observe(Termi.Message.QuickTerminalVisibilityDidChange.self) { [weak self] in
+            self?.quickTerminalDidChangeVisibility($0)
+        }
+        messageObservers.observe(Termi.Message.ConfigDidChange.self) { [weak self] in
+            self?.termiConfigDidChange($0)
+        }
+        messageObservers.observe(Termi.Message.BellDidRing.self) { [weak self] _ in
+            self?.termiBellDidRing()
+        }
+        messageObservers.observe(Termi.Message.WindowBellDidChange.self) { [weak self] _ in
+            self?.syncDockBadge()
+        }
+        messageObservers.observe(Termi.Message.NewWindow.self) { [weak self] in
+            self?.termiNewWindow($0)
+        }
+        messageObservers.observe(Termi.Message.NewTab.self) { [weak self] in
+            self?.termiNewTab($0)
+        }
 
         // Configure user notifications
         let actions = [
@@ -687,21 +676,16 @@ class AppDelegate: NSObject,
         syncFloatOnTopMenu(notification.object as? NSWindow)
     }
 
-    @objc private func quickTerminalDidChangeVisibility(_ notification: Notification) {
-        guard let quickController = notification.object as? QuickTerminalController else { return }
+    private func quickTerminalDidChangeVisibility(_ message: Termi.Message.QuickTerminalVisibilityDidChange) {
+        let quickController = message.controller
         self.menuQuickTerminal?.state = if quickController.visible { .on } else { .off }
     }
 
-    @objc private func termiConfigDidChange(_ notification: Notification) {
+    private func termiConfigDidChange(_ message: Termi.Message.ConfigDidChange) {
         // We only care if the configuration is a global configuration, not a surface one.
-        guard notification.object == nil else { return }
+        guard message.surface == nil else { return }
 
-        // Get our managed configuration object out
-        guard let config = notification.userInfo?[
-            Notification.Name.TermiConfigChangeKey
-        ] as? Termi.Config else { return }
-
-        termiConfigDidChange(config: config)
+        termiConfigDidChange(config: message.config)
     }
 
     @MainActor @objc private func keyboardSelectionDidChange(_ notification: Notification) {
@@ -709,7 +693,7 @@ class AppDelegate: NSObject,
         TerminalController.all.forEach { $0.relabelTabs() }
     }
 
-    @objc private func termiBellDidRing(_ notification: Notification) {
+    private func termiBellDidRing() {
         if termi.config.bellFeatures.contains(.system) {
             NSSound.beep()
         }
@@ -726,11 +710,6 @@ class AppDelegate: NSObject,
             // Bounce the dock icon if we're not focused.
             NSApp.requestUserAttention(.informationalRequest)
         }
-    }
-
-    @objc private func terminalWindowHasBell(_ notification: Notification) {
-        guard notification.object is BaseTerminalController else { return }
-        syncDockBadge()
     }
 
     // Called from notification-settings callbacks, which run off the main thread.
@@ -782,24 +761,19 @@ class AppDelegate: NSObject,
         }
     }
 
-    @objc private func termiNewWindow(_ notification: Notification) {
-        let configAny = notification.userInfo?[Termi.Notification.NewSurfaceConfigKey]
-        let config = configAny as? Termi.SurfaceConfiguration
-        _ = TerminalController.newWindow(termi, withBaseConfig: config)
+    private func termiNewWindow(_ message: Termi.Message.NewWindow) {
+        _ = TerminalController.newWindow(termi, withBaseConfig: message.config)
     }
 
-    @objc private func termiNewTab(_ notification: Notification) {
-        guard let surfaceView = notification.object as? Termi.SurfaceView else { return }
+    private func termiNewTab(_ message: Termi.Message.NewTab) {
+        guard let surfaceView = message.surface else { return }
         guard let window = surfaceView.window else { return }
 
         // We only want to listen to new tabs if the focused parent is
         // a regular terminal controller.
         guard window.windowController is TerminalController else { return }
 
-        let configAny = notification.userInfo?[Termi.Notification.NewSurfaceConfigKey]
-        let config = configAny as? Termi.SurfaceConfiguration
-
-        _ = TerminalController.newTab(termi, from: window, withBaseConfig: config)
+        _ = TerminalController.newTab(termi, from: window, withBaseConfig: message.config)
     }
 
     private func setDockBadge() {

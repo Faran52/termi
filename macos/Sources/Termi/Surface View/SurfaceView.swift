@@ -427,8 +427,7 @@ extension Termi {
                 .onAppear {
                     isSearchFieldFocused = true
                 }
-                .onReceive(NotificationCenter.default.publisher(for: .termiSearchFocus)) { notification in
-                    guard notification.object as? SurfaceView === surfaceView else { return }
+                .onMessage(Termi.Message.SearchFocus.self, of: surfaceView) { _ in
                     Task { @MainActor in
                         isSearchFieldFocused = true
                     }
