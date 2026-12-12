@@ -59,7 +59,7 @@ extension Termi {
         private var surfaceWithViewer: some View {
             if let viewer = surfaceView.markdownViewer {
                 SplitView(.horizontal, $markdownSplit, dividerColor: termi.config.splitDividerColor, left: {
-                    SurfaceWrapper(surfaceView: surfaceView, isSplit: isSplit)
+                    terminalWithBar
                 }, right: {
                     MarkdownViewer.PaneView(model: viewer) {
                         surfaceView.closeMarkdownViewer()
@@ -69,7 +69,16 @@ extension Termi {
                     markdownSplit = 0.5
                 })
             } else {
+                terminalWithBar
+            }
+        }
+
+        /// The terminal with the attach bar under it.
+        private var terminalWithBar: some View {
+            VStack(spacing: 0) {
                 SurfaceWrapper(surfaceView: surfaceView, isSplit: isSplit)
+                Divider()
+                AttachBar(surfaceView: surfaceView)
             }
         }
 
