@@ -56,11 +56,16 @@ pub fn init(
         step.environ_map = env_map;
         step.addArgs(&.{
             "xcodebuild",
-            "-target",
+            // A scheme build (not -target) so Swift packages with C targets,
+            // like swift-markdown's cmark, get their header search paths.
+            // SYMROOT (absolute, or packages resolve it per project) keeps the
+            // output in macos/build/<config>.
+            "-scheme",
             "Termi",
             "-configuration",
             xc_config,
         });
+        step.addPrefixedDirectoryArg("SYMROOT=", b.path("macos/build"));
 
         // If we have a specific architecture, we need to pass it
         // to xcodebuild.

@@ -215,6 +215,10 @@ class AppDelegate: NSObject,
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        #if DEBUG
+        MarkdownViewer.debugOpenAtLaunch()
+        #endif
+
         // System settings overrides
         UserDefaults.termi.register(defaults: [
             // Disable this so that repeated key events make it through to our terminal views.

@@ -161,7 +161,7 @@ extension Termi {
             fileURL.withCString { cStr in
                 action.url = cStr
                 action.len = UInt(fileURL.count)
-                _ = App.openURL(action)
+                _ = App.openURL(action, target: termi_target_s(tag: TERMI_TARGET_APP, target: termi_target_u()))
             }
         }
 
@@ -760,7 +760,7 @@ extension Termi {
                 checkForUpdates(app)
 
             case TERMI_ACTION_OPEN_URL:
-                return openURL(action.action.open_url)
+                return openURL(action.action.open_url, target: target)
 
             case TERMI_ACTION_UNDO:
                 return undo(app, target: target)
@@ -822,7 +822,8 @@ extension Termi {
         }
 
         private static func openURL(
-            _ v: termi_action_open_url_s
+            _ v: termi_action_open_url_s,
+            target: termi_target_s
         ) -> Bool {
             let action = Termi.Action.OpenURL(c: v)
 
@@ -845,6 +846,16 @@ extension Termi {
                 // like ~/Documents/file.txt resolve correctly.
                 let expandedPath = NSString(string: action.url).standardizingPath
                 url = URL(filePath: expandedPath)
+            }
+
+            // Cmd+clicked Markdown files open in the viewer beside the terminal.
+            if action.kind == .unknown || action.kind == .text,
+               target.tag == TERMI_TARGET_SURFACE,
+               let surface = target.target.surface,
+               let surfaceView = self.surfaceView(from: surface),
+               MarkdownViewer.canOpen(url) {
+                surfaceView.showMarkdown(url)
+                return true
             }
 
             // Unknown URLs are as untrusted as OSC 8 but may be plain paths,
@@ -882,7 +893,8 @@ extension Termi {
             return true
         }
 
-        private static func openUntrustedURL(_ value: String) -> Bool {
+        @discardableResult
+        static func openUntrustedURL(_ value: String) -> Bool {
             let target = UntrustedURL(value)
             switch target.decision {
             case .allow(let url):

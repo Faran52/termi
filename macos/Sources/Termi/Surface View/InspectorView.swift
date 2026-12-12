@@ -18,13 +18,16 @@ extension Termi {
         // The fractional area of the surface view vs. the inspector (0.5 means a 50/50 split)
         @State private var split: CGFloat = 0.5
 
+        // The same for the surface view vs. the Markdown viewer
+        @State private var markdownSplit: CGFloat = 0.5
+
         var body: some View {
             ZStack {
                 if !surfaceView.inspectorVisible {
-                    SurfaceWrapper(surfaceView: surfaceView, isSplit: isSplit)
+                    surfaceWithViewer
                 } else {
                     SplitView(.vertical, $split, dividerColor: termi.config.splitDividerColor, left: {
-                        SurfaceWrapper(surfaceView: surfaceView, isSplit: isSplit)
+                        surfaceWithViewer
                     }, right: {
                         InspectorViewRepresentable(surfaceView: surfaceView)
                             .focused($inspectorFocus)
@@ -48,6 +51,25 @@ extension Termi {
                 } else {
                     Termi.moveFocus(to: surfaceView)
                 }
+            }
+        }
+
+        /// The terminal, with the Markdown viewer beside it when one is open.
+        @ViewBuilder
+        private var surfaceWithViewer: some View {
+            if let viewer = surfaceView.markdownViewer {
+                SplitView(.horizontal, $markdownSplit, dividerColor: termi.config.splitDividerColor, left: {
+                    SurfaceWrapper(surfaceView: surfaceView, isSplit: isSplit)
+                }, right: {
+                    MarkdownViewer.PaneView(model: viewer) {
+                        surfaceView.closeMarkdownViewer()
+                    }
+                    .focusedValue(\.termiSurfaceView, surfaceView)
+                }, onEqualize: {
+                    markdownSplit = 0.5
+                })
+            } else {
+                SurfaceWrapper(surfaceView: surfaceView, isSplit: isSplit)
             }
         }
 

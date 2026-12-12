@@ -225,6 +225,28 @@ extension Termi {
             return Termi.Inspector(cInspector: cInspector)
         }
 
+        /// The Markdown file shown beside this terminal (Cmd+click a .md path), if any.
+        var markdownViewer: MarkdownViewer.Model? {
+            didSet {
+                if oldValue !== markdownViewer { oldValue?.stop() }
+            }
+        }
+
+        /// Shows a Markdown file beside this terminal, reusing an open viewer.
+        func showMarkdown(_ url: URL) {
+            if let markdownViewer {
+                markdownViewer.open(url)
+            } else {
+                markdownViewer = MarkdownViewer.Model(fileURL: url)
+            }
+        }
+
+        /// Closes the Markdown viewer and gives focus back to the terminal.
+        func closeMarkdownViewer() {
+            markdownViewer = nil
+            Termi.moveFocus(to: self)
+        }
+
         // True if the inspector should be visible
         var inspectorVisible: Bool = false {
             didSet {
