@@ -7,14 +7,14 @@ const std = @import("std");
 const assert = std.debug.assert;
 const Allocator = std.mem.Allocator;
 const CircBuf = @import("../../../datastruct/circ_buf.zig").CircBuf;
-const FontGlyph = @import("../../../font/Glyph.zig");
-const Glyf = @import("../../../font/opentype/glyf.zig").Glyf;
+const outline_design = @import("../../../outline/design.zig");
+const Glyf = @import("../../../outline/glyf.zig").Glyf;
 
 const request = @import("request.zig");
 const RegisterReq = request.Request.Register;
 
-const DesignMetrics = FontGlyph.DesignMetrics;
-const Constraint = FontGlyph.RenderOptions.Constraint;
+const DesignMetrics = outline_design.DesignMetrics;
+const Constraint = outline_design.Constraint;
 
 /// Maximum entries allowed in the glossary before eviction.
 /// Defined by the specification.
@@ -274,7 +274,7 @@ fn testParseRegister(alloc: Allocator, data: []const u8) !RegisterReq {
 }
 
 // Base64-encoded glyf payload from the "glyf: decode triangle" test in
-// font/opentype/glyf.zig. This is a real simple-glyph record with one contour
+// outline/glyf.zig. This is a real simple-glyph record with one contour
 // and three on-curve points.
 const test_triangle_glyf_payload = "AAEAZABkA4QDhAACAAABAQEB9P5wAyADhPzgAAA=";
 

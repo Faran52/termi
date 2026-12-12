@@ -248,6 +248,7 @@ test {
     _ = @import("datastruct/main.zig");
     _ = @import("inspector/main.zig");
     _ = @import("lib/main.zig");
+    _ = @import("outline/main.zig");
     _ = @import("terminal/main.zig");
     _ = @import("terminfo/main.zig");
     _ = @import("simd/main.zig");

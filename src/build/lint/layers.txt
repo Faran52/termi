@@ -1,7 +1,7 @@
 # Allowed imports between parts of src/: "<from> <to>". A part is a directory under src/ plus the
 # same-named file (renderer/ and renderer.zig). Any import not listed fails `zig build lint`.
 #
-# Layer order, lowest first: terminal < font, input < config < renderer, termio < inspector
+# Layer order, lowest first: outline < terminal < font, input < config < renderer, termio < inspector
 # < apprt, Surface, App, cli. Lower layers must not import higher ones.
 
 App Surface
@@ -170,6 +170,7 @@ main_termi input
 main_termi inspector
 main_termi lib
 main_termi main_c
+main_termi outline
 main_termi pty
 main_termi renderer
 main_termi simd
@@ -235,6 +236,9 @@ termio quirks
 termio renderer
 termio terminal
 termio terminfo
+font outline
+terminal outline
+outline lib
 
 # UPWARD imports kept from Ghostty, to remove (delete the line once fixed):
 config cli
@@ -247,5 +251,4 @@ inspector Surface
 renderer Surface
 renderer apprt
 renderer inspector
-terminal font
 termio apprt

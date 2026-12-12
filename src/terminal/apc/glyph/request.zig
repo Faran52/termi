@@ -2,7 +2,7 @@ const std = @import("std");
 const Allocator = std.mem.Allocator;
 const assert = std.debug.assert;
 const LimitedAllocator = @import("../../../datastruct/main.zig").LimitedAllocator;
-const Glyf = @import("../../../font/opentype/glyf.zig").Glyf;
+const Glyf = @import("../../../outline/glyf.zig").Glyf;
 const fraction = @import("../../fraction.zig");
 
 /// Maximum decoded glyph payload size accepted by the protocol.
