@@ -2174,8 +2174,7 @@ pub const Set = struct {
         pub fn formatEntries(
             self: Value,
             buffer: *std.Io.Writer,
-            /// Anything with `formatEntry(comptime T: type, value: T) !void`,
-            /// such as the config entry formatter.
+            /// Anything with `formatEntry(comptime T: type, value: T) !void`.
             formatter: anytype,
         ) !void {
             switch (self) {
