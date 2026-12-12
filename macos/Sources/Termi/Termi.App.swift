@@ -141,8 +141,19 @@ extension Termi {
             app.openConfig()
         }
 
+        /// open_config (Cmd+, and Termi > Settings…) shows the Settings window.
         func openConfig() {
-            let str = configPath ?? Termi.AllocatedString(termi_config_open_path()).string
+            SettingsController.shared.show()
+        }
+
+        /// The settings file path; asking the library creates the file if it is missing.
+        var configFilePath: String {
+            configPath ?? Termi.AllocatedString(termi_config_open_path()).string
+        }
+
+        /// Opens settings.json in the user's editor.
+        func openConfigFile() {
+            let str = configFilePath
             guard !str.isEmpty else { return }
             let fileURL = URL(fileURLWithPath: str).absoluteString
             var action = termi_action_open_url_s()
