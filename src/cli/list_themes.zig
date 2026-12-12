@@ -1,5 +1,5 @@
 const std = @import("std");
-const args = @import("args.zig");
+const args = @import("../args/args.zig");
 const Action = @import("termi.zig").Action;
 const Config = @import("../config/Config.zig");
 const configpkg = @import("../config.zig");

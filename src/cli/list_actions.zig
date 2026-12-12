@@ -1,5 +1,5 @@
 const std = @import("std");
-const args = @import("args.zig");
+const args = @import("../args/args.zig");
 const Action = @import("termi.zig").Action;
 const Allocator = std.mem.Allocator;
 const helpgen_actions = @import("../input/helpgen_actions.zig");

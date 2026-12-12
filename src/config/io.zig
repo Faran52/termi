@@ -4,7 +4,7 @@ const Allocator = std.mem.Allocator;
 const ArenaAllocator = std.heap.ArenaAllocator;
 const string = @import("string.zig");
 const formatterpkg = @import("formatter.zig");
-const cli = @import("../cli.zig");
+const cli = @import("../args/main.zig");
 
 /// ReadableIO is some kind of IO source that is readable.
 ///

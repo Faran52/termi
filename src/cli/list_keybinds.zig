@@ -1,6 +1,6 @@
 const std = @import("std");
 const builtin = @import("builtin");
-const args = @import("args.zig");
+const args = @import("../args/args.zig");
 const Action = @import("termi.zig").Action;
 const Arena = std.heap.ArenaAllocator;
 const Allocator = std.mem.Allocator;

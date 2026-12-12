@@ -3,7 +3,7 @@
 //!
 //! The JSON is turned into the same `--key=value` entries that the
 //! command line and the old key=value config files produce, so all of
-//! the existing field parsing in `Config.zig` and `cli/args.zig` applies:
+//! the existing field parsing in `Config.zig` and `args/args.zig` applies:
 //!
 //!   - `"key": "text"`, `"key": 14.5`, `"key": true` become `--key=text`,
 //!     `--key=14.5` and `--key=true`.
@@ -20,7 +20,7 @@
 const std = @import("std");
 const Allocator = std.mem.Allocator;
 const Scanner = std.json.Scanner;
-const diags = @import("../cli/diagnostics.zig");
+const diags = @import("../args/diagnostics.zig");
 const schema_reference = @import("file_load.zig").schema_reference;
 
 /// One `--key=value` entry and the line of its key in the file.

@@ -2,7 +2,7 @@ const std = @import("std");
 const builtin = @import("builtin");
 const Allocator = std.mem.Allocator;
 const internal_os = @import("../os/main.zig");
-const cli = @import("../cli.zig");
+const cli = @import("../args/main.zig");
 const global = @import("../global.zig");
 
 /// Location of possible themes. The order of this enum matters because it

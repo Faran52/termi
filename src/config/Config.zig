@@ -21,7 +21,7 @@ const deepEqual = @import("../datastruct/comparison.zig").deepEqual;
 const fontpkg = @import("../font/main.zig");
 const inputpkg = @import("../input.zig");
 const internal_os = @import("../os/main.zig");
-const cli = @import("../cli.zig");
+const cli = @import("../args/main.zig");
 
 const conditional = @import("conditional.zig");
 const Conditional = conditional.Conditional;
@@ -4545,7 +4545,7 @@ pub fn finalize(self: *Config) !void {
     self.@"key-remap".finalize();
 }
 
-/// Callback for src/cli/args.zig to allow us to handle special cases
+/// Callback for src/args/args.zig to allow us to handle special cases
 /// like `--help` or `-e`. Returns "false" if the CLI parsing should halt.
 pub fn parseManuallyHook(
     self: *Config,

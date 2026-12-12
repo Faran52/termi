@@ -2,7 +2,7 @@ const std = @import("std");
 const Allocator = std.mem.Allocator;
 const ArenaAllocator = std.heap.ArenaAllocator;
 const Action = @import("termi.zig").Action;
-const args = @import("args.zig");
+const args = @import("../args/args.zig");
 const font = @import("../font/main.zig");
 const global = @import("../global.zig");
 
