@@ -22,7 +22,6 @@ const std = @import("std");
 const assert = @import("../quirks.zig").inlineAssert;
 const tripwire = @import("../tripwire.zig");
 const Allocator = std.mem.Allocator;
-const renderer = @import("../renderer.zig");
 const font = @import("main.zig");
 const Atlas = font.Atlas;
 const CodepointResolver = font.CodepointResolver;
@@ -135,16 +134,6 @@ fn reloadMetrics(self: *SharedGrid) !void {
 
     // Setup our sprite font.
     self.resolver.sprite = .{ .metrics = self.metrics };
-}
-
-/// Returns the grid cell size.
-///
-/// This is not thread safe.
-pub fn cellSize(self: *SharedGrid) renderer.CellSize {
-    return .{
-        .width = self.metrics.cell_width,
-        .height = self.metrics.cell_height,
-    };
 }
 
 /// Get the font index for a given codepoint. This is cached.

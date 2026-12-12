@@ -544,7 +544,10 @@ pub fn init(
                 };
             },
 
-            .cell = font_grid.cellSize(),
+            .cell = .{
+                .width = font_grid.metrics.cell_width,
+                .height = font_grid.metrics.cell_height,
+            },
             .padding = .{},
         };
 
