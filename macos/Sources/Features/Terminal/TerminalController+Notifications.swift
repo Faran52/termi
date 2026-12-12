@@ -163,31 +163,4 @@ extension TerminalController {
         // Get the fullscreen mode we want to toggle
         toggleFullscreen(mode: message.mode)
     }
-
-    struct DerivedConfig {
-        let backgroundColor: Color
-        let macosWindowButtons: Termi.MacOSWindowButtons
-        let macosTitlebarStyle: Termi.Config.MacOSTitlebarStyle
-        let maximize: Bool
-        let windowPositionX: Int16?
-        let windowPositionY: Int16?
-
-        init() {
-            self.backgroundColor = Color(NSColor.windowBackgroundColor)
-            self.macosWindowButtons = .visible
-            self.macosTitlebarStyle = .default
-            self.maximize = false
-            self.windowPositionX = nil
-            self.windowPositionY = nil
-        }
-
-        init(_ config: Termi.Config) {
-            self.backgroundColor = config.backgroundColor
-            self.macosWindowButtons = config.macosWindowButtons
-            self.macosTitlebarStyle = config.macosTitlebarStyle
-            self.maximize = config.maximize
-            self.windowPositionX = config.windowPositionX
-            self.windowPositionY = config.windowPositionY
-        }
-    }
 }
