@@ -2,7 +2,7 @@ const std = @import("std");
 const builtin = @import("builtin");
 const build_config = @import("../build_config.zig");
 const options = @import("main.zig").options;
-const config = @import("../config.zig");
+const settings = @import("settings.zig");
 const freetype = @import("face/freetype.zig");
 const coretext = @import("face/coretext.zig");
 
@@ -25,7 +25,7 @@ pub const default_dpi = if (builtin.target.os.tag == .macos) 72 else 96;
 /// These are the flags to customize how freetype loads fonts. This is
 /// only non-void if the freetype backend is enabled.
 pub const FreetypeLoadFlags = if (options.backend.hasFreetype())
-    config.FreetypeLoadFlags
+    settings.FreetypeLoadFlags
 else
     void;
 pub const freetype_load_flags_default: FreetypeLoadFlags = if (FreetypeLoadFlags != void) .{} else {};

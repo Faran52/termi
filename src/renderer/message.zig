@@ -3,6 +3,7 @@ const Allocator = std.mem.Allocator;
 const ArenaAllocator = std.heap.ArenaAllocator;
 const configpkg = @import("../config.zig");
 const font = @import("../font/main.zig");
+const SharedGridSet = @import("../SharedGridSet.zig");
 const renderer = @import("../renderer.zig");
 const terminal = @import("../terminal/main.zig");
 
@@ -30,16 +31,16 @@ pub const Message = union(enum) {
     /// including a font size change, family change, etc.
     font_grid: struct {
         grid: *font.SharedGrid,
-        set: *font.SharedGridSet,
+        set: *SharedGridSet,
 
         // The key for the new grid. If adopting the new grid fails for any
         // reason, the old grid should be kept but the new key should be
         // dereferenced.
-        new_key: font.SharedGridSet.Key,
+        new_key: SharedGridSet.Key,
 
         // After accepting the new grid, the old grid must be dereferenced
         // using the fields below.
-        old_key: font.SharedGridSet.Key,
+        old_key: SharedGridSet.Key,
     },
 
     /// Changes the size. The screen size might change, padding, grid, etc.

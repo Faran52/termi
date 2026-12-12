@@ -5,6 +5,7 @@ const Action = @import("termi.zig").Action;
 const args = @import("args.zig");
 const diagnostics = @import("diagnostics.zig");
 const font = @import("../font/main.zig");
+const SharedGridSet = @import("../SharedGridSet.zig");
 const configpkg = @import("../config.zig");
 const Config = configpkg.Config;
 const global = @import("../global.zig");
@@ -160,7 +161,7 @@ fn runArgs(
         }
     }
 
-    var font_grid_set = font.SharedGridSet.init(alloc) catch |err| {
+    var font_grid_set = SharedGridSet.init(alloc) catch |err| {
         try stderr.print("Unable to initialize font grid set: {}", .{err});
         return 1;
     };
@@ -172,7 +173,7 @@ fn runArgs(
         .ydpi = 96,
     };
 
-    var font_config = font.SharedGridSet.DerivedConfig.init(alloc, config) catch |err| {
+    var font_config = SharedGridSet.DerivedConfig.init(alloc, config) catch |err| {
         try stderr.print("Unable to initialize font config: {}", .{err});
         return 1;
     };

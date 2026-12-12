@@ -2,7 +2,7 @@ const std = @import("std");
 const options = @import("main.zig").options;
 const run = @import("shaper/run.zig");
 const feature = @import("shaper/feature.zig");
-const configpkg = @import("../config.zig");
+const settings = @import("settings.zig");
 const terminal = @import("../terminal/main.zig");
 const SharedGrid = @import("main.zig").SharedGrid;
 pub const noop = @import("shaper/noop.zig");
@@ -81,7 +81,7 @@ pub const RunOptions = struct {
     /// Apply the font break configuration to the run.
     pub fn applyBreakConfig(
         self: *RunOptions,
-        config: configpkg.FontShapingBreak,
+        config: settings.FontShapingBreak,
     ) void {
         if (!config.cursor) self.cursor_x = null;
     }

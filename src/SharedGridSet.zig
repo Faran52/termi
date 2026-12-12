@@ -11,10 +11,10 @@ const SharedGridSet = @This();
 
 const std = @import("std");
 const builtin = @import("builtin");
-const assert = @import("../quirks.zig").inlineAssert;
+const assert = @import("quirks.zig").inlineAssert;
 const Allocator = std.mem.Allocator;
 const ArenaAllocator = std.heap.ArenaAllocator;
-const font = @import("main.zig");
+const font = @import("font/main.zig");
 const CodepointResolver = font.CodepointResolver;
 const Collection = font.Collection;
 const Discover = font.Discover;
@@ -25,10 +25,10 @@ const CodepointMap = font.CodepointMap;
 const DesiredSize = font.face.DesiredSize;
 const Face = font.Face;
 const SharedGrid = font.SharedGrid;
-const discovery = @import("discovery.zig");
-const configpkg = @import("../config.zig");
+const discovery = font.discovery;
+const configpkg = @import("config.zig");
 const Config = configpkg.Config;
-const global = @import("../global.zig");
+const global = @import("global.zig");
 
 const log = std.log.scoped(.font_shared_grid_set);
 

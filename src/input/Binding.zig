@@ -4810,7 +4810,7 @@ test "set: appendChain restores next valid reverse mapping" {
 }
 
 test "set: formatEntries leaf_chained" {
-    const test_formatter = @import("test_formatter.zig");
+    const test_formatter = @import("../lib/test_formatter.zig");
     const testing = std.testing;
     const alloc = testing.allocator;
 
@@ -4845,7 +4845,7 @@ test "set: formatEntries leaf_chained" {
 }
 
 test "set: formatEntries leaf_chained multiple chains" {
-    const test_formatter = @import("test_formatter.zig");
+    const test_formatter = @import("../lib/test_formatter.zig");
     const testing = std.testing;
     const alloc = testing.allocator;
 
@@ -4882,7 +4882,7 @@ test "set: formatEntries leaf_chained multiple chains" {
 }
 
 test "set: formatEntries leaf_chained with text action" {
-    const test_formatter = @import("test_formatter.zig");
+    const test_formatter = @import("../lib/test_formatter.zig");
     const testing = std.testing;
     const alloc = testing.allocator;
 

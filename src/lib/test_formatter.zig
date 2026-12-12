@@ -1,6 +1,6 @@
-//! A test stand-in for the config entry formatter, so input tests don't
+//! A test stand-in for the config entry formatter, so lower-layer tests don't
 //! import config. It writes `name = value` lines the same way for the
-//! value types input formats: strings and empty (void) entries.
+//! value types they format: strings and empty (void) entries.
 
 const std = @import("std");
 

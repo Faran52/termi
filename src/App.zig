@@ -15,6 +15,7 @@ const Config = configpkg.Config;
 const BlockingQueue = @import("datastruct/main.zig").BlockingQueue;
 const renderer = @import("renderer.zig");
 const font = @import("font/main.zig");
+const SharedGridSet = @import("SharedGridSet.zig");
 const global = @import("global.zig");
 
 const log = std.log.scoped(.app);
@@ -52,7 +53,7 @@ mailbox: Mailbox.Queue,
 
 /// The set of font GroupCache instances shared by surfaces with the
 /// same font configuration.
-font_grid_set: font.SharedGridSet,
+font_grid_set: SharedGridSet,
 
 /// The app-scoped render device, shared by the renderers of all surfaces.
 device: ?*renderer.Device,
@@ -73,7 +74,7 @@ config_conditional_state: configpkg.ConditionalState,
 /// if they are the first surface.
 first: bool = true,
 
-pub const CreateError = Allocator.Error || font.SharedGridSet.InitError;
+pub const CreateError = Allocator.Error || SharedGridSet.InitError;
 
 /// Create a new app instance. This returns a stable pointer to the app
 /// instance which is required for callbacks.
@@ -120,7 +121,7 @@ pub fn init(
     self: *App,
     alloc: Allocator,
 ) CreateError!void {
-    var font_grid_set = try font.SharedGridSet.init(alloc);
+    var font_grid_set = try SharedGridSet.init(alloc);
     errdefer font_grid_set.deinit();
 
     self.* = .{

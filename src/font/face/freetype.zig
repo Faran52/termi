@@ -17,7 +17,6 @@ const Glyph = font.Glyph;
 const Library = font.Library;
 const opentype = @import("../opentype.zig");
 const quirks = @import("../../quirks.zig");
-const config = @import("../../config.zig");
 const global = @import("../../global.zig");
 
 const F26Dot6 = opentype.sfnt.F26Dot6;

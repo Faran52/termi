@@ -4,6 +4,7 @@
 # Layer order, lowest first: outline < terminal < font, input < config < renderer, termio < inspector
 # < apprt, Surface, App, cli. Lower layers must not import higher ones.
 
+App SharedGridSet
 App Surface
 App apprt
 App config
@@ -17,8 +18,13 @@ Command apprt
 Command config
 Command global
 Command os
+SharedGridSet config
+SharedGridSet font
+SharedGridSet global
+SharedGridSet quirks
 Surface App
 Surface Command
+Surface SharedGridSet
 Surface apprt
 Surface config
 Surface crash
@@ -70,6 +76,7 @@ build_config apprt
 build_config build
 build_config font
 build_config renderer
+cli SharedGridSet
 cli build_config
 cli config
 cli crash
@@ -122,6 +129,7 @@ helpgen config
 helpgen input
 input build_config
 input datastruct
+input lib
 input os
 input quirks
 input terminal
@@ -157,6 +165,7 @@ main_gen quirks_memset
 main_gen synthetic
 main_termi App
 main_termi Command
+main_termi SharedGridSet
 main_termi apprt
 main_termi benchmark
 main_termi build_config
@@ -189,6 +198,7 @@ os lib
 os quirks
 pty quirks
 quirks font
+renderer SharedGridSet
 renderer build_config
 renderer config
 renderer crash
@@ -243,7 +253,6 @@ outline lib
 # UPWARD imports kept from Ghostty, to remove (delete the line once fixed):
 config cli
 config renderer
-font config
 font renderer
 input renderer
 input termio

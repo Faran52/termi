@@ -562,26 +562,26 @@ pub const Modifier = union(enum) {
     test "formatConfig percent" {
         if (comptime @import("terminal_options").artifact == .lib) return;
 
-        const configpkg = @import("../config.zig");
+        const test_formatter = @import("../lib/test_formatter.zig");
         const testing = std.testing;
         var buf: std.Io.Writer.Allocating = .init(testing.allocator);
         defer buf.deinit();
 
         const p = try parseCLI("24%");
-        try p.formatEntry(configpkg.entryFormatter("a", &buf.writer));
+        try p.formatEntry(test_formatter.entryFormatter("a", &buf.writer));
         try std.testing.expectEqualSlices(u8, "a = 24%\n", buf.written());
     }
 
     test "formatConfig absolute" {
         if (comptime @import("terminal_options").artifact == .lib) return;
 
-        const configpkg = @import("../config.zig");
+        const test_formatter = @import("../lib/test_formatter.zig");
         const testing = std.testing;
         var buf: std.Io.Writer.Allocating = .init(testing.allocator);
         defer buf.deinit();
 
         const p = try parseCLI("-30");
-        try p.formatEntry(configpkg.entryFormatter("a", &buf.writer));
+        try p.formatEntry(test_formatter.entryFormatter("a", &buf.writer));
         try std.testing.expectEqualSlices(u8, "a = -30\n", buf.written());
     }
 };
