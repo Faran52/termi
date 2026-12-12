@@ -635,6 +635,14 @@ extension Termi {
             return v
         }
 
+        var macosAttachBar: Bool {
+            guard let config = self.config else { return true }
+            var v = true
+            let key = "macos-attach-bar"
+            _ = termi_config_get(config, &v, key, UInt(key.lengthOfBytes(using: .utf8)))
+            return v
+        }
+
         var macosAppleScript: Bool {
             guard let config = self.config else { return true }
             var v = false

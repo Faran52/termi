@@ -3405,6 +3405,13 @@ keybind: Keybinds = .{},
 /// you may want to disable it.
 @"macos-secure-input-indication": bool = true,
 
+/// If true, Termi shows a slim bar under each terminal with an Attach button,
+/// which inserts the paths of picked files into the prompt, and the working
+/// directory and git branch.
+///
+/// Changes apply when the configuration is reloaded.
+@"macos-attach-bar": bool = true,
+
 /// If true, Termi exposes and handles the built-in AppleScript dictionary
 /// on macOS.
 ///

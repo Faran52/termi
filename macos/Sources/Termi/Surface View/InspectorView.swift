@@ -77,8 +77,10 @@ extension Termi {
         private var terminalWithBar: some View {
             VStack(spacing: 0) {
                 SurfaceWrapper(surfaceView: surfaceView, isSplit: isSplit)
-                Divider()
-                AttachBar(surfaceView: surfaceView)
+                if termi.config.macosAttachBar {
+                    Divider()
+                    AttachBar(surfaceView: surfaceView)
+                }
             }
         }
 
