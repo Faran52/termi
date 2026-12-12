@@ -144,3 +144,13 @@ test {
     const testing = std.testing;
     try testing.expectEqual(@as(usize, 40), @sizeOf(Message));
 }
+
+test "function key sequences fit a small write request" {
+    const testing = std.testing;
+    const keys = @import("../input.zig").function_keys.keys;
+    for (keys.values) |entries| {
+        for (entries) |entry| {
+            try testing.expect(entry.sequence.len <= Message.WriteReq.Small.Max);
+        }
+    }
+}

@@ -239,6 +239,7 @@ termio crash
 termio datastruct
 termio fastmem
 termio global
+termio input
 termio lib
 termio os
 termio pty
@@ -252,7 +253,6 @@ outline lib
 
 # UPWARD imports kept from Ghostty, to remove (delete the line once fixed):
 config cli
-input termio
 inspector Surface
 renderer Surface
 renderer apprt
