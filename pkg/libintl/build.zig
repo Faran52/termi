@@ -10,11 +10,10 @@
 //! ideal since we should do the same detection that gettext's configure
 //! script does, but its quite a bit of work to do that.
 //!
-//! UPGRADING: If you need to upgrade gettext, then the only thing to
-//! really watch out for is the xlocale.h include we added manually
-//! at the end of config.h. The comment there notes why. When we upgrade
-//! we should audit our config.h and make sure we add that back (if we
-//! have to).
+//! UPGRADING: Regenerate config.h with gettext-runtime ./configure, then
+//! re-add the "ADDED FOR TERMI" blocks at the end (xlocale.h include,
+//! streq/memeq). The comments there note why. libintl.h comes from
+//! libgnuintl.in.h via the sed in intl/Makefile's libintl.h rule.
 
 const std = @import("std");
 
