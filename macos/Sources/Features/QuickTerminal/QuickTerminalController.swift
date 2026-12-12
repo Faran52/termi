@@ -68,9 +68,10 @@ class QuickTerminalController: BaseTerminalController {
         messageObservers.observe(Termi.Message.ConfigDidChange.self) { [weak self] in
             self?.termiConfigDidChange($0)
         }
-        // Any surface's close_window action hides the quick terminal (kept from upstream).
-        messageObservers.observe(Termi.Message.CloseWindow.self) { [weak self] _ in
-            self?.animateOut()
+        // A close_window action from one of our own surfaces hides the quick terminal.
+        messageObservers.observe(Termi.Message.CloseWindow.self) { [weak self] message in
+            guard let self, self.surfaceTree.contains(message.surface) else { return }
+            self.animateOut()
         }
         messageObservers.observe(Termi.Message.NewTab.self) { [weak self] in
             self?.onNewTab($0)
