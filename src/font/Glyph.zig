@@ -558,19 +558,19 @@ test "Constraints" {
         // NOTE: This icon is part of a group, so the
         // constraint applies to a larger bounding box.
         const glyph_EA61: GlyphSize = .{
-            .width = 9.015625,
-            .height = 13.015625,
-            .x = 3.015625,
-            .y = 3.76525,
+            .width = 8.9609375,
+            .height = 12.0078125,
+            .x = 2.7734375,
+            .y = 4.8043125,
         };
 
         // Constraint width 1: scale and shift group to fit a single cell.
         try comparison.expectApproxEqual(
             GlyphSize{
-                .width = 7.2125,
-                .height = 10.4125,
-                .x = 0.8125,
-                .y = 5.950695224719102,
+                .width = 5.927586206896551,
+                .height = 7.943068875326939,
+                .x = 1.3448275862068964,
+                .y = 7.460730506211857,
             },
             constraint.constrain(glyph_EA61, metrics, 1),
         );
@@ -580,8 +580,8 @@ test "Constraints" {
             GlyphSize{
                 .width = glyph_EA61.width,
                 .height = glyph_EA61.height,
-                .x = 1.015625,
-                .y = 4.7483690308988775,
+                .x = 2.0330224694589876,
+                .y = 5.772379964192709,
             },
             constraint.constrain(glyph_EA61, metrics, 2),
         );

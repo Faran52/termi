@@ -114,7 +114,7 @@ class PatchSetExtractor(ast.NodeVisitor):
             if hasattr(ast, "unparse"):
                 return eval(
                     ast.unparse(node),
-                    {"box_enabled": False, "box_keep": False},
+                    {"box_enabled": False, "box_keep": False, "basics_enabled": True, "braille_enabled": False},
                     {
                         "self": SimpleNamespace(
                             args=SimpleNamespace(
