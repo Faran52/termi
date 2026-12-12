@@ -252,8 +252,6 @@ outline lib
 
 # UPWARD imports kept from Ghostty, to remove (delete the line once fixed):
 config cli
-config renderer
-input renderer
 input termio
 inspector Surface
 renderer Surface

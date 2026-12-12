@@ -1,8 +1,8 @@
 const std = @import("std");
 const Allocator = std.mem.Allocator;
-const terminal_size = @import("../terminal/size.zig");
+const terminal_size = @import("size.zig");
 
-const log = std.log.scoped(.renderer_size);
+const log = std.log.scoped(.surface_size);
 
 /// Controls how extra whitespace around the terminal grid is distributed.
 pub const PaddingBalance = enum {

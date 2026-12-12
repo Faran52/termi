@@ -41,7 +41,7 @@ pub const Path = @import("path.zig").Path;
 pub const RepeatablePath = @import("path.zig").RepeatablePath;
 const ClipboardCodepointMap = @import("ClipboardCodepointMap.zig");
 const KeyRemapSet = @import("../input/key_mods.zig").RemapSet;
-pub const WindowPaddingBalance = @import("../renderer/size.zig").PaddingBalance;
+pub const WindowPaddingBalance = @import("../terminal/surface_size.zig").PaddingBalance;
 const string = @import("string.zig");
 const Limit = @import("limit.zig").Limit;
 
