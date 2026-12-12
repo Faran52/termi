@@ -3,7 +3,6 @@ Surface.zig 6663
 apprt/embedded.zig 2542
 cli/list_themes.zig 1822
 config/Config.zig 9960
-font/nerd_font_tables.zig 2366
 input/Binding.zig 2961
 renderer/generic.zig 3694
 terminal/PageList.zig 8174

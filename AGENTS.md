@@ -47,7 +47,8 @@ Enforced by `zig build lint` (rules in `src/build/lint/`) and the compiler.
   fails. The "UPWARD" section lists imports inherited from Ghostty that
   break the order; remove a line once its import is gone, never add to it.
 - **`sizes.txt`**: at most 1500 non-test lines per file. Listed files are
-  capped at their current size; a cap may only go down.
+  capped at their current size; a cap may only go down. Generated files
+  (first line `//! This is a generated file`) are exempt.
 - **`bans.txt`**: global allocators (`std.heap.page_allocator`,
   `c_allocator`, `raw_c_allocator`) are banned. Pass an allocator in.
 - Formatting: `zig fmt --check` runs as part of the lint step.

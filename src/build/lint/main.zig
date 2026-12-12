@@ -4,6 +4,7 @@
 //! - layers.txt: which top-level part of src/ may import which. A part is a
 //!   directory under src/ plus the same-named file (renderer/ and renderer.zig).
 //! - sizes.txt: files allowed above the non-test line limit, each with a cap.
+//!   Generated files (first line "//! This is a generated file") are exempt.
 //! - bans.txt: banned text patterns and the files still allowed to use them.
 //!
 //! Usage: lint <src dir> <rules dir> [--print-baseline]
@@ -159,6 +160,8 @@ fn checkImports(state: *State, path: []const u8, source: [:0]const u8) !void {
 }
 
 fn checkSize(state: *State, path: []const u8, source: [:0]const u8) !void {
+    if (std.mem.startsWith(u8, source, "//! This is a generated file")) return;
+
     var tree = try std.zig.Ast.parse(state.alloc, source, .{ .mode = .zig });
     defer tree.deinit(state.alloc);
 
