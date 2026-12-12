@@ -162,8 +162,10 @@ pub fn init(
     // We have to use `cp -R` because there are symlinks in the
     // bundle.
     const copy = copy: {
+        // Remove the old bundle first: overwriting a signed binary in place
+        // leaves macOS with a stale signature, and it kills the process.
         const step = RunStep.create(b, "copy app bundle");
-        step.addArgs(&.{ "cp", "-R" });
+        step.addArgs(&.{ "/bin/sh", "-c", "rm -rf \"$2/Termi.app\" && cp -R \"$1\" \"$2\"", "sh" });
         step.addFileArg(b.path(app_path));
         step.addDirectoryArg2(b.graph.path(.install_prefix, ""), .{});
         step.step.dependOn(&build.step);
