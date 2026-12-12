@@ -929,8 +929,9 @@ pub fn activateInspector(self: *Surface) !void {
     {
         self.renderer_state.mutex.lockUncancelable(global.io());
         defer self.renderer_state.mutex.unlock(global.io());
-        assert(self.renderer_state.inspector == null);
-        self.renderer_state.inspector = self.inspector;
+        assert(self.renderer_state.overlay == null);
+        self.renderer_state.overlay = &ptr.rendererInfo().overlay;
+        self.renderer_state.pty_recorder = ptr.ptyRecorder();
     }
 
     // Notify our components we have an inspector active
@@ -959,8 +960,9 @@ pub fn deactivateInspector(self: *Surface) void {
     {
         self.renderer_state.mutex.lockUncancelable(global.io());
         defer self.renderer_state.mutex.unlock(global.io());
-        assert(self.renderer_state.inspector != null);
-        self.renderer_state.inspector = null;
+        assert(self.renderer_state.overlay != null);
+        self.renderer_state.overlay = null;
+        self.renderer_state.pty_recorder = null;
     }
 
     // Notify our components we have deactivated inspector

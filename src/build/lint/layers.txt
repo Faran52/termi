@@ -259,7 +259,5 @@ outline lib
 
 # UPWARD imports kept from Ghostty, to remove (delete the line once fixed):
 inspector Surface
-renderer Surface
 renderer apprt
-renderer inspector
 termio apprt

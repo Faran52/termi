@@ -11,6 +11,7 @@ const cimgui = @import("dcimgui");
 const Surface = @import("../Surface.zig");
 const font = @import("../font/main.zig");
 const terminal = @import("../terminal/main.zig");
+const rendererpkg = @import("../renderer.zig");
 const inspector = @import("main.zig");
 const widgets = @import("widgets.zig");
 
@@ -93,6 +94,21 @@ pub fn recordKeyEvent(
             try events.append(ev);
         },
     };
+}
+
+/// This inspector as a pty recorder for the renderer state.
+pub fn ptyRecorder(self: *Inspector) rendererpkg.State.PtyRecorder {
+    return .{ .ctx = self, .recordFn = recordPtyReadErased };
+}
+
+fn recordPtyReadErased(
+    ctx: *anyopaque,
+    alloc: Allocator,
+    t: *terminal.Terminal,
+    data: []const u8,
+) anyerror!void {
+    const self: *Inspector = @ptrCast(@alignCast(ctx));
+    try self.recordPtyRead(alloc, t, data);
 }
 
 /// Record data read from the pty.

@@ -736,9 +736,9 @@ fn processOutputLocked(self: *Termio, buf: []const u8) void {
     // process a byte at a time alternating between the inspector handler
     // and the termio handler. This is very slow compared to our optimizations
     // below but at least users only pay for it if they're using the inspector.
-    if (self.renderer_state.inspector) |insp| {
+    if (self.renderer_state.pty_recorder) |recorder| {
         for (buf, 0..) |byte, i| {
-            insp.recordPtyRead(
+            recorder.record(
                 self.alloc,
                 &self.terminal,
                 buf[i .. i + 1],

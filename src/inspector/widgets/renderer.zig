@@ -8,36 +8,14 @@ const log = std.log.scoped(.inspector_renderer);
 
 /// Renderer information inspector widget.
 pub const Info = struct {
-    features: std.AutoArrayHashMapUnmanaged(
-        std.meta.Tag(renderer.Overlay.Feature),
-        renderer.Overlay.Feature,
-    ),
+    overlay: renderer.OverlaySettings,
 
     pub const empty: Info = .{
-        .features = .empty,
+        .overlay = .empty,
     };
 
     pub fn deinit(self: *Info, alloc: Allocator) void {
-        self.features.deinit(alloc);
-    }
-
-    /// Grab the features into a new allocated slice. This is used by
-    pub fn overlayFeatures(
-        self: *const Info,
-        alloc: Allocator,
-    ) Allocator.Error![]renderer.Overlay.Feature {
-        // The features from our internal state.
-        const features = self.features.values();
-
-        // For now we do a dumb copy since the features have no managed
-        // memory.
-        const result = try alloc.dupe(
-            renderer.Overlay.Feature,
-            features,
-        );
-        errdefer alloc.free(result);
-
-        return result;
+        self.overlay.deinit(alloc);
     }
 
     /// Draw the renderer info window.
@@ -58,15 +36,15 @@ pub const Info = struct {
     }
 
     fn overlayHyperlinks(self: *Info, alloc: Allocator) void {
-        var hyperlinks: bool = self.features.contains(.highlight_hyperlinks);
+        var hyperlinks: bool = self.overlay.features.contains(.highlight_hyperlinks);
         _ = cimgui.c.ImGui_Checkbox("Overlay Hyperlinks", &hyperlinks);
         cimgui.c.ImGui_SameLine();
         widgets.helpMarker("When enabled, highlights OSC8 hyperlinks.");
 
         if (!hyperlinks) {
-            _ = self.features.swapRemove(.highlight_hyperlinks);
+            _ = self.overlay.features.swapRemove(.highlight_hyperlinks);
         } else {
-            self.features.put(
+            self.overlay.features.put(
                 alloc,
                 .highlight_hyperlinks,
                 .highlight_hyperlinks,
@@ -75,16 +53,16 @@ pub const Info = struct {
     }
 
     fn overlaySemanticPrompts(self: *Info, alloc: Allocator) void {
-        var semantic_prompts: bool = self.features.contains(.semantic_prompts);
+        var semantic_prompts: bool = self.overlay.features.contains(.semantic_prompts);
         _ = cimgui.c.ImGui_Checkbox("Overlay Semantic Prompts", &semantic_prompts);
         cimgui.c.ImGui_SameLine();
         widgets.helpMarker("When enabled, highlights OSC 133 semantic prompts.");
 
         // Handle the checkbox results
         if (!semantic_prompts) {
-            _ = self.features.swapRemove(.semantic_prompts);
+            _ = self.overlay.features.swapRemove(.semantic_prompts);
         } else {
-            self.features.put(
+            self.overlay.features.put(
                 alloc,
                 .semantic_prompts,
                 .semantic_prompts,

@@ -5,7 +5,7 @@ const State = @This();
 const std = @import("std");
 const assert = std.debug.assert;
 const Allocator = std.mem.Allocator;
-const Inspector = @import("../inspector/main.zig").Inspector;
+const OverlaySettings = @import("OverlaySettings.zig");
 const terminalpkg = @import("../terminal/main.zig");
 const inputpkg = @import("../input.zig");
 const renderer = @import("../renderer.zig");
@@ -19,9 +19,14 @@ mutex: *std.Io.Mutex,
 /// The terminal data.
 terminal: *terminalpkg.Terminal,
 
-/// The terminal inspector, if any. This will be null while the inspector
-/// is not active and will be set when it is active.
-inspector: ?*Inspector = null,
+/// The inspector's overlay settings, if any. This will be null while the
+/// inspector is not active and will be set when it is active.
+overlay: ?*const OverlaySettings = null,
+
+/// Records raw pty reads for the inspector, if it is active. While this is
+/// set, termio feeds the terminal one byte at a time so the recorder sees
+/// each byte before the terminal handles it.
+pty_recorder: ?PtyRecorder = null,
 
 /// Dead key state. This will render the current dead key preedit text
 /// over the cursor. This currently only ever renders a single codepoint.
@@ -103,6 +108,26 @@ pub fn yieldToDemand(self: *State, io: std.Io) void {
         .{ .duration = .{ .raw = .fromNanoseconds(handoff_timeout_ns), .clock = .awake } },
     ) catch {};
 }
+
+/// A type-erased sink for raw pty reads (the inspector implements it).
+pub const PtyRecorder = struct {
+    ctx: *anyopaque,
+    recordFn: *const fn (
+        ctx: *anyopaque,
+        alloc: Allocator,
+        t: *terminalpkg.Terminal,
+        data: []const u8,
+    ) anyerror!void,
+
+    pub fn record(
+        self: PtyRecorder,
+        alloc: Allocator,
+        t: *terminalpkg.Terminal,
+        data: []const u8,
+    ) !void {
+        return self.recordFn(self.ctx, alloc, t, data);
+    }
+};
 
 pub const Mouse = struct {
     /// The point on the viewport where the mouse currently is. We use
