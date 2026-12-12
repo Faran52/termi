@@ -14,7 +14,6 @@ const xev = global.xev;
 const apprt = @import("../apprt.zig");
 const build_config = @import("../build_config.zig");
 const configpkg = @import("../config.zig");
-const crash = @import("../crash/main.zig");
 const fastmem = @import("../fastmem.zig");
 const internal_os = @import("../os/main.zig");
 const renderer = @import("../renderer.zig");
@@ -1262,13 +1261,6 @@ pub const ReadThread = struct {
             internal_os.macos.pthread_setname_np(&"io-reader".*);
             setQosClass();
         }
-
-        // Setup our crash metadata
-        crash.sentry.thread_state = .{
-            .type = .io,
-            .surface = io.surface_mailbox.surface,
-        };
-        defer crash.sentry.thread_state = null;
 
         // Set the fd to non-blocking so the gather stage can drain it
         // in a tight loop and fall back to poll for readiness. The

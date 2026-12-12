@@ -25,7 +25,6 @@ renderer: RendererBackend = .metal,
 font_backend: FontBackend = .coretext,
 
 /// Feature flags
-sentry: bool = false,
 simd: bool = true,
 i18n: bool = true,
 
@@ -132,12 +131,6 @@ pub fn init(b: *std.Build, appVersion: []const u8, libVersion: []const u8) !Conf
 
     //---------------------------------------------------------------
     // Feature Flags
-
-    config.sentry = b.option(
-        bool,
-        "sentry",
-        "Build with Sentry crash reporting. Off by default: Termi has no crash-report endpoint of its own.",
-    ) orelse false;
 
     config.simd = b.option(
         bool,
@@ -402,7 +395,6 @@ pub fn init(b: *std.Build, appVersion: []const u8, libVersion: []const u8) !Conf
 pub fn addOptions(self: *const Config, step: *std.Build.Step.Options) !void {
     // We need to break these down individual because addOption doesn't
     // support all types.
-    step.addOption(bool, "sentry", self.sentry);
     step.addOption(bool, "simd", self.simd);
     step.addOption(bool, "i18n", self.i18n);
     step.addOption(ApprtRuntime, "app_runtime", self.app_runtime);
