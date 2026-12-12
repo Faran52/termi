@@ -7,7 +7,6 @@ const Allocator = std.mem.Allocator;
 const assert = @import("../quirks.zig").inlineAssert;
 const build_config = @import("../build_config.zig");
 const uucode = @import("uucode");
-const EntryFormatter = @import("../config/formatter.zig").EntryFormatter;
 const deepEqual = @import("../datastruct/comparison.zig").deepEqual;
 const key = @import("key.zig");
 const key_mods = @import("key_mods.zig");
@@ -2175,7 +2174,9 @@ pub const Set = struct {
         pub fn formatEntries(
             self: Value,
             buffer: *std.Io.Writer,
-            formatter: EntryFormatter,
+            /// Anything with `formatEntry(comptime T: type, value: T) !void`,
+            /// such as the config entry formatter.
+            formatter: anytype,
         ) !void {
             switch (self) {
                 .leader => |set| {
@@ -4810,9 +4811,9 @@ test "set: appendChain restores next valid reverse mapping" {
 }
 
 test "set: formatEntries leaf_chained" {
+    const test_formatter = @import("test_formatter.zig");
     const testing = std.testing;
     const alloc = testing.allocator;
-    const formatterpkg = @import("../config/formatter.zig");
 
     var s: Set = .{};
     defer s.deinit(alloc);
@@ -4834,7 +4835,7 @@ test "set: formatEntries leaf_chained" {
 
     // Write the trigger first (as formatEntry in Config.zig does)
     try entry.key_ptr.format(&writer);
-    try entry.value_ptr.formatEntries(&writer, formatterpkg.entryFormatter("keybind", &output.writer));
+    try entry.value_ptr.formatEntries(&writer, test_formatter.entryFormatter("keybind", &output.writer));
 
     const expected =
         \\keybind = a=new_window
@@ -4845,9 +4846,9 @@ test "set: formatEntries leaf_chained" {
 }
 
 test "set: formatEntries leaf_chained multiple chains" {
+    const test_formatter = @import("test_formatter.zig");
     const testing = std.testing;
     const alloc = testing.allocator;
-    const formatterpkg = @import("../config/formatter.zig");
 
     var s: Set = .{};
     defer s.deinit(alloc);
@@ -4870,7 +4871,7 @@ test "set: formatEntries leaf_chained multiple chains" {
     var writer: std.Io.Writer = .fixed(&buf);
 
     try entry.key_ptr.format(&writer);
-    try entry.value_ptr.formatEntries(&writer, formatterpkg.entryFormatter("keybind", &output.writer));
+    try entry.value_ptr.formatEntries(&writer, test_formatter.entryFormatter("keybind", &output.writer));
 
     const expected =
         \\keybind = ctrl+a=new_window
@@ -4882,9 +4883,9 @@ test "set: formatEntries leaf_chained multiple chains" {
 }
 
 test "set: formatEntries leaf_chained with text action" {
+    const test_formatter = @import("test_formatter.zig");
     const testing = std.testing;
     const alloc = testing.allocator;
-    const formatterpkg = @import("../config/formatter.zig");
 
     var s: Set = .{};
     defer s.deinit(alloc);
@@ -4902,7 +4903,7 @@ test "set: formatEntries leaf_chained with text action" {
 
     const entry = s.get(.{ .key = .{ .unicode = 'a' } }).?;
     try entry.key_ptr.format(&writer);
-    try entry.value_ptr.formatEntries(&writer, formatterpkg.entryFormatter("keybind", &output.writer));
+    try entry.value_ptr.formatEntries(&writer, test_formatter.entryFormatter("keybind", &output.writer));
 
     const expected =
         \\keybind = a=text:hello

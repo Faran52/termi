@@ -241,7 +241,6 @@ config cli
 config renderer
 font config
 font renderer
-input config
 input renderer
 input termio
 inspector Surface
