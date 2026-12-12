@@ -3,7 +3,7 @@
     .version = "1.4.0",
     .paths = .{""},
     .fingerprint = 0x75c0c60bb5761314,
-    .minimum_zig_version = "0.17.0",
+    .minimum_zig_version = "0.17.1",
     .dependencies = .{
         // Our higher-level C translation helper (this also helps ensure we
         // only need to maintain one external dependency point)
