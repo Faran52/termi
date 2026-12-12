@@ -4,11 +4,17 @@ pub fn detect(t: *HwyTargets) i64 {
     // All Apple Silicon has AES.
     t.neon = true;
 
-    // Every Apple chip from A11 (2017) onward has FP16 + DotProd.
-    // BF16 arrived with M2 / A15 (ARM_BLIZZARD_AVALANCHE, 2022).
-    // We probe hw.optional.arm.FEAT_BF16 to be precise.
-    const has_bf16 = darwinSysctlBool("hw.optional.arm.FEAT_BF16");
-    if (has_bf16) {
+    // NEON_BF16 needs FP16 conversions, DotProd, BF16 and I8MM, matching
+    // upstream Highway 1.4 hwy/targets.cc. BF16 and I8MM arrived with
+    // M2 / A15 (2022). Some macOS versions report HPFPCvt under a
+    // different key, so check both.
+    const has_hpfpcvt = darwinSysctlBool("hw.optional.AdvSIMD_HPFPCvt") or
+        darwinSysctlBool("hw.optional.arm.AdvSIMD_HPFPCvt");
+    if (has_hpfpcvt and
+        darwinSysctlBool("hw.optional.arm.FEAT_DotProd") and
+        darwinSysctlBool("hw.optional.arm.FEAT_BF16") and
+        darwinSysctlBool("hw.optional.arm.FEAT_I8MM"))
+    {
         t.neon_bf16 = true;
     }
 

@@ -3,9 +3,9 @@ const assert = @import("std").debug.assert;
 pub const Targets = packed struct(i64) {
     // x86_64
     _reserved_0_2: u3 = 0,
-    avx10_2_512: bool = false,
-    avx3_spr: bool = false,
     avx10_2: bool = false,
+    avx3_spr: bool = false,
+    _reserved_5: u1 = 0,
     avx3_zen4: bool = false,
     avx3_dl: bool = false,
     avx3: bool = false,
@@ -64,9 +64,8 @@ pub const Targets = packed struct(i64) {
     // Verify at comptime that each flag field matches its Highway bit constant.
     comptime {
         // x86
-        assert(bitPos("avx10_2_512") == 3);
+        assert(bitPos("avx10_2") == 3);
         assert(bitPos("avx3_spr") == 4);
-        assert(bitPos("avx10_2") == 5);
         assert(bitPos("avx3_zen4") == 6);
         assert(bitPos("avx3_dl") == 7);
         assert(bitPos("avx3") == 8);

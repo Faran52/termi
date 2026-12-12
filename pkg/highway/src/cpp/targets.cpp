@@ -1,5 +1,6 @@
-// Vendored from google/highway hwy/targets.cc at commit:
-// 66486a10623fa0d72fe91260f96c892e41aceb06
+// Vendored from google/highway hwy/targets.cc at release:
+// 1.4.0 (unchanged upstream since 66486a1 except CPU detection in targets.cc,
+// which this fork replaces)
 //
 // Local modifications:
 // - Dropped upstream CPU feature probing and platform-specific detection code

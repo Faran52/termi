@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-License-Identifier: BSD-3-Clause
 
-// Vendored from google/highway hwy/abort.cc at commit:
-// 66486a10623fa0d72fe91260f96c892e41aceb06
+// Vendored from google/highway hwy/abort.cc at release:
+// 1.4.0 (file unchanged upstream since commit 66486a1)
 //
 // Local modifications:
 // - Removed stdio/stdlib/string/sanitizer-backed formatting and logging paths

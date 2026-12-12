@@ -13,8 +13,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Vendored from google/highway hwy/per_target.cc at commit:
-// 66486a10623fa0d72fe91260f96c892e41aceb06
+// Vendored from google/highway hwy/per_target.cc at release:
+// 1.4.0 (file unchanged upstream since commit 66486a1)
 //
 // Local modifications:
 // - Changed HWY_TARGET_INCLUDE from the upstream path to the local vendored
