@@ -248,7 +248,5 @@ inspector Surface
 renderer Surface
 renderer apprt
 renderer inspector
-terminal config
 terminal font
-terminal input
 termio apprt

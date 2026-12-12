@@ -1,5 +1,5 @@
 const std = @import("std");
-const Terminal = @import("../terminal/Terminal.zig");
+const Terminal = @import("Terminal.zig");
 
 /// The bracketed paste (mode 2004) frame written around the data.
 pub const bracketed_prefix = "\x1b[200~";

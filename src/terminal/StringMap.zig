@@ -177,7 +177,7 @@ test "StringMap searchIterator URL detection" {
     const testing = std.testing;
     const alloc = testing.allocator;
     const io = testing.io;
-    const url = @import("../config/url.zig");
+    const url = @import("url.zig");
 
     // Initialize URL regex
     try oni.testing.ensureInit();
@@ -236,7 +236,7 @@ test "StringMap searchIterator URL with click position" {
     const testing = std.testing;
     const alloc = testing.allocator;
     const io = testing.io;
-    const url = @import("../config/url.zig");
+    const url = @import("url.zig");
 
     // Initialize URL regex
     try oni.testing.ensureInit();

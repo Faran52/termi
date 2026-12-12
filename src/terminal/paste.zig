@@ -21,7 +21,7 @@ const Allocator = std.mem.Allocator;
 
 const clipboard = @import("clipboard.zig");
 const kitty_clipboard = @import("kitty/clipboard.zig");
-const input_paste = @import("../input/paste.zig");
+const input_paste = @import("paste_encode.zig");
 const Terminal = @import("Terminal.zig");
 
 /// Why a paste happened. Only clipboard pastes may become paste

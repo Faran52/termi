@@ -10,7 +10,7 @@ pub const string = @import("config/string.zig");
 pub const edit = @import("config/edit.zig");
 pub const json = @import("config/json.zig");
 pub const schema = @import("config/schema.zig");
-pub const url = @import("config/url.zig");
+pub const url = @import("terminal/url.zig");
 
 pub const ConditionalState = conditional.State;
 pub const FileFormatter = formatter_file.FileFormatter;
