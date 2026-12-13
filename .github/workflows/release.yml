@@ -1,0 +1,82 @@
+# Builds Termi for a pushed vX.Y.Z tag and publishes a GitHub release with the
+# app zip and a one-item Sparkle appcast. Termi's SUFeedURL points at
+# releases/latest/download/appcast.xml, so the newest release is the feed.
+#
+# To release: set .version in build.zig.zon to X.Y.Z, commit, push tag vX.Y.Z.
+# Needs the repo secret SPARKLE_ED_PRIVATE_KEY (from
+# `generate_keys --account termi -x <file>`).
+name: Release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: write
+
+env:
+  ZIG_VERSION: 0.17.1
+  SPARKLE_VERSION: 2.10.1
+
+jobs:
+  release:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # build number = commit count; version detection reads the tag
+
+      - name: Select the newest Xcode
+        run: |
+          xcode=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
+
+      - name: Install Zig and gettext
+        run: |
+          curl -fsSL "https://ziglang.org/download/$ZIG_VERSION/zig-aarch64-macos-$ZIG_VERSION.tar.xz" | tar -xJ -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/zig-aarch64-macos-$ZIG_VERSION" >> "$GITHUB_PATH"
+          brew install gettext
+
+      - name: Build
+        run: |
+          echo "BUILD_NUMBER=$(git rev-list --count HEAD)" >> "$GITHUB_ENV"
+          zig build -Doptimize=ReleaseFast -Dbuild-number="$(git rev-list --count HEAD)"
+
+      - name: Package and sign
+        env:
+          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          zip="Termi-$version.zip"
+          ditto -c -k --sequesterRsrc --keepParent macos/build/ReleaseLocal/Termi.app "$zip"
+
+          curl -fsSL "https://github.com/sparkle-project/Sparkle/releases/download/$SPARKLE_VERSION/Sparkle-$SPARKLE_VERSION.tar.xz" | tar -xJ -C "$RUNNER_TEMP" ./bin/sign_update
+          signature=$(printf '%s' "$SPARKLE_ED_PRIVATE_KEY" | "$RUNNER_TEMP/bin/sign_update" --ed-key-file - "$zip")
+
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$zip"
+          cat > appcast.xml <<EOF
+          <?xml version="1.0" encoding="utf-8"?>
+          <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+            <channel>
+              <title>Termi</title>
+              <item>
+                <title>Termi $version</title>
+                <pubDate>$(LC_ALL=C date -u "+%a, %d %b %Y %H:%M:%S +0000")</pubDate>
+                <sparkle:version>$BUILD_NUMBER</sparkle:version>
+                <sparkle:shortVersionString>$version</sparkle:shortVersionString>
+                <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+                <sparkle:fullReleaseNotesLink>https://github.com/$GITHUB_REPOSITORY/releases/tag/$GITHUB_REF_NAME</sparkle:fullReleaseNotesLink>
+                <enclosure url="$url" type="application/octet-stream" $signature />
+              </item>
+            </channel>
+          </rss>
+          EOF
+          echo "ZIP=$zip" >> "$GITHUB_ENV"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "$ZIP" appcast.xml \
+            --title "Termi ${GITHUB_REF_NAME#v}" --generate-notes

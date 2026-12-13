@@ -9,9 +9,15 @@ import SwiftUI
 /// initialization, starting the updater, and provides the check for updates action.
 @MainActor
 final class UpdateController {
-    /// False until Termi publishes its own update feed. While false the updater
-    /// never starts, update checks do nothing and the menu item is hidden.
+    /// Release builds update from Termi's appcast (`SUFeedURL` in Termi-Info.plist,
+    /// published by .github/workflows/release.yml). Debug builds never update, so a
+    /// release can't replace a development build. While false the updater never
+    /// starts, update checks do nothing and the menu item is hidden.
+    #if DEBUG
     static let feedAvailable = false
+    #else
+    static let feedAvailable = true
+    #endif
 
     private(set) var updater: SPUUpdater
     private let userDriver: UpdateDriver

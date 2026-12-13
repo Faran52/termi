@@ -67,6 +67,14 @@ pub fn init(
         });
         step.addPrefixedDirectoryArg("SYMROOT=", b.path("macos/build"));
 
+        // The bundle version comes from the build, not the Xcode project.
+        step.addArg(b.fmt("MARKETING_VERSION={d}.{d}.{d}", .{
+            config.version.major,
+            config.version.minor,
+            config.version.patch,
+        }));
+        if (config.build_number) |n| step.addArg(b.fmt("CURRENT_PROJECT_VERSION={d}", .{n}));
+
         // If we have a specific architecture, we need to pass it
         // to xcodebuild.
         if (xc_arch) |arch| step.addArgs(&.{ "-arch", arch });

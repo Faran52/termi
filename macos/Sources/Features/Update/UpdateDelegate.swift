@@ -2,13 +2,6 @@ import Sparkle
 import Cocoa
 
 extension UpdateDriver: SPUUpdaterDelegate {
-    func feedURLString(for updater: SPUUpdater) -> String? {
-        // Termi has no update feed yet. Returning the upstream feed would let
-        // Sparkle replace Termi with the upstream app, so there is none until
-        // Termi publishes its own appcast (see UpdateController.feedAvailable).
-        return nil
-    }
-
     /// Called when an update is scheduled to install silently,
     /// which occurs when `auto-update = download`.
     ///

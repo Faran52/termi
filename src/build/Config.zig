@@ -32,6 +32,9 @@ i18n: bool = true,
 exe_entrypoint: ExeEntrypoint = .termi,
 version: std.SemanticVersion = .{ .major = 0, .minor = 0, .patch = 0 },
 lib_version: std.SemanticVersion = .{ .major = 0, .minor = 0, .patch = 0 },
+/// The macOS bundle build number (CFBundleVersion). Sparkle compares it to
+/// decide whether an update is newer, so every release must raise it.
+build_number: ?u32 = null,
 
 /// Binary properties
 pie: bool = false,
@@ -214,6 +217,12 @@ pub fn init(b: *std.Build, appVersion: []const u8, libVersion: []const u8) !Conf
             .build = vsn.short_hash,
         };
     };
+
+    config.build_number = b.option(
+        u32,
+        "build-number",
+        "The macOS bundle build number (CFBundleVersion). Releases set it; it must rise with every release.",
+    );
 
     // libtermi-vt properties
 

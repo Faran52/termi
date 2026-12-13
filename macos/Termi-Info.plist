@@ -104,10 +104,10 @@
 			</array>
 		</dict>
 	</array>
-	<key>SUEnableAutomaticChecks</key>
-	<false/>
+	<key>SUFeedURL</key>
+	<string>https://github.com/Faran52/termi/releases/latest/download/appcast.xml</string>
 	<key>SUPublicEDKey</key>
-	<string>wsNcGf5hirwtdXMVnYoxRIX/SqZQLMOsYlD3q3imeok=</string>
+	<string>Mexk0HkPv1ekY/qlW712g9PA9FnbAtg1+nIjXkHFrK4=</string>
 	<key>UTExportedTypeDeclarations</key>
 	<array>
 		<dict>
