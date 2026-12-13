@@ -8,15 +8,14 @@
 import XCTest
 
 class TermiCustomConfigCase: XCTestCase {
-    /// We only want run these UI tests
-    /// when testing manually with Xcode IDE
-    ///
-    /// So that we don't have to wait for each ci check
-    /// to run these tedious tests
+    /// These UI tests are slow, so they only run when asked for: from the
+    /// Xcode IDE, or from the command line with `TERMI_UI_TESTS=1` in the
+    /// test runner's environment
+    /// (`TEST_RUNNER_TERMI_UI_TESTS=1 xcodebuild test -only-testing TermiUITests ...`).
     override class var defaultTestSuite: XCTestSuite {
         // https://lldb.llvm.org/cpp_reference/PlatformDarwin_8cpp_source.html#:~:text==%20%22-,IDE_DISABLED_OS_ACTIVITY_DT_MODE
-
-        if ProcessInfo.processInfo.environment["IDE_DISABLED_OS_ACTIVITY_DT_MODE"] != nil {
+        let env = ProcessInfo.processInfo.environment
+        if env["IDE_DISABLED_OS_ACTIVITY_DT_MODE"] != nil || env["TERMI_UI_TESTS"] == "1" {
             return XCTestSuite(forTestCaseClass: Self.self)
         } else {
             return XCTestSuite(name: "Skipping \(className())")
