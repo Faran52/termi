@@ -646,23 +646,29 @@ test {
         .{&thread},
     );
 
-    // Start our search
-    _ = thread.mailbox.push(
-        io,
-        .{ .change_needle = try .init(
-            alloc,
-            @as([]const u8, "world"),
-        ) },
-        .forever,
-    );
-    try thread.wakeup.notify();
+    {
+        // Stop and join the thread on every path, including a failed wait:
+        // `thread.deinit` frees the state the running thread still uses.
+        defer {
+            thread.stop.notify() catch @panic("search thread stop failed");
+            os_thread.join();
+        }
 
-    // Wait for completion
-    try ud.reset.waitTimeout(testing.io, .{ .duration = .{ .clock = .awake, .raw = .fromMilliseconds(100) } });
+        // Start our search
+        _ = thread.mailbox.push(
+            io,
+            .{ .change_needle = try .init(
+                alloc,
+                @as([]const u8, "world"),
+            ) },
+            .forever,
+        );
+        try thread.wakeup.notify();
 
-    // Stop the thread
-    try thread.stop.notify();
-    os_thread.join();
+        // Wait for completion. The timeout only stops a hang; a loaded
+        // machine running the full suite can take far longer than 100ms.
+        try ud.reset.waitTimeout(testing.io, .{ .duration = .{ .clock = .awake, .raw = .fromSeconds(10) } });
+    }
 
     // 1 total matches
     try testing.expectEqual(1, ud.total);
