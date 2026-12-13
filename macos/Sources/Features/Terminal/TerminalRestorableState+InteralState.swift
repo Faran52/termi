@@ -24,7 +24,11 @@ extension TerminalRestorableState.InternalState where ViewType == Termi.SurfaceV
         self.init(
             focusedSurface: controller.focusedSurface?.id.uuidString,
             surfaceTree: controller.surfaceTree,
-            effectiveFullscreenMode: controller.fullscreenStyle?.fullscreenMode,
+            // The style object outlives a fullscreen exit, so record its
+            // mode only while the window is actually fullscreen.
+            effectiveFullscreenMode: controller.fullscreenStyle.flatMap {
+                $0.isFullscreen ? $0.fullscreenMode : nil
+            },
             tabColor: (controller.window as? TerminalWindow)?.tabColor,
             titleOverride: controller.titleOverride,
         )

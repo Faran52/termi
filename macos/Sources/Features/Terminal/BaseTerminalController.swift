@@ -1093,6 +1093,9 @@ class BaseTerminalController: NSWindowController,
 
         // Always resync our appearance
         syncAppearance()
+
+        // Save the new fullscreen state so a relaunch restores it.
+        window?.invalidateRestorableState()
     }
 
     // MARK: NSWindowController

@@ -997,7 +997,6 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
         syncAppearance(surface.derivedConfig)
     }
 
-
     struct DerivedConfig {
         let backgroundColor: Color
         let macosWindowButtons: Termi.MacOSWindowButtons
