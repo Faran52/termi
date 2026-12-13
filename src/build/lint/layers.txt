@@ -1,8 +1,10 @@
 # Allowed imports between parts of src/: "<from> <to>". A part is a directory under src/ plus the
 # same-named file (renderer/ and renderer.zig). Any import not listed fails `zig build lint`.
 #
-# Layer order, lowest first: outline, args < terminal < font, input < config < renderer, termio < inspector
-# < apprt, Surface, App, cli. Lower layers must not import higher ones.
+# Layer order, lowest first: outline, args < terminal < font, input < config < renderer, termio
+# < inspector < apprt, Surface, App, cli. Lower layers must not import higher ones, with one
+# kept exception: inspector imports Surface. Surface owns the inspector and the inspector shows
+# Surface state (sizes, fonts, mouse, termio events), so the two are treated as one unit.
 
 App SharedGridSet
 App Surface
@@ -138,6 +140,7 @@ input lib
 input os
 input quirks
 input terminal
+inspector Surface
 inspector datastruct
 inspector font
 inspector global
@@ -258,6 +261,5 @@ terminal outline
 outline lib
 
 # UPWARD imports kept from Ghostty, to remove (delete the line once fixed):
-inspector Surface
 renderer apprt
 termio apprt
