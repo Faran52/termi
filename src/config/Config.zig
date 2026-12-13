@@ -3907,25 +3907,17 @@ fn writeConfigTemplate(path: []const u8) !void {
 ///
 /// On macOS, `$HOME/Library/Application Support/$CFBundleIdentifier/`
 /// is also loaded.
-///
-/// Where a directory has no settings.json yet, its old key=value files
-/// (`config`, then `config.termi`) are converted once into settings.json
-/// and deleted.
 pub fn loadDefaultFiles(self: *Config, alloc: Allocator) !void {
     const xdg_path = try file_load.defaultXdgPath(alloc);
     defer alloc.free(xdg_path);
-    const xdg_legacy = try file_load.legacyXdgPaths(alloc);
-    defer file_load.freePaths(alloc, xdg_legacy);
-    const xdg_loaded = try self.loadDefaultDir(alloc, xdg_path, xdg_legacy);
+    const xdg_loaded = self.loadDefaultFile(alloc, xdg_path);
 
     // On macOS load the app support directory as well, and create the
     // template file only there.
     const template_path = if (comptime builtin.target.os.tag == .macos) path: {
         const app_support_path = try file_load.defaultAppSupportPath(alloc);
         defer alloc.free(app_support_path);
-        const app_support_legacy = try file_load.legacyAppSupportPaths(alloc);
-        defer file_load.freePaths(alloc, app_support_legacy);
-        if (try self.loadDefaultDir(alloc, app_support_path, app_support_legacy) or xdg_loaded) return;
+        if (self.loadDefaultFile(alloc, app_support_path) or xdg_loaded) return;
         break :path try alloc.dupe(u8, app_support_path);
     } else path: {
         if (xdg_loaded) return;
@@ -3940,43 +3932,10 @@ pub fn loadDefaultFiles(self: *Config, alloc: Allocator) !void {
     schemapkg.writeBeside(alloc, template_path);
 }
 
-/// Load the settings.json at `path`. If there is none, convert the old
-/// key=value files in `legacy` into it first; if that fails, report it and
-/// load the old files as they are. Returns whether any file was found.
-fn loadDefaultDir(
-    self: *Config,
-    alloc: Allocator,
-    path: []const u8,
-    legacy: []const []const u8,
-) !bool {
-    if (self.loadOptionalFile(alloc, path) != .not_found) {
-        schemapkg.writeBeside(alloc, path);
-        return true;
-    }
-
-    const converted = jsonpkg.convertFiles(alloc, global.io(), legacy, path) catch |err| {
-        log.warn("could not convert old config files to {s} err={}", .{ path, err });
-        if (self._arena == null) self._arena = .init(alloc);
-        const arena = self._arena.?.allocator();
-        try self._diagnostics.append(arena, .{
-            .message = try arena.printSentinel(
-                "could not convert the old config file to settings.json ({}); still reading the old file",
-                .{err},
-                0,
-            ),
-            .location = .{ .file = .{ .path = try arena.dupe(u8, path), .line = 0 } },
-        });
-
-        var found = false;
-        for (legacy) |p| {
-            if (self.loadOptionalFile(alloc, p) != .not_found) found = true;
-        }
-        return found;
-    };
-    if (!converted) return false;
-
-    log.info("converted old config files to {s}", .{path});
-    _ = self.loadOptionalFile(alloc, path);
+/// Load the settings.json at `path` and refresh the schema beside it.
+/// Returns whether the file was found.
+fn loadDefaultFile(self: *Config, alloc: Allocator, path: []const u8) bool {
+    if (self.loadOptionalFile(alloc, path) == .not_found) return false;
     schemapkg.writeBeside(alloc, path);
     return true;
 }

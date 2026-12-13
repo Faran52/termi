@@ -15,10 +15,6 @@ pub const settings_name = "settings.json";
 pub const schema_name = "settings.schema.json";
 pub const schema_reference = "./" ++ schema_name;
 
-/// Old key=value configuration file names, in load order. On first
-/// launch they are converted once into settings.json and deleted.
-pub const legacy_names = [_][]const u8{ "config", "config.termi" };
-
 fn xdgPath(alloc: Allocator, name: []const u8) ![]const u8 {
     var environ_map = try global.environMap();
     defer environ_map.deinit();
@@ -39,40 +35,10 @@ pub fn defaultXdgPath(alloc: Allocator) ![]const u8 {
     return try xdgPath(alloc, settings_name);
 }
 
-/// Paths of the old key=value files in the XDG directory, in load order.
-/// The caller frees each path and the slice.
-pub fn legacyXdgPaths(alloc: Allocator) ![]const []const u8 {
-    var paths: std.ArrayList([]const u8) = .empty;
-    errdefer {
-        for (paths.items) |p| alloc.free(p);
-        paths.deinit(alloc);
-    }
-    for (legacy_names) |name| try paths.append(alloc, try xdgPath(alloc, name));
-    return try paths.toOwnedSlice(alloc);
-}
-
 /// Default path for the macOS Application Support configuration file.
 /// Returned value must be freed by the caller.
 pub fn defaultAppSupportPath(alloc: Allocator) ![]const u8 {
     return try internal_os.macos.appSupportDir(alloc, settings_name);
-}
-
-/// Paths of the old key=value files in Application Support, in load
-/// order. The caller frees each path and the slice.
-pub fn legacyAppSupportPaths(alloc: Allocator) ![]const []const u8 {
-    var paths: std.ArrayList([]const u8) = .empty;
-    errdefer {
-        for (paths.items) |p| alloc.free(p);
-        paths.deinit(alloc);
-    }
-    for (legacy_names) |name| try paths.append(alloc, try internal_os.macos.appSupportDir(alloc, name));
-    return try paths.toOwnedSlice(alloc);
-}
-
-/// Free a slice returned by `legacyXdgPaths` or `legacyAppSupportPaths`.
-pub fn freePaths(alloc: Allocator, paths: []const []const u8) void {
-    for (paths) |p| alloc.free(p);
-    alloc.free(paths);
 }
 
 /// Returns the path to the preferred default configuration file.
