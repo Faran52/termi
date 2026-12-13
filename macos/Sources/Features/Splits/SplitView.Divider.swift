@@ -45,10 +45,10 @@ extension SplitView {
             }
         }
 
-        private var pointerStyle: BackportPointerStyle {
+        private var pointerStyle: PointerStyle {
             return switch direction {
-            case .horizontal: .resizeLeftRight
-            case .vertical: .resizeUpDown
+            case .horizontal: .columnResize
+            case .vertical: .rowResize
             }
         }
 
@@ -61,7 +61,7 @@ extension SplitView {
                     .fill(color)
                     .frame(width: visibleWidth, height: visibleHeight)
             }
-            .backport.pointerStyle(pointerStyle)
+            .pointerStyle(pointerStyle)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(axLabel)
             .accessibilityValue("\(Int(split * 100))%")

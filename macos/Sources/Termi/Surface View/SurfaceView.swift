@@ -336,7 +336,7 @@ extension Termi {
         var body: some View {
             GeometryReader { geo in
                 HStack(spacing: 4) {
-                    BackportSelectionTextField(
+                    SelectionTextField(
                         "Search",
                         text: $searchState.needle.text,
                         selection: $searchState.needle.selection
@@ -382,8 +382,8 @@ extension Termi {
                             Termi.moveFocus(to: surfaceView)
                         }
                     }
-                    .backport.onKeyPress(.return) { modifiers in
-                        if modifiers.contains(.shift) {
+                    .onKeyPress(.return, phases: .down) { keyPress in
+                        if keyPress.modifiers.contains(.shift) {
                             _ = surfaceView.navigateSearchToPrevious()
                             return .handled
                         }
@@ -513,7 +513,7 @@ extension Termi {
                     .onHover { hovering in
                         isHovered = hovering
                     }
-                    .backport.pointerStyle(.link)
+                    .pointerStyle(.link)
             }
 
             private func backgroundColor(isPressed: Bool) -> Color {
@@ -712,7 +712,7 @@ extension Termi {
             Group {
                 if !keyTables.isEmpty || !keySequence.isEmpty {
                     content
-                        .backport.pointerStyle(!keyTables.isEmpty ? .link : nil)
+                        .pointerStyle(!keyTables.isEmpty ? .link : nil)
                 }
             }
             .transition(.move(edge: position.transitionEdge).combined(with: .opacity))
@@ -800,7 +800,7 @@ extension Termi {
                     .shadow(color: .black.opacity(0.2), radius: 8, y: 2)
             }
             .contentShape(Capsule())
-            .backport.pointerStyle(.link)
+            .pointerStyle(.link)
             .popover(isPresented: $isShowingPopover, arrowEdge: position.popoverEdge) {
                 VStack(alignment: .leading, spacing: 8) {
                     if !keyTables.isEmpty {
@@ -992,7 +992,7 @@ extension Termi {
                     .onTapGesture {
                         showingPopover = true
                     }
-                    .backport.pointerStyle(.link)
+                    .pointerStyle(.link)
                     .popover(isPresented: $showingPopover, arrowEdge: .bottom) {
                         ReadonlyPopoverView(onDisable: onDisable, isPresented: $showingPopover)
                     }

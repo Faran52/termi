@@ -213,7 +213,7 @@ extension TerminalViewContainer {
         }
 
         effectView.configure(
-            glass: derivedConfig.glass.official,
+            glass: derivedConfig.glass,
             backgroundColor: derivedConfig.backgroundColor,
             backgroundOpacity: derivedConfig.backgroundOpacity,
             cornerRadius: derivedConfig.cornerRadius,
@@ -231,7 +231,7 @@ extension TerminalViewContainer {
     }
 
     struct DerivedConfig: Equatable {
-        let glass: BackportGlass
+        let glass: Glass
         let backgroundColor: NSColor
         let backgroundOpacity: Double
         let cornerRadius: CGFloat?
