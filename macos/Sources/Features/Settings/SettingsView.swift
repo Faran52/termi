@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// The Settings window: a curated set of options on six pages. Everything
+/// The Settings window: a curated set of options on seven pages. Everything
 /// else stays in settings.json (Advanced opens it).
 struct SettingsView: View {
     enum Page: String, CaseIterable, Identifiable {
         case appearance = "Appearance"
+        case themes = "Themes"
         case text = "Text"
         case window = "Window"
         case notifications = "Notifications"
@@ -16,6 +17,7 @@ struct SettingsView: View {
         var symbol: String {
             switch self {
             case .appearance: "paintbrush"
+            case .themes: "swatchpalette"
             case .text: "textformat"
             case .window: "macwindow"
             case .notifications: "bell.badge"
@@ -45,6 +47,7 @@ struct SettingsView: View {
                 }
                 switch page {
                 case .appearance: AppearancePage(model: model)
+                case .themes: ThemesPage(model: model)
                 case .text: TextPage(model: model)
                 case .window: WindowPage(model: model)
                 case .notifications: NotificationsPage(model: model)
@@ -74,7 +77,6 @@ private struct AppearancePage: View {
 
     var body: some View {
         Section {
-            SettingRow("Theme", key: "theme") { ThemePicker(model: model) }
             SliderRow(model: model, label: "Background opacity", key: "background-opacity",
                       range: 0.5...1, step: 0.05, default: 1) { String(format: "%.2f", $0) }
             ToggleRow(model: model, label: "Background blur", key: "background-blur", default: false)
@@ -183,7 +185,7 @@ private struct AdvancedPage: View {
 
 // MARK: - Rows
 
-private struct RowLabel: View {
+struct RowLabel: View {
     let label: String
     let key: String
 
@@ -363,43 +365,6 @@ private struct FontPicker: View {
             model.set("font-family", .strings([family] + list.dropFirst()))
         } else {
             model.set("font-family", .string(family))
-        }
-    }
-}
-
-private struct ThemePicker: View {
-    let model: SettingsModel
-
-    var body: some View {
-        let current = model.string("theme") ?? ""
-        HStack(spacing: 6) {
-            ForEach(SettingsModel.featuredThemes, id: \.self) { name in
-                Button { model.set("theme", .string(name)) } label: {
-                    RoundedRectangle(cornerRadius: 5)
-                        .fill(Color(nsColor: SettingsModel.background(ofTheme: name) ?? .black))
-                        .frame(width: 36, height: 22)
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 5)
-                                .strokeBorder(current == name ? Color.accentColor : Color.secondary.opacity(0.4),
-                                              lineWidth: current == name ? 2 : 1)
-                        }
-                }
-                .buttonStyle(.plain)
-                .help(name)
-            }
-            Picker("", selection: Binding(
-                get: { current },
-                set: { model.set("theme", $0.isEmpty ? .null : .string($0)) }
-            )) {
-                Text("Default").tag("")
-                if !current.isEmpty, !SettingsModel.themeNames.contains(current) {
-                    Text(current).tag(current)
-                }
-                Divider()
-                ForEach(SettingsModel.themeNames, id: \.self) { Text($0).tag($0) }
-            }
-            .labelsHidden()
-            .frame(width: 180)
         }
     }
 }

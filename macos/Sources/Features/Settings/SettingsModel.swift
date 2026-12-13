@@ -109,7 +109,7 @@ final class SettingsModel {
         }
     }
 
-    // MARK: - Fonts and themes
+    // MARK: - Fonts
 
     /// Installed fixed-pitch font families, plus the current one if it is not among them.
     func fontFamilies() -> [String] {
@@ -117,34 +117,6 @@ final class SettingsModel {
         var families = Set(names.compactMap { NSFont(name: $0, size: 12)?.familyName })
         if let current = string("font-family") { families.insert(current) }
         return families.sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
-    }
-
-    /// The theme files bundled with Termi.
-    static let themeNames: [String] = {
-        guard let dir = themesDirectory,
-              let files = try? FileManager.default.contentsOfDirectory(atPath: dir.path) else { return [] }
-        return files.filter { !$0.hasPrefix(".") }.sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
-    }()
-
-    /// The themes shown as swatches.
-    static let featuredThemes = [
-        "Catppuccin Mocha", "Dracula", "iTerm2 Solarized Dark", "iTerm2 Solarized Light", "Nord",
-    ].filter { themeNames.contains($0) }
-
-    /// A theme's background colour, read from its file.
-    static func background(ofTheme name: String) -> NSColor? {
-        guard let url = themesDirectory?.appendingPathComponent(name),
-              let text = try? String(contentsOf: url, encoding: .utf8) else { return nil }
-        for line in text.split(separator: "\n") {
-            let parts = line.split(separator: "=", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
-            guard parts.count == 2, parts[0] == "background" else { continue }
-            return NSColor(hex: parts[1])
-        }
-        return nil
-    }
-
-    private static var themesDirectory: URL? {
-        Bundle.main.resourceURL?.appendingPathComponent("termi/themes")
     }
 }
 
