@@ -78,19 +78,16 @@ const ThemeListElement = struct {
 /// command, a plain list of theme names will be printed to the screen. A plain
 /// list can be forced using the `--plain` CLI flag.
 ///
-/// Two different directories will be searched for themes (`.json` files).
+/// Three directories will be searched for themes (`.json` files).
 ///
-/// The first directory is the `themes` subdirectory of your Termi
-/// configuration directory. This is `$XDG_CONFIG_HOME/termi/themes` or
+/// The first directory is `themes` next to settings.json:
+/// `~/Library/Application Support/com.faran52.termi/themes`.
+///
+/// The second directory is `$XDG_CONFIG_HOME/termi/themes` or
 /// `~/.config/termi/themes`.
 ///
-/// The second directory is the `themes` subdirectory of the Termi resources
-/// directory. Termi ships with a curated set of themes that will be installed
-/// into this directory. On macOS, this directory is the
-/// `Termi.app/Contents/Resources/termi/themes`. On Linux, this directory
-/// is the `share/termi/themes` (wherever you installed the Termi "share"
-/// directory). If you're running Termi from the source, this is the
-/// `zig-out/share/termi/themes` directory.
+/// The third directory holds the curated themes Termi ships with:
+/// `Termi.app/Contents/Resources/termi/themes`.
 ///
 /// You can also set the `TERMI_RESOURCES_DIR` environment variable to point
 /// to the resources directory.

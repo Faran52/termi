@@ -1,13 +1,15 @@
 import AppKit
 import SwiftUI
 
-/// A theme bundled with Termi, read from its JSON file in the app's resources.
-struct BundledTheme: Identifiable, Equatable {
+/// A theme read from its JSON file: one of yours, or one bundled with Termi.
+struct ThemeFile: Identifiable, Equatable {
     let name: String
     let background: NSColor
     let foreground: NSColor
     /// The 16 ANSI colours; missing entries fall back to the foreground.
     let palette: [NSColor]
+    /// True for a theme from one of the user's theme folders.
+    var custom = false
 
     var id: String { name }
 
@@ -18,24 +20,55 @@ struct BundledTheme: Identifiable, Equatable {
         return luminance < 0.5
     }
 
-    /// Every bundled theme, sorted by name.
-    static let all: [Self] = {
-        guard let dir = Bundle.main.resourceURL?.appendingPathComponent("termi/themes"),
-              let files = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)
-        else { return [] }
-        return files
-            .filter { $0.pathExtension == "json" }
-            .compactMap(load)
-            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-    }()
+    /// Your themes folder, next to settings.json. The engine looks here first. It uses
+    /// `build_config.bundle_id`, not the app's (the debug app is com.faran52.termi.debug).
+    static var userFolder: URL {
+        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return support
+            .appendingPathComponent("com.faran52.termi")
+            .appendingPathComponent("themes")
+    }
 
-    static func named(_ name: String) -> Self? {
+    /// The folders the engine searches, in its order (see src/config/theme.zig `Location`):
+    /// Application Support, then the XDG config dir, then the bundled themes.
+    private static var folders: [(URL, custom: Bool)] {
+        let env = ProcessInfo.processInfo.environment
+        let xdg = env["XDG_CONFIG_HOME"].map { URL(fileURLWithPath: $0) }
+            ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".config")
+        var result = [(userFolder, custom: true), (xdg.appendingPathComponent("termi/themes"), custom: true)]
+        if let bundled = Bundle.main.resourceURL?.appendingPathComponent("termi/themes") {
+            result.append((bundled, custom: false))
+        }
+        return result
+    }
+
+    /// Every theme, sorted by name. A name found in an earlier folder hides later ones, as in the engine.
+    /// Read again by `reload()` when the Themes page appears, so new files show up.
+    @MainActor private(set) static var all: [Self] = loadAll()
+
+    @MainActor static func reload() { all = loadAll() }
+
+    private static func loadAll() -> [Self] {
+        var seen = Set<String>()
+        var result: [Self] = []
+        for (dir, custom) in folders {
+            let files = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
+            for url in files where url.pathExtension.lowercased() == "json" {
+                guard var theme = load(url), seen.insert(theme.name.lowercased()).inserted else { continue }
+                theme.custom = custom
+                result.append(theme)
+            }
+        }
+        return result.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+
+    @MainActor static func named(_ name: String) -> Self? {
         all.first { $0.name == name }
     }
 
     /// The theme of the other brightness that best matches `name` (most words in common,
     /// ignoring "Dark" and "Light"), else the GitHub pair.
-    static func counterpart(of name: String, dark: Bool) -> String {
+    @MainActor static func counterpart(of name: String, dark: Bool) -> String {
         let ignored: Set<String> = ["Dark", "Light"]
         let words = Set(name.split(separator: " ").map(String.init)).subtracting(ignored)
         let best = all
@@ -100,7 +133,7 @@ enum ThemeChoice: Equatable {
     }
 
     /// The choice after clicking `theme`: in a pair it replaces the slot of its brightness.
-    func picking(_ theme: BundledTheme) -> Self {
+    func picking(_ theme: ThemeFile) -> Self {
         guard case .pair(let light, let dark) = self else { return .single(theme.name) }
         return theme.isDark ? .pair(light: light, dark: theme.name) : .pair(light: theme.name, dark: dark)
     }
@@ -112,8 +145,8 @@ enum ThemeChoice: Equatable {
             let systemIsDark = NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
             return .single(systemIsDark ? dark : light)
         case (.single(let name), true):
-            guard let theme = BundledTheme.named(name) else { return self }
-            let other = BundledTheme.counterpart(of: name, dark: !theme.isDark)
+            guard let theme = ThemeFile.named(name) else { return self }
+            let other = ThemeFile.counterpart(of: name, dark: !theme.isDark)
             return theme.isDark ? .pair(light: other, dark: name) : .pair(light: name, dark: other)
         case (.none, true):
             return .pair(light: "GitHub Light", dark: "GitHub Dark")
@@ -123,14 +156,19 @@ enum ThemeChoice: Equatable {
     }
 }
 
-/// The Themes page: a follow-system switch and a preview card per bundled theme, dark and light apart.
+/// The Themes page: a follow-system switch, then a preview card per theme: yours, then the bundled
+/// dark and light ones.
 struct ThemesPage: View {
     let model: SettingsModel
+    /// A copy of `ThemeFile.all`, refreshed on appear so theme files added since show up.
+    @State private var themes = ThemeFile.all
 
     var body: some View {
         let choice = ThemeChoice(model.string("theme"))
         let following = if case .pair = choice { true } else { false }
-        let unknown = choice.names.filter { BundledTheme.named($0) == nil }
+        let unknown = choice.names.filter { name in !themes.contains { $0.name == name } }
+        let custom = themes.filter(\.custom)
+        let bundled = themes.filter { !$0.custom }
 
         Section {
             Toggle(isOn: Binding(
@@ -141,7 +179,7 @@ struct ThemesPage: View {
             }
             .toggleStyle(.switch)
             if !unknown.isEmpty {
-                Label("settings.json names \(unknown.joined(separator: " and ")), which Termi doesn't bundle.",
+                Label("settings.json names \(unknown.joined(separator: " and ")), which isn't in any themes folder.",
                       systemImage: "info.circle")
                     .foregroundStyle(.secondary)
             }
@@ -154,34 +192,61 @@ struct ThemesPage: View {
             }
         }
 
-        ThemeSection(title: following ? "Dark (used in Dark Mode)" : "Dark", dark: true, choice: choice, model: model)
-        ThemeSection(title: following ? "Light (used in Light Mode)" : "Light", dark: false, choice: choice,
-                     model: model)
+        Section {
+            if !custom.isEmpty {
+                ThemeGrid(themes: custom, choice: choice, model: model)
+            }
+            Button("Open Themes Folder") { openUserFolder() }
+        } header: {
+            Text("Your themes")
+        } footer: {
+            Text("Add a theme as a .json file (same format as the bundled ones) in \(Self.folderLabel).")
+        }
+
+        Section(following ? "Dark (used in Dark Mode)" : "Dark") {
+            ThemeGrid(themes: bundled.filter(\.isDark), choice: choice, model: model)
+        }
+        Section(following ? "Light (used in Light Mode)" : "Light") {
+            ThemeGrid(themes: bundled.filter { !$0.isDark }, choice: choice, model: model)
+        }
+        .onAppear {
+            ThemeFile.reload()
+            themes = ThemeFile.all
+        }
+    }
+
+    /// The user folder with the home directory shown as `~`.
+    private static var folderLabel: String {
+        (ThemeFile.userFolder.path as NSString).abbreviatingWithTildeInPath
+    }
+
+    /// Creates the user themes folder if needed and shows it in Finder.
+    private func openUserFolder() {
+        let folder = ThemeFile.userFolder
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        NSWorkspace.shared.open(folder)
     }
 }
 
-private struct ThemeSection: View {
-    let title: String
-    let dark: Bool
+private struct ThemeGrid: View {
+    let themes: [ThemeFile]
     let choice: ThemeChoice
     let model: SettingsModel
 
     var body: some View {
-        Section(title) {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 10)], spacing: 10) {
-                ForEach(BundledTheme.all.filter { $0.isDark == dark }) { theme in
-                    ThemeCard(theme: theme, selected: choice.names.contains(theme.name)) {
-                        model.set("theme", choice.picking(theme).value)
-                    }
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 10)], spacing: 10) {
+            ForEach(themes) { theme in
+                ThemeCard(theme: theme, selected: choice.names.contains(theme.name)) {
+                    model.set("theme", choice.picking(theme).value)
                 }
             }
-            .padding(.vertical, 4)
         }
+        .padding(.vertical, 4)
     }
 }
 
 private struct ThemeCard: View {
-    let theme: BundledTheme
+    let theme: ThemeFile
     let selected: Bool
     let action: () -> Void
 

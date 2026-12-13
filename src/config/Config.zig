@@ -524,22 +524,23 @@ pub const compatibility = std.StaticStringMap(
 /// file as a theme. The file must end in `.json`. If that file does not exist or is inaccessible, an error
 /// will be logged and no other directories will be searched.
 ///
-/// If the theme is not an absolute pathname, two different directories will be
+/// If the theme is not an absolute pathname, three directories will be
 /// searched for the file `<theme>.json`, so the theme `Nord` is the file
 /// `Nord.json`. This is case sensitive on
 /// systems with case-sensitive filesystems. It is an error for a theme name to
 /// include path separators unless it is an absolute pathname.
 ///
-/// The first directory is the `themes` subdirectory of your Termi
-/// configuration directory. This is `$XDG_CONFIG_HOME/termi/themes` or
+/// The first directory is `themes` next to settings.json:
+/// `~/Library/Application Support/com.faran52.termi/themes`. Settings >
+/// Themes lists the themes found there and has a button to open it.
+///
+/// The second directory is `$XDG_CONFIG_HOME/termi/themes` or
 /// `~/.config/termi/themes`.
 ///
-/// The second directory is the `themes` subdirectory of the Termi resources
-/// directory. Termi ships with a curated set of themes that will be installed
-/// into this directory. On macOS, this list is in the
-/// `Termi.app/Contents/Resources/termi/themes` directory. On Linux, this
-/// list is in the `share/termi/themes` directory (wherever you installed the
-/// Termi "share" directory.
+/// The third directory holds the curated themes Termi ships with:
+/// `Termi.app/Contents/Resources/termi/themes`.
+///
+/// A theme in an earlier directory hides a bundled theme with the same name.
 ///
 /// To see a list of available themes, run `termi +list-themes`.
 ///
@@ -4356,7 +4357,24 @@ pub fn finalize(self: *Config) !void {
 
         // Warning: loadTheme will deinit our existing config and replace
         // it so all memory from self prior to this point will be freed.
+        // loadTheme only opens the theme for the current appearance, so
+        // check the other one too: a typo there would otherwise surface only
+        // when the system appearance changes. loadTheme frees our arena and
+        // drops diagnostics added before it, so copy the name and check after.
+        const gpa = self._arena.?.child_allocator;
+        const other: ?[]const u8 = if (different) try gpa.dupe(u8, switch (self._conditional_state.theme) {
+            .light => theme.dark,
+            .dark => theme.light,
+        }) else null;
+        defer if (other) |o| gpa.free(o);
+
         try self.loadTheme(theme.*);
+
+        if (other) |o| {
+            const arena = self._arena.?.allocator();
+            if (try themepkg.open(arena, o, &self._diagnostics)) |found|
+                found.file.close(global.io());
+        }
 
         // If we have different light vs dark mode themes, disable
         // window-theme = auto since that breaks it.
@@ -10213,6 +10231,47 @@ test "clone can then change conditional state" {
         .g = 0xFF,
         .b = 0xFF,
     }, cfg_light2.background);
+}
+
+test "finalize reports a missing theme for the other appearance" {
+    const testing = std.testing;
+    const alloc = testing.allocator;
+    var arena = ArenaAllocator.init(alloc);
+    defer arena.deinit();
+    const alloc_arena = arena.allocator();
+
+    var td = try internal_os.TempDir.init();
+    defer td.deinit();
+    var buf: [4096]u8 = undefined;
+    {
+        var file = try td.dir.createFile(testing.io, "theme_light.json", .{});
+        defer file.close(testing.io);
+        var writer = file.writer(testing.io, &buf);
+        try writer.interface.writeAll(@embedFile("testdata/theme_light.json"));
+        try writer.end();
+    }
+    var light_buf: [std.Io.Dir.max_path_bytes]u8 = undefined;
+    const light = light_buf[0..try td.dir.realPathFile(testing.io, "theme_light.json", &light_buf)];
+    var dir_buf: [std.Io.Dir.max_path_bytes]u8 = undefined;
+    const dir = dir_buf[0..try td.dir.realPathFile(testing.io, ".", &dir_buf)];
+    const missing = try std.fs.path.join(alloc_arena, &.{ dir, "missing.json" });
+
+    // The default conditional state is light, so the dark theme is the one
+    // loadTheme does not open.
+    var cfg = try Config.default(alloc);
+    defer cfg.deinit();
+    var it: TestIterator = .{ .data = &.{
+        try alloc_arena.print("--theme=light:{s},dark:{s}", .{ light, missing }),
+    } };
+    try cfg.loadIter(alloc, &it);
+    try cfg.finalize();
+
+    try testing.expectEqual(1, cfg._diagnostics.items().len);
+    try testing.expect(std.mem.indexOf(
+        u8,
+        cfg._diagnostics.items()[0].message,
+        "missing.json",
+    ) != null);
 }
 
 test "clone preserves conditional set" {

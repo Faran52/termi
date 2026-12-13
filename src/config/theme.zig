@@ -8,6 +8,7 @@ const global = @import("../global.zig");
 /// Location of possible themes. The order of this enum matters because it
 /// defines the priority of theme search (from top to bottom).
 pub const Location = enum {
+    app_support, // Application Support/<bundle id>/themes, next to settings.json
     user, // XDG config dir
     resources, // Termi resources dir
 
@@ -27,6 +28,11 @@ pub const Location = enum {
         var environ_map = try global.environMap();
         defer environ_map.deinit();
         return switch (self) {
+            .app_support => internal_os.macos.appSupportDir(arena_alloc, "themes") catch |err| switch (err) {
+                error.OutOfMemory => return error.OutOfMemory,
+                else => return null,
+            },
+
             .user => user: {
                 const subdir = std.fs.path.join(arena_alloc, &.{
                     "termi", "themes",
@@ -235,21 +241,19 @@ pub fn open(
         }
     }
 
-    // Unlikely scenario: the theme doesn't exist. In this case, we reset
-    // our iterator, reiterate over in order to build a better error message.
-    // This does double allocate some memory but for errors I think that's
-    // fine.
+    // The theme doesn't exist: walk the locations again to name every
+    // directory we looked in, in one diagnostic.
+    var dirs: std.ArrayList([]const u8) = .empty;
     it.reset();
-    while (try it.next()) |loc| {
-        const path = try std.fs.path.join(arena_alloc, &.{ loc.dir, file_name });
-        try diags.append(arena_alloc, .{
-            .message = try arena_alloc.printSentinel(
-                "theme \"{s}\" not found, tried path \"{s}\"",
-                .{ theme, path },
-                0,
-            ),
-        });
-    }
+    while (try it.next()) |loc| try dirs.append(arena_alloc, loc.dir);
+    const tried = try std.mem.join(arena_alloc, "\" or \"", dirs.items);
+    try diags.append(arena_alloc, .{
+        .message = try arena_alloc.printSentinel(
+            "theme \"{s}\" not found in \"{s}\"",
+            .{ theme, tried },
+            0,
+        ),
+    });
 
     return null;
 }
