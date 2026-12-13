@@ -592,7 +592,7 @@ class TerminalWindow: NSWindow {
     /// Centers the window horizontally on its screen, a little above the vertical centre.
     ///
     /// `NSWindow.center()` is not used: like `setFrameOrigin`, it goes unheeded the first time it moves a
-    /// transparent or tabs titlebar window that is not on screen yet (macOS 26). `setFrame` works.
+    /// transparent or tabs titlebar window that is not on screen yet (seen on macOS 27). `setFrame` works.
     func centerOnScreen() {
         guard let screen = screen ?? NSScreen.main else { return }
         let visible = screen.visibleFrame
