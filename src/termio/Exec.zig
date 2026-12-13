@@ -11,7 +11,6 @@ const ArenaAllocator = std.heap.ArenaAllocator;
 const posix = std.posix;
 const global = @import("../global.zig");
 const xev = global.xev;
-const apprt = @import("../apprt.zig");
 const build_config = @import("../build_config.zig");
 const configpkg = @import("../config.zig");
 const fastmem = @import("../fastmem.zig");
@@ -920,9 +919,11 @@ const Subprocess = struct {
                     break :f f.callback;
                 },
             },
-            .rt_pre_exec = if (comptime @hasDecl(apprt.runtime, "pre_exec")) apprt.runtime.pre_exec.preExec else null,
+            // The embedded apprt (the only one Termi builds) has no pre-exec or
+            // post-fork hooks.
+            .rt_pre_exec = null,
             .rt_pre_exec_info = self.rt_pre_exec_info,
-            .rt_post_fork = if (comptime @hasDecl(apprt.runtime, "post_fork")) apprt.runtime.post_fork.postFork else null,
+            .rt_post_fork = null,
             .rt_post_fork_info = self.rt_post_fork_info,
             .data = self,
         };

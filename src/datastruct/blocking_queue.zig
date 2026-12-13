@@ -26,6 +26,22 @@ const compat_thread = @import("../lib/compat/thread.zig");
 /// in the future. At the time of writing this, the blocking queue implementation
 /// is purposely naive to build something quickly, but we should benchmark
 /// and make this more optimized as necessary.
+/// Specifies the timeout for a queue operation. Shared by every queue type
+/// so code can name it without naming the queue.
+pub const QueueTimeout = union(enum) {
+    /// Fail instantly (non-blocking).
+    instant: void,
+
+    /// Run forever or until interrupted
+    forever: void,
+
+    /// Nanoseconds
+    ns: u64,
+};
+
+/// The size type every queue uses.
+pub const QueueSize = u32;
+
 pub fn BlockingQueue(
     comptime T: type,
     comptime capacity: usize,
@@ -36,22 +52,13 @@ pub fn BlockingQueue(
         // The type we use for queue size types. We can optimize this
         // in the future to be the correct bit-size for our preallocated
         // size for this queue.
-        pub const Size = u32;
+        pub const Size = QueueSize;
 
         // The bounds of this queue. We recast this to Size so we can do math.
         const bounds: Size = @intCast(capacity);
 
         /// Specifies the timeout for an operation.
-        pub const Timeout = union(enum) {
-            /// Fail instantly (non-blocking).
-            instant: void,
-
-            /// Run forever or until interrupted
-            forever: void,
-
-            /// Nanoseconds
-            ns: u64,
-        };
+        pub const Timeout = QueueTimeout;
 
         /// Our data. The values are undefined until they are written.
         data: [bounds]T = undefined,

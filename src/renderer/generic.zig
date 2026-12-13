@@ -3,7 +3,7 @@ const builtin = @import("builtin");
 const global = @import("../global.zig");
 const xev = global.xev;
 const wuffs = @import("wuffs");
-const apprt = @import("../apprt.zig");
+const surface_message = @import("../surface_message/main.zig");
 const configpkg = @import("../config.zig");
 const font = @import("../font/main.zig");
 const inputpkg = @import("../input.zig");
@@ -118,7 +118,7 @@ pub fn Renderer(comptime GraphicsAPI: type) type {
         config: DerivedConfig,
 
         /// The mailbox for communicating with the window.
-        surface_mailbox: apprt.surface.Mailbox,
+        surface_mailbox: surface_message.Mailbox,
 
         /// The latest exported frame ready to be consumed by an apprt
         /// who needs to manually composite the frame with UI elements.
@@ -900,10 +900,10 @@ pub fn Renderer(comptime GraphicsAPI: type) type {
         }
 
         /// Callback called by renderer.Thread when it begins.
-        pub fn threadEnter(self: *Self, surface: *apprt.Surface) !void {
+        pub fn threadEnter(self: *Self) !void {
             // If our API has to do things on thread enter, let it.
             if (@hasDecl(GraphicsAPI, "threadEnter")) {
-                try self.api.threadEnter(surface);
+                try self.api.threadEnter();
             }
         }
 

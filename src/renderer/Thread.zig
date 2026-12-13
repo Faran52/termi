@@ -8,7 +8,6 @@ const global = @import("../global.zig");
 const xev = global.xev;
 const internal_os = @import("../os/main.zig");
 const rendererpkg = @import("../renderer.zig");
-const apprt = @import("../apprt.zig");
 const configpkg = @import("../config.zig");
 const terminalpkg = @import("../terminal/main.zig");
 const BlockingQueue = @import("../datastruct/main.zig").BlockingQueue;
@@ -65,9 +64,6 @@ cursor_c_cancel: xev.Completion = .{},
 /// Incremental scrollback compression scheduling.
 compression: Compression = undefined,
 
-/// The surface we're rendering to.
-surface: *apprt.Surface,
-
 /// The underlying renderer implementation.
 renderer: *rendererpkg.Renderer,
 
@@ -115,7 +111,6 @@ pub const DerivedConfig = struct {
 pub fn init(
     alloc: Allocator,
     config: *const configpkg.Config,
-    surface: *apprt.Surface,
     renderer_impl: *rendererpkg.Renderer,
     state: *rendererpkg.State,
 ) !Thread {
@@ -156,7 +151,6 @@ pub fn init(
         .render_h = render_h,
         .draw_now = draw_now,
         .cursor_h = cursor_timer,
-        .surface = surface,
         .renderer = renderer_impl,
         .state = state,
         .mailbox = mailbox,
@@ -217,7 +211,7 @@ fn threadMain_(self: *Thread) !void {
     // Run our thread start/end callbacks. This is important because some
     // renderers have to do per-thread setup. For example, OpenGL has to set
     // some thread-local state since that is how it works.
-    try self.renderer.threadEnter(self.surface);
+    try self.renderer.threadEnter();
     defer self.renderer.threadExit();
 
     // Start the async handlers

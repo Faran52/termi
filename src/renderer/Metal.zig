@@ -8,7 +8,6 @@ const builtin = @import("builtin");
 const objc = @import("objc");
 const macos = @import("macos");
 const graphics = macos.graphics;
-const apprt = @import("../apprt.zig");
 const font = @import("../font/main.zig");
 const configpkg = @import("../config.zig");
 const rendererpkg = @import("../renderer.zig");
@@ -76,15 +75,9 @@ pub fn init(
     };
 
     // Get the metadata about our underlying view that we'll be rendering to.
-    const info: ViewInfo = switch (apprt.runtime) {
-        apprt.embedded => .{
-            .scaleFactor = @floatCast(opts.rt_surface.content_scale.x),
-            .view = switch (opts.rt_surface.platform) {
-                .macos => |v| v.nsview,
-            },
-        },
-
-        else => @compileError("unsupported apprt for metal"),
+    const info: ViewInfo = .{
+        .scaleFactor = @floatCast(opts.content_scale),
+        .view = opts.nsview,
     };
 
     // Create an IOSurfaceLayer which we can assign to the view to make

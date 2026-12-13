@@ -4,7 +4,7 @@ const assert = @import("../quirks.zig").inlineAssert;
 const Allocator = std.mem.Allocator;
 const global = @import("../global.zig");
 const xev = global.xev;
-const apprt = @import("../apprt.zig");
+const surface_message = @import("../surface_message/main.zig");
 const build_config = @import("../build_config.zig");
 const configpkg = @import("../config.zig");
 const internal_os = @import("../os/main.zig");
@@ -29,7 +29,7 @@ pub const StreamHandler = struct {
     termio_mailbox: *termio.Mailbox,
 
     /// Mailbox for the surface.
-    surface_mailbox: apprt.surface.Mailbox,
+    surface_mailbox: surface_message.Mailbox,
 
     /// The shared render state
     renderer_state: *renderer.State,
@@ -137,7 +137,7 @@ pub const StreamHandler = struct {
 
     inline fn surfaceMessageWriter(
         self: *StreamHandler,
-        msg: apprt.surface.Message,
+        msg: surface_message.Message,
     ) void {
         // See messageWriter which has similar logic and explains why
         // we may have to do this.
@@ -1043,7 +1043,7 @@ pub const StreamHandler = struct {
         // iTerm also appears to do this but other terminals seem to only allow
         // certain. Let's investigate more.
 
-        const clipboard_type: apprt.Clipboard = switch (kind) {
+        const clipboard_type: surface_message.Clipboard = switch (kind) {
             'c' => .standard,
             's' => .selection,
             'p' => .primary,
@@ -1059,7 +1059,7 @@ pub const StreamHandler = struct {
         // Write clipboard contents
         self.surfaceMessageWriter(.{
             .clipboard_write = .{
-                .req = try apprt.surface.Message.WriteReq.init(
+                .req = try surface_message.Message.WriteReq.init(
                     self.alloc,
                     data,
                 ),
@@ -1182,7 +1182,7 @@ pub const StreamHandler = struct {
         const pw: []const u8 = if (meta.name.len > 0) meta.pw else "";
         const granted = self.kittyClipboardReadGranted(pw, mimes_len);
 
-        const req = try alloc.create(apprt.ClipboardRequest.KittyRead);
+        const req = try alloc.create(surface_message.ClipboardRequest.KittyRead);
         const mimes = try alloc.alloc([:0]const u8, mimes_len);
         for (mimes_buf[0..mimes_len], mimes) |src, *dst| {
             dst.* = try alloc.dupeSentinel(u8, src, 0);
@@ -1398,9 +1398,9 @@ pub const StreamHandler = struct {
         errdefer arena.deinit();
         const alloc = arena.allocator();
 
-        const req = try alloc.create(apprt.ClipboardRequest.KittyWrite);
+        const req = try alloc.create(surface_message.ClipboardRequest.KittyWrite);
         const contents = try alloc.alloc(
-            apprt.ClipboardContent,
+            surface_message.ClipboardContent,
             committed.contents.len,
         );
         for (committed.contents, contents) |src, *dst| dst.* = .{
@@ -1590,7 +1590,7 @@ pub const StreamHandler = struct {
 
         // Report it to the surface. If creating our write request fails
         // then we just ignore it.
-        if (apprt.surface.Message.WriteReq.init(self.alloc, path)) |req| {
+        if (surface_message.Message.WriteReq.init(self.alloc, path)) |req| {
             self.surfaceMessageWriter(.{ .pwd_change = req });
         } else |err| {
             log.warn("error notifying surface of pwd change err={}", .{err});

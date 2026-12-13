@@ -236,6 +236,7 @@ test {
     _ = @import("Command.zig");
     _ = @import("SharedGridSet.zig");
     _ = @import("args/main.zig");
+    _ = @import("surface_message/main.zig");
     _ = @import("font/main.zig");
     _ = @import("apprt.zig");
     _ = @import("renderer.zig");

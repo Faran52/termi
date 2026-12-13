@@ -16,7 +16,7 @@ const terminalpkg = @import("../terminal/main.zig");
 const global = @import("../global.zig");
 const xev = global.xev;
 const renderer = @import("../renderer.zig");
-const apprt = @import("../apprt.zig");
+const surface_message = @import("../surface_message/main.zig");
 const internal_os = @import("../os/main.zig");
 const configpkg = @import("../config.zig");
 const ProcessInfo = @import("../pty.zig").ProcessInfo;
@@ -52,7 +52,7 @@ renderer_wakeup: xev.Async,
 renderer_mailbox: *renderer.Thread.Mailbox,
 
 /// The mailbox for communicating with the surface.
-surface_mailbox: apprt.surface.Mailbox,
+surface_mailbox: surface_message.Mailbox,
 
 /// The cached size info
 size: renderer.Size,
@@ -838,7 +838,7 @@ pub const ThreadData = struct {
     renderer_state: *renderer.State,
 
     /// Mailboxes for different threads
-    surface_mailbox: apprt.surface.Mailbox,
+    surface_mailbox: surface_message.Mailbox,
 
     /// Data associated with the backend implementation (i.e. pty/exec state)
     backend: termio.backend.ThreadData,

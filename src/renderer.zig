@@ -43,17 +43,8 @@ const GraphicsAPI = switch (build_config.renderer) {
 /// The app-scoped render device from which surface renderers are created.
 pub const Device = GraphicsAPI.Device;
 
-/// The health status of a renderer. These must be shared across all
-/// renderers even if some states aren't reachable so that our API users
-/// can use the same enum for all renderers.
-pub const Health = enum(c_int) {
-    healthy,
-    unhealthy,
-
-    test "termi.h Health" {
-        try lib.checkTermiHEnum(Health, "TERMI_RENDERER_HEALTH_");
-    }
-};
+/// The health status of a renderer.
+pub const Health = @import("surface_message/main.zig").Health;
 
 test {
     // Our comptime-chosen renderer

@@ -573,7 +573,6 @@ pub fn init(
     };
 
     // Create our terminal grid with the initial size
-    const app_mailbox: App.Mailbox = .{ .rt_app = rt_app, .mailbox = &app.mailbox };
     var renderer_impl = renderer: {
         // Renderer.init takes ownership of the config only on success, after
         // which the errdefer below frees it, so this errdefer must end here.
@@ -585,8 +584,9 @@ pub fn init(
             .config = renderer_config,
             .font_grid = font_grid,
             .size = size,
-            .surface_mailbox = .{ .surface = self, .app = app_mailbox },
-            .rt_surface = rt_surface,
+            .surface_mailbox = self.surfaceMailbox(),
+            .nsview = rt_surface.platform.macos.nsview,
+            .content_scale = content_scale.x,
             .thread = &self.renderer_thread,
         });
     };
@@ -601,7 +601,6 @@ pub fn init(
     var render_thread = try rendererpkg.Thread.init(
         alloc,
         config,
-        rt_surface,
         &self.renderer,
         &self.renderer_state,
     );
@@ -720,7 +719,7 @@ pub fn init(
             .renderer_state = &self.renderer_state,
             .renderer_wakeup = render_thread.wakeup,
             .renderer_mailbox = render_thread.mailbox,
-            .surface_mailbox = .{ .surface = self, .app = app_mailbox },
+            .surface_mailbox = self.surfaceMailbox(),
         });
     }
     // Outside the block, IO has now taken ownership of our temporary state
@@ -868,11 +867,10 @@ pub fn close(self: *Surface) void {
 }
 
 /// Returns a mailbox that can be used to send messages to this surface.
+/// Renderer and termio also push through it from their own threads, which
+/// start after init has filled in `app` and `rt_app`.
 inline fn surfaceMailbox(self: *Surface) Mailbox {
-    return .{
-        .surface = self,
-        .app = .{ .rt_app = self.rt_app, .mailbox = &self.app.mailbox },
-    };
+    return .{ .ctx = self, .pushFn = pushSurfaceMessage };
 }
 
 /// Queue a message for the IO thread, taking ownership of `msg`.
@@ -950,6 +948,20 @@ pub fn reportPresentationHealth(self: *Surface, health: rendererpkg.Health) void
     );
     self.renderer_thread.wakeup.notify() catch |err|
         log.warn("failed to wake up renderer err={}", .{err});
+}
+
+fn pushSurfaceMessage(
+    ctx: *anyopaque,
+    msg: apprt.surface.Message,
+    timeout: Mailbox.Timeout,
+) Mailbox.Size {
+    const self: *Surface = @ptrCast(@alignCast(ctx));
+    // Surface messages are handled on the app thread, so rewrap the
+    // message with our surface pointer and send it to the app mailbox.
+    const app_mailbox: App.Mailbox = .{ .rt_app = self.rt_app, .mailbox = &self.app.mailbox };
+    return app_mailbox.push(.{
+        .surface_message = .{ .surface = self, .message = msg },
+    }, timeout);
 }
 
 /// Deactivate the inspector and stop collecting any information.

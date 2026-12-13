@@ -1,6 +1,7 @@
 //! The options that are used to configure a renderer.
 
-const apprt = @import("../apprt.zig");
+const objc = @import("objc");
+const surface_message = @import("../surface_message/main.zig");
 const font = @import("../font/main.zig");
 const renderer = @import("../renderer.zig");
 
@@ -19,10 +20,11 @@ size: renderer.Size,
 
 /// The mailbox for sending the surface messages. This is only valid
 /// once the thread has started and should not be used outside of the thread.
-surface_mailbox: apprt.surface.Mailbox,
+surface_mailbox: surface_message.Mailbox,
 
-/// The apprt surface.
-rt_surface: *apprt.Surface,
+/// The NSView to render into and its content scale.
+nsview: objc.Object,
+content_scale: f32,
 
 /// The renderer thread.
 thread: *renderer.Thread,

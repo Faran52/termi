@@ -1,7 +1,7 @@
 //! The options that are used to configure a terminal IO implementation.
 
 const xev = @import("../global.zig").xev;
-const apprt = @import("../apprt.zig");
+const surface_message = @import("../surface_message/main.zig");
 const renderer = @import("../renderer.zig");
 const Config = @import("../config.zig").Config;
 const termio = @import("../termio.zig");
@@ -38,4 +38,4 @@ renderer_wakeup: xev.Async,
 renderer_mailbox: *renderer.Thread.Mailbox,
 
 /// The mailbox for sending the surface messages.
-surface_mailbox: apprt.surface.Mailbox,
+surface_mailbox: surface_message.Mailbox,

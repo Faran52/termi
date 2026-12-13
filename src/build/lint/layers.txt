@@ -1,10 +1,10 @@
 # Allowed imports between parts of src/: "<from> <to>". A part is a directory under src/ plus the
 # same-named file (renderer/ and renderer.zig). Any import not listed fails `zig build lint`.
 #
-# Layer order, lowest first: outline, args < terminal < font, input < config < renderer, termio
-# < inspector < apprt, Surface, App, cli. Lower layers must not import higher ones, with one
-# kept exception: inspector imports Surface. Surface owns the inspector and the inspector shows
-# Surface state (sizes, fonts, mouse, termio events), so the two are treated as one unit.
+# Layer order, lowest first: outline, args < terminal < font, input < config < surface_message
+# < renderer, termio < inspector < apprt, Surface, App, cli. Lower layers must not import higher
+# ones, with one kept exception: inspector imports Surface. Surface owns the inspector and the
+# inspector shows Surface state (sizes, fonts, mouse, termio events), so the two are one unit.
 
 App SharedGridSet
 App Surface
@@ -57,6 +57,7 @@ apprt main_c
 apprt os
 apprt quirks
 apprt renderer
+apprt surface_message
 apprt terminal
 args build_config
 args os
@@ -192,6 +193,7 @@ main_termi outline
 main_termi pty
 main_termi renderer
 main_termi simd
+main_termi surface_message
 main_termi surface_mouse
 main_termi synthetic
 main_termi terminal
@@ -220,9 +222,15 @@ renderer lib
 renderer math
 renderer os
 renderer quirks
+renderer surface_message
 renderer terminal
 renderer unicode
 simd quirks
+surface_message build_config
+surface_message config
+surface_message datastruct
+surface_message lib
+surface_message terminal
 surface_mouse input
 surface_mouse terminal
 synthetic cli
@@ -254,12 +262,12 @@ termio os
 termio pty
 termio quirks
 termio renderer
+termio surface_message
 termio terminal
 termio terminfo
 font outline
 terminal outline
 outline lib
 
-# UPWARD imports kept from Ghostty, to remove (delete the line once fixed):
-renderer apprt
-termio apprt
+# UPWARD imports kept from Ghostty, to remove (delete the line once fixed). None left; keep this
+# section so a new exception has to be added here on purpose:

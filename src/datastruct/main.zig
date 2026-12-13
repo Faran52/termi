@@ -8,6 +8,8 @@ const intrusive_linked_list = @import("intrusive_linked_list.zig");
 const split_tree = @import("split_tree.zig");
 
 pub const BlockingQueue = blocking_queue.BlockingQueue;
+pub const QueueTimeout = blocking_queue.QueueTimeout;
+pub const QueueSize = blocking_queue.QueueSize;
 pub const CacheTable = cache_table.CacheTable;
 pub const CircBuf = circ_buf.CircBuf;
 pub const ComptimeIntSet = @import("comptime_int_set.zig").ComptimeIntSet;
