@@ -146,7 +146,7 @@ struct ThemesPage: View {
                     .foregroundStyle(.secondary)
             }
             if choice != .none {
-                Button("Use Termi's default theme") { model.set("theme", .null) }
+                Button("Use built-in colours (no theme)") { model.set("theme", .null) }
             }
         } footer: {
             if following {

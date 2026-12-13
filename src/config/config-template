@@ -4,8 +4,9 @@
 //
 //   {[path]s}
 //
-// It sets nothing: Termi ships with sensible defaults for every option.
-// Set only the options you need. Run `termi +show-config --default --docs`
+// It sets only the theme (GitHub Dark in Dark Mode, GitHub Light in Light
+// Mode); Termi ships with sensible defaults for every other option. Set only
+// the options you need. Run `termi +show-config --default --docs`
 // for every option with its default value and documentation.
 //
 // Reload the settings while Termi runs from the menu or with
@@ -40,4 +41,5 @@
 //   "resize-overlay-duration": "4s 200ms",
 {{
   "$schema": "./settings.schema.json",
+  "theme": "light:GitHub Light,dark:GitHub Dark",
 }}

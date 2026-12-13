@@ -329,7 +329,7 @@ test "parse: errors carry a line" {
     }
 }
 
-test "the settings template parses and sets nothing" {
+test "the settings template parses and sets only the theme" {
     var arena: std.heap.ArenaAllocator = .init(testing.allocator);
     defer arena.deinit();
     const alloc = arena.allocator();
@@ -337,5 +337,6 @@ test "the settings template parses and sets nothing" {
     const text = try std.fmt.allocPrint(alloc, @embedFile("config-template"), .{ .path = "/x/settings.json" });
     var err: ParseError = .{};
     const entries = try parse(alloc, text, &err);
-    try testing.expectEqual(0, entries.len);
+    try testing.expectEqual(1, entries.len);
+    try testing.expectEqualStrings("--theme=light:GitHub Light,dark:GitHub Dark", entries[0].arg);
 }
