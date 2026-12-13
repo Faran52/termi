@@ -108,15 +108,13 @@ pub fn init(b: *std.Build, cfg: *const Config, deps: *const SharedDeps) !TermiRe
 
     // Themes
     if (cfg.emit_themes) {
-        if (b.lazyDependency("iterm2_themes", .{})) |upstream| {
-            const install_step = b.addInstallDirectory(.{
-                .source_dir = upstream.path(""),
-                .install_dir = .{ .custom = "share" },
-                .install_subdir = b.pathJoin(&.{ "termi", "themes" }),
-                .exclude_extensions = &.{".md"},
-            });
-            try steps.append(b.allocator, &install_step.step);
-        }
+        const install_step = b.addInstallDirectory(.{
+            .source_dir = b.path("src/themes"),
+            .install_dir = .{ .custom = "share" },
+            .install_subdir = b.pathJoin(&.{ "termi", "themes" }),
+            .include_extensions = &.{".json"},
+        });
+        try steps.append(b.allocator, &install_step.step);
     }
 
     // Fish shell completions

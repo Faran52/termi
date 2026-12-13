@@ -333,7 +333,7 @@ pub fn init(b: *std.Build, appVersion: []const u8, libVersion: []const u8) !Conf
     config.emit_themes = b.option(
         bool,
         "emit-themes",
-        "Install bundled iTerm2-Color-Schemes Termi themes",
+        "Install the themes bundled with Termi (src/themes)",
     ) orelse true;
 
     config.emit_xcframework = b.option(

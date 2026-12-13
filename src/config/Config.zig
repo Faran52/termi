@@ -521,11 +521,12 @@ pub const compatibility = std.StaticStringMap(
 /// option is documented below.
 ///
 /// If the theme is an absolute pathname, Termi will attempt to load that
-/// file as a theme. If that file does not exist or is inaccessible, an error
+/// file as a theme. The file must end in `.json`. If that file does not exist or is inaccessible, an error
 /// will be logged and no other directories will be searched.
 ///
 /// If the theme is not an absolute pathname, two different directories will be
-/// searched for a file name that matches the theme. This is case sensitive on
+/// searched for the file `<theme>.json`, so the theme `Nord` is the file
+/// `Nord.json`. This is case sensitive on
 /// systems with case-sensitive filesystems. It is an error for a theme name to
 /// include path separators unless it is an absolute pathname.
 ///
@@ -534,7 +535,7 @@ pub const compatibility = std.StaticStringMap(
 /// `~/.config/termi/themes`.
 ///
 /// The second directory is the `themes` subdirectory of the Termi resources
-/// directory. Termi ships with a multitude of themes that will be installed
+/// directory. Termi ships with a curated set of themes that will be installed
 /// into this directory. On macOS, this list is in the
 /// `Termi.app/Contents/Resources/termi/themes` directory. On Linux, this
 /// list is in the `share/termi/themes` directory (wherever you installed the
@@ -542,8 +543,9 @@ pub const compatibility = std.StaticStringMap(
 ///
 /// To see a list of available themes, run `termi +list-themes`.
 ///
-/// A theme file is simply another Termi configuration file. They share
-/// the same syntax and same configuration options. A theme can set any valid
+/// A theme file is JSON, written like settings.json, for example
+/// `{ "background": "#1d1f21", "palette": { "0": "#282a2e" } }`. It shares
+/// the same configuration options. A theme can set any valid
 /// configuration option so please do not use a theme file from an untrusted
 /// source. The built-in themes are audited to only set safe configuration
 /// options.
@@ -4252,6 +4254,20 @@ fn loadTheme(self: *Config, theme: Theme) !void {
     const file = themefile.file;
     defer file.close(global.io());
 
+    // Theme files are JSON (see `themepkg.file_extension`). Named themes
+    // always resolve to a .json file; an absolute path might not.
+    if (!std.ascii.endsWithIgnoreCase(path, themepkg.file_extension)) {
+        const alloc_arena = self._arena.?.allocator();
+        try self._diagnostics.append(alloc_arena, .{
+            .message = try alloc_arena.printSentinel(
+                "not reading theme from \"{s}\": theme files must be JSON (.json)",
+                .{path},
+                0,
+            ),
+        });
+        return;
+    }
+
     // From this point onwards, we load the theme and do a bit of a dance
     // to achieve two separate goals:
     //
@@ -4273,9 +4289,7 @@ fn loadTheme(self: *Config, theme: Theme) !void {
     // Load our theme
     var buf: [2048]u8 = undefined;
     var file_reader = file.reader(global.io(), &buf);
-    const reader = &file_reader.interface;
-    var iter: cli.args.LineIterator = .{ .r = reader, .filepath = path };
-    try new_config.loadIter(alloc_gpa, &iter);
+    try new_config.loadJsonReader(alloc_gpa, &file_reader.interface, path);
 
     // Setup our replay to be conditional.
     conditional: for (new_config._replay_steps.items) |*item| {
@@ -10146,23 +10160,23 @@ test "clone can then change conditional state" {
     defer td.deinit();
     var buf: [4096]u8 = undefined;
     {
-        var file = try td.dir.createFile(testing.io, "theme_light", .{});
+        var file = try td.dir.createFile(testing.io, "theme_light.json", .{});
         defer file.close(testing.io);
         var writer = file.writer(testing.io, &buf);
-        try writer.interface.writeAll(@embedFile("testdata/theme_light"));
+        try writer.interface.writeAll(@embedFile("testdata/theme_light.json"));
         try writer.end();
     }
     {
-        var file = try td.dir.createFile(testing.io, "theme_dark", .{});
+        var file = try td.dir.createFile(testing.io, "theme_dark.json", .{});
         defer file.close(testing.io);
         var writer = file.writer(testing.io, &buf);
-        try writer.interface.writeAll(@embedFile("testdata/theme_dark"));
+        try writer.interface.writeAll(@embedFile("testdata/theme_dark.json"));
         try writer.end();
     }
     var light_buf: [std.Io.Dir.max_path_bytes]u8 = undefined;
-    const light = light_buf[0..try td.dir.realPathFile(testing.io, "theme_light", &light_buf)];
+    const light = light_buf[0..try td.dir.realPathFile(testing.io, "theme_light.json", &light_buf)];
     var dark_buf: [std.Io.Dir.max_path_bytes]u8 = undefined;
-    const dark = dark_buf[0..try td.dir.realPathFile(testing.io, "theme_dark", &dark_buf)];
+    const dark = dark_buf[0..try td.dir.realPathFile(testing.io, "theme_dark.json", &dark_buf)];
 
     var cfg_light = try Config.default(alloc);
     defer cfg_light.deinit();
@@ -10309,14 +10323,14 @@ test "theme loading" {
     defer td.deinit();
     var buf: [4096]u8 = undefined;
     {
-        var file = try td.dir.createFile(testing.io, "theme", .{});
+        var file = try td.dir.createFile(testing.io, "theme.json", .{});
         defer file.close(testing.io);
         var writer = file.writer(testing.io, &buf);
-        try writer.interface.writeAll(@embedFile("testdata/theme_simple"));
+        try writer.interface.writeAll(@embedFile("testdata/theme_simple.json"));
         try writer.end();
     }
     var path_buf: [std.Io.Dir.max_path_bytes]u8 = undefined;
-    const path = path_buf[0..try td.dir.realPathFile(testing.io, "theme", &path_buf)];
+    const path = path_buf[0..try td.dir.realPathFile(testing.io, "theme.json", &path_buf)];
 
     var cfg = try Config.default(alloc);
     defer cfg.deinit();
@@ -10336,6 +10350,38 @@ test "theme loading" {
     try testing.expect(!cfg._conditional_set.contains(.theme));
 }
 
+test "theme loading rejects a non-JSON theme file" {
+    const testing = std.testing;
+    const alloc = testing.allocator;
+    var arena = ArenaAllocator.init(alloc);
+    defer arena.deinit();
+    const alloc_arena = arena.allocator();
+
+    var td = try internal_os.TempDir.init();
+    defer td.deinit();
+    var buf: [4096]u8 = undefined;
+    {
+        var file = try td.dir.createFile(testing.io, "theme", .{});
+        defer file.close(testing.io);
+        var writer = file.writer(testing.io, &buf);
+        try writer.interface.writeAll("background = #123ABC\n");
+        try writer.end();
+    }
+    var path_buf: [std.Io.Dir.max_path_bytes]u8 = undefined;
+    const path = path_buf[0..try td.dir.realPathFile(testing.io, "theme", &path_buf)];
+
+    var cfg = try Config.default(alloc);
+    defer cfg.deinit();
+    var it: TestIterator = .{ .data = &.{
+        try alloc_arena.print("--theme={s}", .{path}),
+    } };
+    try cfg.loadIter(alloc, &it);
+    try cfg.finalize();
+
+    try testing.expect(cfg.background.r != 0x12);
+    try testing.expectEqual(@as(usize, 1), cfg._diagnostics.items().len);
+}
+
 test "theme loading preserves conditional state" {
     const testing = std.testing;
     const alloc = testing.allocator;
@@ -10348,14 +10394,14 @@ test "theme loading preserves conditional state" {
     defer td.deinit();
     var buf: [4096]u8 = undefined;
     {
-        var file = try td.dir.createFile(testing.io, "theme", .{});
+        var file = try td.dir.createFile(testing.io, "theme.json", .{});
         defer file.close(testing.io);
         var writer = file.writer(testing.io, &buf);
-        try writer.interface.writeAll(@embedFile("testdata/theme_simple"));
+        try writer.interface.writeAll(@embedFile("testdata/theme_simple.json"));
         try writer.end();
     }
     var path_buf: [std.Io.Dir.max_path_bytes]u8 = undefined;
-    const path = path_buf[0..try td.dir.realPathFile(testing.io, "theme", &path_buf)];
+    const path = path_buf[0..try td.dir.realPathFile(testing.io, "theme.json", &path_buf)];
 
     var cfg = try Config.default(alloc);
     defer cfg.deinit();
@@ -10381,14 +10427,14 @@ test "theme priority is lower than config" {
     defer td.deinit();
     var buf: [4096]u8 = undefined;
     {
-        var file = try td.dir.createFile(testing.io, "theme", .{});
+        var file = try td.dir.createFile(testing.io, "theme.json", .{});
         defer file.close(testing.io);
         var writer = file.writer(testing.io, &buf);
-        try writer.interface.writeAll(@embedFile("testdata/theme_simple"));
+        try writer.interface.writeAll(@embedFile("testdata/theme_simple.json"));
         try writer.end();
     }
     var path_buf: [std.Io.Dir.max_path_bytes]u8 = undefined;
-    const path = path_buf[0..try td.dir.realPathFile(testing.io, "theme", &path_buf)];
+    const path = path_buf[0..try td.dir.realPathFile(testing.io, "theme.json", &path_buf)];
 
     var cfg = try Config.default(alloc);
     defer cfg.deinit();
@@ -10418,23 +10464,23 @@ test "theme loading correct light/dark" {
     defer td.deinit();
     var buf: [4096]u8 = undefined;
     {
-        var file = try td.dir.createFile(testing.io, "theme_light", .{});
+        var file = try td.dir.createFile(testing.io, "theme_light.json", .{});
         defer file.close(testing.io);
         var writer = file.writer(testing.io, &buf);
-        try writer.interface.writeAll(@embedFile("testdata/theme_light"));
+        try writer.interface.writeAll(@embedFile("testdata/theme_light.json"));
         try writer.end();
     }
     {
-        var file = try td.dir.createFile(testing.io, "theme_dark", .{});
+        var file = try td.dir.createFile(testing.io, "theme_dark.json", .{});
         defer file.close(testing.io);
         var writer = file.writer(testing.io, &buf);
-        try writer.interface.writeAll(@embedFile("testdata/theme_dark"));
+        try writer.interface.writeAll(@embedFile("testdata/theme_dark.json"));
         try writer.end();
     }
     var light_buf: [std.Io.Dir.max_path_bytes]u8 = undefined;
-    const light = light_buf[0..try td.dir.realPathFile(testing.io, "theme_light", &light_buf)];
+    const light = light_buf[0..try td.dir.realPathFile(testing.io, "theme_light.json", &light_buf)];
     var dark_buf: [std.Io.Dir.max_path_bytes]u8 = undefined;
-    const dark = dark_buf[0..try td.dir.realPathFile(testing.io, "theme_dark", &dark_buf)];
+    const dark = dark_buf[0..try td.dir.realPathFile(testing.io, "theme_dark.json", &dark_buf)];
 
     // Light
     {

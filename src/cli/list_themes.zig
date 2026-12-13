@@ -78,14 +78,14 @@ const ThemeListElement = struct {
 /// command, a plain list of theme names will be printed to the screen. A plain
 /// list can be forced using the `--plain` CLI flag.
 ///
-/// Two different directories will be searched for themes.
+/// Two different directories will be searched for themes (`.json` files).
 ///
 /// The first directory is the `themes` subdirectory of your Termi
 /// configuration directory. This is `$XDG_CONFIG_HOME/termi/themes` or
 /// `~/.config/termi/themes`.
 ///
 /// The second directory is the `themes` subdirectory of the Termi resources
-/// directory. Termi ships with a multitude of themes that will be installed
+/// directory. Termi ships with a curated set of themes that will be installed
 /// into this directory. On macOS, this directory is the
 /// `Termi.app/Contents/Resources/termi/themes`. On Linux, this directory
 /// is the `share/termi/themes` (wherever you installed the Termi "share"
@@ -155,15 +155,14 @@ pub fn run(gpa_alloc: std.mem.Allocator) !u8 {
         while (try walker.next(global.io())) |entry| {
             switch (entry.kind) {
                 .file, .sym_link => {
-                    if (std.mem.eql(u8, entry.name, ".DS_Store"))
-                        continue;
+                    const name = themepkg.nameOfFile(entry.name) orelse continue;
                     count += 1;
 
                     const path = try std.fs.path.join(alloc, &.{ loc.dir, entry.name });
                     try themes.append(alloc, .{
                         .path = path,
                         .location = loc.location,
-                        .theme = try alloc.dupe(u8, entry.name),
+                        .theme = try alloc.dupe(u8, name),
                     });
                 },
                 else => {},
@@ -206,7 +205,7 @@ fn resolveAutoThemePath(alloc: std.mem.Allocator) ![]u8 {
     defer alloc.free(main_cfg_path);
 
     const base_dir = std.fs.path.dirname(main_cfg_path) orelse return error.BadPathName;
-    return try std.fs.path.join(alloc, &.{ base_dir, "auto", "theme.termi" });
+    return try std.fs.path.join(alloc, &.{ base_dir, "auto", "theme.json" });
 }
 
 fn writeAutoThemeFile(alloc: std.mem.Allocator, theme_name: []const u8) !void {
@@ -226,7 +225,7 @@ fn writeAutoThemeFile(alloc: std.mem.Allocator, theme_name: []const u8) !void {
 
     var buf: [128]u8 = undefined;
     var w = f.writer(global.io(), &buf);
-    try w.interface.print("theme = {s}\n", .{theme_name});
+    try w.interface.print("{{ \"theme\": {f} }}\n", .{std.json.fmt(theme_name, .{})});
     try w.interface.flush();
 }
 
@@ -874,7 +873,7 @@ const Preview = struct {
                     "Or press 'w' to write an auto theme file to your system's preferred default config path.",
                     "Then add the following line to your Termi settings.json and reload:",
                     "",
-                    "\"config-file\": \"?auto/theme.termi\",",
+                    "\"config-file\": \"?auto/theme.json\",",
                     "",
                     "For more details on configuration and themes, visit the Termi documentation:",
                     "",

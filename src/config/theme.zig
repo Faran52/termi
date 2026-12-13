@@ -65,6 +65,24 @@ pub const Location = enum {
     }
 };
 
+/// Theme files are JSON, with the same keys as settings.json. A theme named
+/// `Nord` is the file `Nord.json` in one of the theme directories.
+pub const file_extension = ".json";
+
+/// The file name for the theme `name`: `name` plus `.json`, unless it
+/// already ends in `.json`.
+pub fn fileName(arena_alloc: Allocator, name: []const u8) Allocator.Error![]const u8 {
+    if (std.ascii.endsWithIgnoreCase(name, file_extension)) return name;
+    return std.mem.concat(arena_alloc, u8, &.{ name, file_extension });
+}
+
+/// The theme name for the file `file_name`, or null if it is not a theme file.
+pub fn nameOfFile(file_name: []const u8) ?[]const u8 {
+    if (file_name.len <= file_extension.len) return null;
+    if (!std.ascii.endsWithIgnoreCase(file_name, file_extension)) return null;
+    return file_name[0 .. file_name.len - file_extension.len];
+}
+
 /// An iterator that returns all possible directories for finding themes in
 /// order of priority.
 pub const LocationIterator = struct {
@@ -165,10 +183,11 @@ pub fn open(
 
     // Iterate over the possible locations to try to find the
     // one that exists.
+    const file_name = try fileName(arena_alloc, theme);
     var it: LocationIterator = .{ .arena_alloc = arena_alloc };
     const cwd = std.Io.Dir.cwd();
     while (try it.next()) |loc| {
-        const path = try std.fs.path.join(arena_alloc, &.{ loc.dir, theme });
+        const path = try std.fs.path.join(arena_alloc, &.{ loc.dir, file_name });
         if (cwd.openFile(global.io(), path, .{})) |file| {
             const stat = file.stat(global.io()) catch |err| {
                 try diags.append(arena_alloc, .{
@@ -222,7 +241,7 @@ pub fn open(
     // fine.
     it.reset();
     while (try it.next()) |loc| {
-        const path = try std.fs.path.join(arena_alloc, &.{ loc.dir, theme });
+        const path = try std.fs.path.join(arena_alloc, &.{ loc.dir, file_name });
         try diags.append(arena_alloc, .{
             .message = try arena_alloc.printSentinel(
                 "theme \"{s}\" not found, tried path \"{s}\"",
@@ -268,4 +287,16 @@ pub fn openAbsolute(
 
         return null;
     };
+}
+
+test "fileName and nameOfFile" {
+    const testing = std.testing;
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const alloc = arena.allocator();
+    try testing.expectEqualStrings("Nord.json", try fileName(alloc, "Nord"));
+    try testing.expectEqualStrings("Nord.json", try fileName(alloc, "Nord.json"));
+    try testing.expectEqualStrings("GitHub Dark", nameOfFile("GitHub Dark.json").?);
+    try testing.expect(nameOfFile("Nord") == null);
+    try testing.expect(nameOfFile(".json") == null);
 }

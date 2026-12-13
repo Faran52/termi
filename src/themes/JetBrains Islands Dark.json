@@ -1,0 +1,25 @@
+{
+  "background": "#191a1c",
+  "foreground": "#bcbec4",
+  "cursor-color": "#ced0d6",
+  "cursor-text": "#191a1c",
+  "selection-background": "#2a4371",
+  "palette": {
+    "0": "#000000",
+    "1": "#f27481",
+    "2": "#6bcc62",
+    "3": "#e0ce70",
+    "4": "#5594fa",
+    "5": "#c092fa",
+    "6": "#47ccbd",
+    "7": "#ced0d6",
+    "8": "#4e5157",
+    "9": "#ff6b7a",
+    "10": "#67ff59",
+    "11": "#ffec1a",
+    "12": "#3399ff",
+    "13": "#d970ff",
+    "14": "#40ffe9",
+    "15": "#ffffff"
+  }
+}

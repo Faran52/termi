@@ -43,7 +43,7 @@ final class TermiThemeTests: TermiCustomConfigCase {
     /// upstream #8282
     @MainActor
     func testIssue8282() async throws {
-        try updateConfig("title=\(windowTitle) \n theme=light:3024 Day,dark:3024 Night")
+        try updateConfig("title=\(windowTitle) \n theme=light:GitHub Light,dark:GitHub Dark")
         XCUIDevice.shared.appearance = .dark
 
         let app = try termiApplication()
@@ -83,7 +83,7 @@ final class TermiThemeTests: TermiCustomConfigCase {
         app.launch()
         // default dark theme
         try assertTitlebarAppearance(.dark, for: app)
-        try updateConfig("title=\(windowTitle) \n theme=light:3024 Day,dark:3024 Night \n window-theme = light")
+        try updateConfig("title=\(windowTitle) \n theme=light:GitHub Light,dark:GitHub Dark \n window-theme = light")
         // reload config
         app.typeKey(",", modifierFlags: [.command, .shift])
         try await Task.sleep(for: .seconds(0.5))
@@ -92,7 +92,7 @@ final class TermiThemeTests: TermiCustomConfigCase {
 
     @MainActor
     func testSwitchingSystemTheme() async throws {
-        try updateConfig("title=\(windowTitle) \n theme=light:3024 Day,dark:3024 Night")
+        try updateConfig("title=\(windowTitle) \n theme=light:GitHub Light,dark:GitHub Dark")
         XCUIDevice.shared.appearance = .dark
         let app = try termiApplication()
         app.launch()
@@ -104,7 +104,7 @@ final class TermiThemeTests: TermiCustomConfigCase {
 
     @MainActor
     func testReloadFromLightWindowThemeToDefaultTheme() async throws {
-        try updateConfig("title=\(windowTitle) \n theme=light:3024 Day,dark:3024 Night")
+        try updateConfig("title=\(windowTitle) \n theme=light:GitHub Light,dark:GitHub Dark")
         XCUIDevice.shared.appearance = .light
         let app = try termiApplication()
         app.launch()
@@ -123,7 +123,7 @@ final class TermiThemeTests: TermiCustomConfigCase {
         let app = try termiApplication()
         app.launch()
         try assertTitlebarAppearance(.dark, for: app)
-        try updateConfig("title=\(windowTitle) \n theme=light:3024 Day,dark:3024 Night \n window-theme=dark")
+        try updateConfig("title=\(windowTitle) \n theme=light:GitHub Light,dark:GitHub Dark \n window-theme=dark")
         // reload config
         app.typeKey(",", modifierFlags: [.command, .shift])
         try await Task.sleep(for: .seconds(0.5))
@@ -132,12 +132,12 @@ final class TermiThemeTests: TermiCustomConfigCase {
 
     @MainActor
     func testReloadingFromDarkThemeToSystemLightTheme() async throws {
-        try updateConfig("title=\(windowTitle) \n theme=light:3024 Day,dark:3024 Night \n window-theme=dark")
+        try updateConfig("title=\(windowTitle) \n theme=light:GitHub Light,dark:GitHub Dark \n window-theme=dark")
         XCUIDevice.shared.appearance = .light
         let app = try termiApplication()
         app.launch()
         try assertTitlebarAppearance(.dark, for: app)
-        try updateConfig("title=\(windowTitle) \n theme=light:3024 Day,dark:3024 Night")
+        try updateConfig("title=\(windowTitle) \n theme=light:GitHub Light,dark:GitHub Dark")
         // reload config
         app.typeKey(",", modifierFlags: [.command, .shift])
         try await Task.sleep(for: .seconds(0.5))
@@ -146,7 +146,7 @@ final class TermiThemeTests: TermiCustomConfigCase {
 
     @MainActor
     func testQuickTerminalThemeChange() async throws {
-        try updateConfig("title=\(windowTitle) \n theme=light:3024 Day,dark:3024 Night \n confirm-close-surface=false")
+        try updateConfig("title=\(windowTitle) \n theme=light:GitHub Light,dark:GitHub Dark \n confirm-close-surface=false")
         XCUIDevice.shared.appearance = .light
         let app = try termiApplication()
         app.launch()
