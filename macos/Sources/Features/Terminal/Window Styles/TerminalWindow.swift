@@ -589,6 +589,19 @@ class TerminalWindow: NSWindow {
         terminalController?.updateColorSchemeForSurfaceTree()
     }
 
+    /// Centers the window horizontally on its screen, a little above the vertical centre.
+    ///
+    /// `NSWindow.center()` is not used: like `setFrameOrigin`, it goes unheeded the first time it moves a
+    /// transparent or tabs titlebar window that is not on screen yet (macOS 26). `setFrame` works.
+    func centerOnScreen() {
+        guard let screen = screen ?? NSScreen.main else { return }
+        let visible = screen.visibleFrame
+        let x = visible.midX - frame.width / 2
+        // Like AppKit's centring, leave more room below the window than above it.
+        let y = visible.minY + max(0, visible.height - frame.height) * 3 / 4
+        setFrame(NSRect(origin: NSPoint(x: x.rounded(), y: y.rounded()), size: frame.size), display: false)
+    }
+
     func setInitialWindowPosition(x: Int16?, y: Int16?) -> Bool {
         // If we don't have an X/Y then we try to use the previously saved window pos.
         guard let x = x, let y = y else {
@@ -612,7 +625,8 @@ class TerminalWindow: NSWindow {
         safeOrigin.x = min(max(safeOrigin.x, vf.minX), vf.maxX - frame.width)
         safeOrigin.y = min(max(safeOrigin.y, vf.minY), vf.maxY - frame.height)
 
-        setFrameOrigin(safeOrigin)
+        // setFrameOrigin can go unheeded here; see centerOnScreen.
+        setFrame(NSRect(origin: safeOrigin, size: frame.size), display: false)
         return true
     }
 

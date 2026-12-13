@@ -802,8 +802,7 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
         // If nothing is changed for the frame,
         // we should center the window
         if !originChanged, !restored {
-            // This doesn't work in `windowDidLoad` somehow
-            terminalWindow.center()
+            terminalWindow.centerOnScreen()
         }
 
         super.showWindow(sender)
