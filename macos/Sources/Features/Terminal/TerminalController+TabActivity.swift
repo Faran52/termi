@@ -20,8 +20,8 @@ extension TerminalController {
                 activity.pwd = pwd
 
                 // A bell that rings while another tab is selected leaves a dot
-                // until this tab is selected again.
-                if !bell {
+                // until this tab is selected again (bell-features `title`).
+                if !bell || !self.termi.config.bellFeatures.contains(.title) {
                     activity.bellPending = false
                 } else if !lastBell && !self.isSelectedTab {
                     activity.bellPending = true

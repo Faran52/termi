@@ -832,25 +832,16 @@ class BaseTerminalController: NSWindowController,
            surfaceTree.contains(titleSurface) {
             // If we have a surface, we want to listen for title changes.
             titleTask = Task { @MainActor [weak self, weak titleSurface] in
-                let values = Observations { (titleSurface?.title ?? "", titleSurface?.bell ?? false) }
-                for await (title, bell) in values {
+                let values = Observations { titleSurface?.title ?? "" }
+                for await title in values {
                     guard let self else { return }
-                    titleDidChange(to: computeTitle(title: title, bell: bell))
+                    titleDidChange(to: title)
                 }
             }
         } else {
             // There is no surface to listen to titles for.
             titleDidChange(to: "Termi")
         }
-    }
-
-    private func computeTitle(title: String, bell: Bool) -> String {
-        var result = title
-        if bell && termi.config.bellFeatures.contains(.title) {
-            result = "● \(result)"
-        }
-
-        return result
     }
 
     private func titleDidChange(to: String) {
@@ -862,9 +853,7 @@ class BaseTerminalController: NSWindowController,
         guard let window else { return }
 
         if let titleOverride {
-            window.title = computeTitle(
-                title: titleOverride,
-                bell: focusedSurface?.bell ?? false)
+            window.title = titleOverride
             return
         }
 

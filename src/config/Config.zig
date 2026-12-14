@@ -3154,8 +3154,8 @@ keybind: Keybinds = .{},
 ///
 ///  * `title` *(enabled by default)*
 ///
-///    Prepend a bell marker (●) to the title of the alerted surface until the
-///    terminal is re-focused or interacted with (such as on keyboard input).
+///    Show an amber dot at the right end of the alerted tab, when the bell
+///    rings while another tab is selected, until that tab is selected again.
 ///
 ///  * `border`
 ///
