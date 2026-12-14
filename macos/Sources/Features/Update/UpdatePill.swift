@@ -58,16 +58,14 @@ struct UpdatePill: View {
                     .truncationMode(.tail)
                     .frame(width: textWidth)
             }
-            .padding(.horizontal, 8)
+            .padding(.horizontal, 9)
             .padding(.vertical, 4)
-            .background(
-                Capsule()
-                    .fill(model.backgroundColor)
-            )
-            .foregroundColor(model.foregroundColor)
+            .foregroundStyle(model.foregroundColor)
             .contentShape(Capsule())
         })
         .buttonStyle(.plain)
+        .glassEffect(.regular.tint(model.tint).interactive(), in: Capsule())
+        .animation(.smooth(duration: 0.25), value: model.text)
         .help(model.text)
         .accessibilityLabel(model.text)
     }

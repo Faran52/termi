@@ -147,30 +147,21 @@ class UpdateViewModel {
         }
     }
 
-    /// The background color for the update pill.
-    var backgroundColor: Color {
+    /// The tint of the update pill's glass: the accent for states that ask
+    /// for a decision, none (clear glass) for progress and results.
+    var tint: Color? {
         switch state {
-        case .permissionRequest:
-            return Color(nsColor: NSColor.systemBlue.blended(withFraction: 0.3, of: .black) ?? .systemBlue)
-        case .updateAvailable:
+        case .permissionRequest, .updateAvailable:
             return .accentColor
-        case .notFound:
-            return Color(nsColor: NSColor.systemBlue.blended(withFraction: 0.5, of: .black) ?? .systemBlue)
-        case .error:
-            return .orange.opacity(0.2)
         default:
-            return Color(nsColor: .controlBackgroundColor)
+            return nil
         }
     }
 
-    /// The foreground (text) color for the update pill.
+    /// The foreground (icon and text) color for the update pill.
     var foregroundColor: Color {
         switch state {
-        case .permissionRequest:
-            return .white
-        case .updateAvailable:
-            return .white
-        case .notFound:
+        case .permissionRequest, .updateAvailable:
             return .white
         case .error:
             return .orange

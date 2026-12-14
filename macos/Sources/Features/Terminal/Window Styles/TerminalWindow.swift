@@ -705,6 +705,16 @@ extension TerminalWindow {
         fileprivate var resetZoomBottomPadding: CGFloat {
             return hasToolbar ? 10 : 6
         }
+
+        /// The same for the 22pt update pill: 1pt less than the 20pt reset
+        /// zoom button, so both centre on the title.
+        fileprivate var updatePillBottomPadding: CGFloat {
+            return resetZoomBottomPadding - 1
+        }
+
+        /// Space between the update pill and the window's right edge, clear of
+        /// the rounded corner; matches the reset zoom button.
+        fileprivate let accessoryTrailingPadding: CGFloat = 10
     }
 
     struct ResetZoomAccessoryView: View {
@@ -749,10 +759,16 @@ extension TerminalWindow {
         var model: UpdateViewModel
 
         var body: some View {
-            // We use the same top/trailing padding so that it hugs the same.
-            UpdatePill(model: model)
-                .padding(.top, viewModel.accessoryTopPadding)
-                .padding(.trailing, viewModel.accessoryTopPadding)
+            if #available(macOS 27, *) {
+                // macOS 27 pins the accessory to the titlebar's bottom.
+                UpdatePill(model: model)
+                    .padding(.bottom, viewModel.updatePillBottomPadding)
+                    .padding(.trailing, viewModel.accessoryTrailingPadding)
+            } else {
+                UpdatePill(model: model)
+                    .padding(.top, viewModel.accessoryTopPadding)
+                    .padding(.trailing, viewModel.accessoryTrailingPadding)
+            }
         }
     }
 
