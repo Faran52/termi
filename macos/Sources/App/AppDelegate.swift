@@ -238,6 +238,9 @@ class AppDelegate: NSObject,
 
         // Start our update checker.
         updateController.startUpdater()
+        #if DEBUG
+        UpdateSimulator.debugSimulateAtLaunch(with: updateViewModel)
+        #endif
 
         // Register our service provider. This must happen after everything is initialized.
         NSApp.servicesProvider = ServiceProvider()

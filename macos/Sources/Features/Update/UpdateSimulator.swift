@@ -7,7 +7,7 @@ import Sparkle
 /// calling one of these instead. This will allow us to test the update flows without having to use
 /// real updates.
 @MainActor
-enum UpdateSimulator {
+enum UpdateSimulator: String, CaseIterable {
     /// Complete successful update flow: checking → available → download → extract → ready → install → idle
     case happyPath
 
