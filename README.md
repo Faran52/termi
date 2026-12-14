@@ -4,26 +4,49 @@ A clean, minimal terminal for macOS: a fast terminal engine written in Zig, behi
 
 Requires macOS 26 or later on Apple Silicon.
 
-## Planned
+## Features
 
-- A settings window that edits the config file for you.
-- A Markdown and file viewer that opens in a split beside the terminal (Cmd+click a path).
-- An attach-file button that drops a file's quoted path into the prompt.
+- **Tabs that show what they're doing.** Colour a tab from its right-click menu, and its title and a dot take that
+  colour. A spinner means a command is running, an amber dot that the bell rang, and a red mark that the last command
+  failed.
+- **A bottom bar under each terminal.** Attach a file (its path is typed into the prompt), see the git branch with a
+  dot for uncommitted changes, and how the last command ended and how long it took.
+- **A Settings window.** Pages in the System Settings style, with search, that edit `settings.json` in place and keep
+  your comments.
+- **42 themes.** Preview cards on the Themes page, and a theme can follow the system's light and dark appearance.
+- **A Markdown viewer.** Cmd-click a Markdown file path to open it rendered beside the terminal. It reloads when the
+  file changes.
+- **Updates in the app.** Release builds check for new versions and offer them in the bottom bar.
+
+![The Settings window](docs/screenshots/settings.png)
+
+![The Themes page](docs/screenshots/themes.png)
+
+## Install
+
+Download `Termi-<version>.zip` from the [latest release](https://github.com/Faran52/termi/releases/latest), unzip it
+and move Termi to Applications.
+
+Builds are not notarized yet, so macOS blocks the first open. Open Termi once, then go to System Settings > Privacy &
+Security and choose Open Anyway. Later updates install from inside the app.
+
+## Configuration
+
+Settings live in `~/Library/Application Support/com.faran52.termi/settings.json`. It is JSON with comments (`//`,
+`/* */`) and trailing commas. A JSON Schema is written beside it, so editors such as VS Code complete and check every
+key. The Settings window (Termi > Settings…, or Cmd-,) edits the same file.
+
+Your own themes go in the `themes` folder beside `settings.json`.
 
 ## Build
 
 Needs Xcode (with the Metal Toolchain component), Zig 0.17 and gettext.
 
 ```sh
-zig build            # debug build: macos/build/Debug/Termi.app
-zig build test       # Zig and Xcode unit tests
+zig build                                  # debug build: zig-out/Termi.app
+zig build -Doptimize=ReleaseFast           # release build
+zig build test                             # Zig and Xcode unit tests, lint and format checks
 ```
-
-## Configuration
-
-`~/Library/Application Support/com.faran52.termi/settings.json`: JSON with comments
-(`//`, `/* */`) and trailing commas allowed. An old `config.termi` there is converted into it
-once, on first launch, and then deleted.
 
 ## Licence
 
