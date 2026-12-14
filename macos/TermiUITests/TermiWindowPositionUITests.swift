@@ -321,6 +321,15 @@ final class TermiWindowPositionUITests: TermiCustomConfigCase {
 
     // MARK: - Shared round-trip helper
 
+    /// The frame of the screen holding the middle of `frame`. XCUI frames are
+    /// top-left based; NSScreen frames are bottom-left based on the primary screen.
+    @MainActor private func screenFrame(containing frame: CGRect) -> CGRect {
+        let primaryHeight = NSScreen.screens.first?.frame.height ?? 0
+        let mid = CGPoint(x: frame.midX, y: primaryHeight - frame.midY)
+        let screen = NSScreen.screens.first { $0.frame.contains(mid) } ?? NSScreen.main
+        return screen?.frame ?? .zero
+    }
+
     /// Opens a new window, records its frame, closes it, opens another,
     /// and verifies the frame is restored consistently.
     @MainActor
@@ -343,9 +352,11 @@ final class TermiWindowPositionUITests: TermiCustomConfigCase {
         XCTAssertTrue(window.waitForExistence(timeout: 5), "Window should appear")
 
         let firstFrame = window.frame
-        let screenFrame = NSScreen.main?.frame ?? .zero
+        // Centred on the screen the window opened on, which is up to macOS
+        // (the screen with focus), not necessarily the main one.
+        let screen = screenFrame(containing: firstFrame)
 
-        XCTAssertEqual(firstFrame.midX, screenFrame.midX, accuracy: 5.0, "First window should be centered horizontally")
+        XCTAssertEqual(firstFrame.midX, screen.midX, accuracy: 5.0, "First window should be centered horizontally")
 
         // Close the window and open a new one — it should restore the same frame.
         app.typeKey("w", modifierFlags: [.command])
