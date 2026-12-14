@@ -19,11 +19,11 @@ Privacy & Security.
 - **A bottom bar under each terminal.** Attach opens a file picker and types the chosen paths into the prompt,
   shell-escaped and through paste protection, as a drop does. In debug builds it replaces the full-width banner.
   Hide it with `macos-attach-bar`.
-- **Tabs that show what they're doing.** A tab's colour colours its title, with a dot in that colour before it. Pick
-  one of 11 presets, or any colour from the colour wheel at the end of the palette. At the tab's right end, a blue
-  spinner means a command is running, an amber dot that the bell rang while you were elsewhere, and a red ✗ that the
-  last command failed. The tooltip names the folder or the command and how long it has run. The tab bar stays macOS's
-  own.
+- **Tabs that show what they're doing.** A tab's colour colours its title and a dot at the tab's right end, which
+  stays bright when the tab isn't selected. Pick one of seven colours, or any colour from the colour wheel. Beside
+  that dot, a blue spinner means a command is running, an amber dot that the bell rang while you were elsewhere, and a
+  red ✗ that the last command failed. The tooltip names the folder or the command and how long it has run. The tab bar
+  stays macOS's own.
 - **Chips in the bottom bar.** Each pane's bar shows the git branch (an amber dot when there are uncommitted
   changes), how the last command ended (✓ 0.4s, or ✗ exit 2), and DEBUG in debug builds, each with a tooltip.
 - **A Markdown viewer beside the terminal.** Cmd-click a Markdown file path to open it rendered in a pane next to

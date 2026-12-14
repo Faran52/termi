@@ -6,9 +6,9 @@ Requires macOS 26 or later on Apple Silicon.
 
 ## Features
 
-- **Tabs that show what they're doing.** Colour a tab from its right-click menu, and its title and a dot take that
-  colour. A spinner means a command is running, an amber dot that the bell rang, and a red mark that the last command
-  failed.
+- **Tabs that show what they're doing.** Colour a tab from its right-click menu, and its title and a dot at its right
+  end take that colour. A spinner means a command is running, an amber dot that the bell rang, and a red mark that the
+  last command failed.
 - **A bottom bar under each terminal.** Attach a file (its path is typed into the prompt), see the git branch with a
   dot for uncommitted changes, and how the last command ended and how long it took.
 - **A Settings window.** Pages in the System Settings style, with search, that edit `settings.json` in place and keep
