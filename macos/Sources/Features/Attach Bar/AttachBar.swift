@@ -2,9 +2,13 @@ import AppKit
 import SwiftUI
 
 /// The slim bar under each terminal: an Attach button that puts file paths into
-/// the prompt, and the working directory and git branch on the right.
+/// the prompt, and on the right the working directory, git branch and the update
+/// pill (focused pane only).
 struct AttachBar: View {
     let surfaceView: Termi.SurfaceView
+
+    /// The window's last focused pane; it keeps that role while Termi is in the background.
+    @Environment(\.termiLastFocusedSurface) private var lastFocusedSurface
 
     @State private var branch: String?
 
@@ -27,6 +31,14 @@ struct AttachBar: View {
             if let branch {
                 Label(branch, systemImage: "arrow.triangle.branch")
                     .lineLimit(1)
+            }
+
+            // Update status sits at the bar's trailing end, like a status bar's
+            // notification area, so it never crowds the tabs or the title. Only the
+            // window's last focused pane shows it, so a split window has one, and it
+            // stays put while Termi is in the background.
+            if lastFocusedSurface?.value === surfaceView, let appDelegate = NSApp.delegate as? AppDelegate {
+                UpdatePill(model: appDelegate.updateViewModel)
             }
         }
         .labelStyle(AttachBar.CompactLabelStyle())

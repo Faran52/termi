@@ -118,7 +118,7 @@ private struct WindowPage: View {
                       choices: [("default", "System setting"), ("always", "Always"), ("never", "Never")])
             ToggleRow(model: model, label: "Ask before closing", key: "confirm-close-surface", default: true)
             ToggleRow(model: model, label: "Quit when the last window closes",
-                      key: "quit-after-last-window-closed", default: false)
+                      key: "quit-after-last-window-closed", default: true)
         }
     }
 }

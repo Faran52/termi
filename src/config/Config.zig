@@ -2522,14 +2522,10 @@ keybind: Keybinds = .{},
 
 /// Whether or not to quit after the last surface is closed.
 ///
-/// This defaults to `false` on macOS since that is standard behavior for
-/// a macOS application. On Linux, this defaults to `true` since that is
-/// generally expected behavior.
-///
-/// On Linux, if this is `true`, Termi can delay quitting fully until a
-/// configurable amount of time has passed after the last window is closed.
-/// See the documentation of `quit-after-last-window-closed-delay`.
-@"quit-after-last-window-closed": bool = false,
+/// This defaults to `true`: closing the last window quits Termi instead of
+/// leaving it running with no windows. Set it to `false` for the usual macOS
+/// behavior of staying open in the Dock.
+@"quit-after-last-window-closed": bool = true,
 
 /// Controls how long Termi will stay running after the last open surface has
 /// been closed. This only has an effect if `quit-after-last-window-closed` is

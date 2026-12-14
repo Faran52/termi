@@ -137,8 +137,9 @@ class TerminalWindow: NSWindow {
                 addTitlebarAccessoryViewController(resetZoomAccessory)
                 resetZoomAccessory.view.translatesAutoresizingMaskIntoConstraints = false
 
-                // Create update notification accessory
-                if supportsUpdateAccessory {
+                // Create update notification accessory. With the attach bar on, the
+                // pill lives in the focused pane's attach bar instead.
+                if supportsUpdateAccessory && !config.macosAttachBar {
                     updateAccessory.layoutAttribute = .right
                     updateAccessory.view = NonDraggableHostingView(rootView: UpdateAccessoryView(
                         viewModel: viewModel,

@@ -119,9 +119,10 @@ struct TerminalView<ViewModel: TerminalViewModel>: View {
                     }
                 }
 
-                // Show update information above all else.
-                if viewModel.updateOverlayIsVisible {
-                    UpdateOverlay(attachBar: termi.config.macosAttachBar)
+                // Show update information above all else. With the attach bar on,
+                // the pill lives in the focused pane's attach bar instead.
+                if viewModel.updateOverlayIsVisible && !termi.config.macosAttachBar {
+                    UpdateOverlay()
                 }
             }
             .frame(maxWidth: .greatestFiniteMagnitude, maxHeight: .greatestFiniteMagnitude)
@@ -130,10 +131,6 @@ struct TerminalView<ViewModel: TerminalViewModel>: View {
 }
 
 private struct UpdateOverlay: View {
-    /// Whether panes have the attach bar (26pt plus a 1pt divider) at their
-    /// bottom; the pill sits above it rather than over it.
-    var attachBar: Bool
-
     var body: some View {
         if let appDelegate = NSApp.delegate as? AppDelegate {
             VStack {
@@ -142,7 +139,7 @@ private struct UpdateOverlay: View {
                 HStack {
                     Spacer()
                     UpdatePill(model: appDelegate.updateViewModel)
-                        .padding(.bottom, attachBar ? 9 + 27 : 9)
+                        .padding(.bottom, 9)
                         .padding(.trailing, 10)
                 }
             }
