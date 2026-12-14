@@ -126,23 +126,28 @@ private struct SettingsSidebar: View {
     var body: some View {
         let pages = SettingsPage.allCases.filter { $0.matches(query) }
         VStack(alignment: .leading, spacing: 0) {
-            Color.clear.frame(height: 30)
-            HStack(spacing: 5) {
-                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+            // Clears the traffic lights with a gap, as System Settings does.
+            Color.clear.frame(height: 42)
+            HStack(spacing: 4) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.tertiary)
                 TextField("Search", text: $query)
                     .textFieldStyle(.plain)
+                    .font(.system(size: 12))
                     .onSubmit { if let first = pages.first { page = first } }
             }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 5)
-            .background(.quinary, in: .rect(cornerRadius: 8))
-            .padding(.horizontal, 10)
-            .padding(.bottom, 8)
+            .padding(.horizontal, 7)
+            .frame(height: 24)
+            .background(.quinary, in: .rect(cornerRadius: 7))
+            .padding(.horizontal, 12)
+            .padding(.bottom, 10)
             List(pages, selection: Binding(get: { page }, set: { if let new = $0 { page = new } })) { item in
-                Label {
-                    Text(item.rawValue)
-                } icon: {
+                // An HStack, not a Label: the sidebar list restyles a Label's icon (size and
+                // tint), which blew the glyphs up past their tiles.
+                HStack(spacing: 8) {
                     IconTile(page: item)
+                    Text(item.rawValue)
                 }
                 .tag(item)
             }
@@ -161,10 +166,15 @@ private struct IconTile: View {
     let page: SettingsPage
 
     var body: some View {
+        // The glyph is sized by frame, so every tile has the same inset whatever the symbol.
         Image(systemName: page.symbol)
-            .font(.system(size: 11, weight: .semibold))
+            .resizable()
+            .scaledToFit()
+            .fontWeight(.semibold)
+            .symbolRenderingMode(.monochrome)
             .foregroundStyle(.white)
+            .frame(width: 12, height: 12)
             .frame(width: 20, height: 20)
-            .background(page.tint.gradient, in: .rect(cornerRadius: 5.5))
+            .background(page.tint.gradient, in: .rect(cornerRadius: 5))
     }
 }
