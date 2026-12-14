@@ -45,10 +45,12 @@ pub fn init(
     // Our step to build the Termi macOS app.
     const build = build: {
         // External environment variables can mess up xcodebuild, so
-        // we create a new empty environment.
+        // we create a new empty environment. HOME stays: Swift package
+        // resolution needs it on a machine with no packages checked out yet.
         const env_map = try b.allocator.create(std.process.Environ.Map);
         env_map.* = .init(b.allocator);
         if (env.get("PATH")) |v| try env_map.put("PATH", v);
+        if (env.get("HOME")) |v| try env_map.put("HOME", v);
 
         const step = RunStep.create(b, "xcodebuild");
         step.has_side_effects = true;

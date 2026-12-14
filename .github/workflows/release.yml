@@ -39,6 +39,11 @@ jobs:
           echo "$RUNNER_TEMP/zig-aarch64-macos-$ZIG_VERSION" >> "$GITHUB_PATH"
           brew install gettext
 
+      # Check out the Swift packages (Sparkle, swift-markdown) before zig build
+      # runs xcodebuild in its trimmed environment.
+      - name: Resolve Swift packages
+        run: cd macos && xcodebuild -resolvePackageDependencies -scheme Termi
+
       - name: Build
         run: |
           echo "BUILD_NUMBER=$(git rev-list --count HEAD)" >> "$GITHUB_ENV"
