@@ -697,6 +697,14 @@ extension TerminalWindow {
         fileprivate var accessoryTopPadding: CGFloat {
             return hasToolbar ? 10 : 5
         }
+
+        /// Space under the reset zoom button on macOS 27, where AppKit sizes a
+        /// titlebar accessory to its content and pins it to the titlebar's
+        /// bottom (macOS 26 pins it to the top). Puts the 20pt button's centre
+        /// on the window title's centre.
+        fileprivate var resetZoomBottomPadding: CGFloat {
+            return hasToolbar ? 10 : 6
+        }
     }
 
     struct ResetZoomAccessoryView: View {
@@ -705,22 +713,33 @@ extension TerminalWindow {
 
         var body: some View {
             if viewModel.isSurfaceZoomed {
-                VStack {
-                    Button(action: action) {
-                        Image("ResetZoom")
-                            .foregroundColor(viewModel.isMainWindow ? .accentColor : .secondary)
+                if #available(macOS 27, *) {
+                    button
+                        .padding(.bottom, viewModel.resetZoomBottomPadding)
+                        // We always need space at the end of the titlebar
+                        .padding(.trailing, 10)
+                } else {
+                    VStack {
+                        button
+                        Spacer()
                     }
-                    .buttonStyle(.plain)
-                    .help("Reset Split Zoom")
-                    .frame(width: 20, height: 20)
-                    Spacer()
+                    // With a toolbar, the window title is taller, so we need more padding
+                    // to properly align.
+                    .padding(.top, viewModel.accessoryTopPadding)
+                    // We always need space at the end of the titlebar
+                    .padding(.trailing, 10)
                 }
-                // With a toolbar, the window title is taller, so we need more padding
-                // to properly align.
-                .padding(.top, viewModel.accessoryTopPadding)
-                // We always need space at the end of the titlebar
-                .padding(.trailing, 10)
             }
+        }
+
+        private var button: some View {
+            Button(action: action) {
+                Image("ResetZoom")
+                    .foregroundColor(viewModel.isMainWindow ? .accentColor : .secondary)
+            }
+            .buttonStyle(.plain)
+            .help("Reset Split Zoom")
+            .frame(width: 20, height: 20)
         }
     }
 
