@@ -1,7 +1,7 @@
 import AppKit
-import SwiftUI
 
-enum TerminalTabColor: Int, CaseIterable, Codable {
+/// A tab's colour: one of the palette's presets, or a custom colour picked in the colour panel.
+enum TerminalTabColor: Hashable, Sendable {
     case none
     case blue
     case purple
@@ -12,166 +12,115 @@ enum TerminalTabColor: Int, CaseIterable, Codable {
     case green
     case teal
     case graphite
+    case brown
+    case custom(RGB)
+
+    /// An sRGB colour with components in 0...1.
+    struct RGB: Hashable, Codable, Sendable {
+        let red: Double
+        let green: Double
+        let blue: Double
+
+        init(red: Double, green: Double, blue: Double) {
+            self.red = min(max(red, 0), 1)
+            self.green = min(max(green, 0), 1)
+            self.blue = min(max(blue, 0), 1)
+        }
+
+        init?(_ color: NSColor) {
+            guard let srgb = color.usingColorSpace(.sRGB) else { return nil }
+            self.init(red: srgb.redComponent, green: srgb.greenComponent, blue: srgb.blueComponent)
+        }
+
+        var nsColor: NSColor {
+            NSColor(srgbRed: red, green: green, blue: blue, alpha: 1)
+        }
+    }
+
+    /// The presets in their stored order: a preset's index is the Int it was saved as,
+    /// so new presets go at the end.
+    static let presets: [TerminalTabColor] = [
+        .none, .blue, .purple, .pink, .red, .orange, .yellow, .green, .teal, .graphite, .brown,
+    ]
+
+    /// The preset saved as `rawValue`, or nil for an unknown value.
+    init?(presetRawValue rawValue: Int) {
+        guard Self.presets.indices.contains(rawValue) else { return nil }
+        self = Self.presets[rawValue]
+    }
+
+    /// The Int a preset is saved as; nil for a custom colour.
+    var presetRawValue: Int? {
+        Self.presets.firstIndex(of: self)
+    }
+
+    var isCustom: Bool {
+        if case .custom = self { return true }
+        return false
+    }
 
     var localizedName: String {
         switch self {
-        case .none:
-            return "None"
-        case .blue:
-            return "Blue"
-        case .purple:
-            return "Purple"
-        case .pink:
-            return "Pink"
-        case .red:
-            return "Red"
-        case .orange:
-            return "Orange"
-        case .yellow:
-            return "Yellow"
-        case .green:
-            return "Green"
-        case .teal:
-            return "Teal"
-        case .graphite:
-            return "Graphite"
+        case .none: "None"
+        case .blue: "Blue"
+        case .purple: "Purple"
+        case .pink: "Pink"
+        case .red: "Red"
+        case .orange: "Orange"
+        case .yellow: "Yellow"
+        case .green: "Green"
+        case .teal: "Teal"
+        case .graphite: "Graphite"
+        case .brown: "Brown"
+        case .custom: "Custom"
         }
     }
 
     var displayColor: NSColor? {
         switch self {
-        case .none:
-            return nil
-        case .blue:
-            return .systemBlue
-        case .purple:
-            return .systemPurple
-        case .pink:
-            return .systemPink
-        case .red:
-            return .systemRed
-        case .orange:
-            return .systemOrange
-        case .yellow:
-            return .systemYellow
-        case .green:
-            return .systemGreen
-        case .teal:
-            return .systemMint
-        case .graphite:
-            return .systemGray
-        }
-    }
-
-    func swatchImage(selected: Bool) -> NSImage {
-        let size = NSSize(width: 18, height: 18)
-        return NSImage(size: size, flipped: false) { rect in
-            let circleRect = rect.insetBy(dx: 1, dy: 1)
-            let circlePath = NSBezierPath(ovalIn: circleRect)
-
-            if let fillColor = self.displayColor {
-                fillColor.setFill()
-                circlePath.fill()
-            } else {
-                NSColor.clear.setFill()
-                circlePath.fill()
-                NSColor.quaternaryLabelColor.setStroke()
-                circlePath.lineWidth = 1
-                circlePath.stroke()
-            }
-
-            if self == .none {
-                let slash = NSBezierPath()
-                slash.move(to: NSPoint(x: circleRect.minX + 2, y: circleRect.minY + 2))
-                slash.line(to: NSPoint(x: circleRect.maxX - 2, y: circleRect.maxY - 2))
-                slash.lineWidth = 1.5
-                NSColor.secondaryLabelColor.setStroke()
-                slash.stroke()
-            }
-
-            if selected {
-                let highlight = NSBezierPath(ovalIn: rect.insetBy(dx: 0.5, dy: 0.5))
-                highlight.lineWidth = 2
-                NSColor.controlAccentColor.setStroke()
-                highlight.stroke()
-            }
-
-            return true
+        case .none: nil
+        case .blue: .systemBlue
+        case .purple: .systemPurple
+        case .pink: .systemPink
+        case .red: .systemRed
+        case .orange: .systemOrange
+        case .yellow: .systemYellow
+        case .green: .systemGreen
+        case .teal: .systemMint
+        case .graphite: .systemGray
+        case .brown: .systemBrown
+        case .custom(let rgb): rgb.nsColor
         }
     }
 }
 
-// MARK: - Menu View
+// MARK: - Codable
 
-/// A SwiftUI view displaying a color palette for tab color selection.
-/// Used as a custom view inside an NSMenuItem in the tab context menu.
-struct TabColorMenuView: View {
-    @State private var currentSelection: TerminalTabColor
-    let onSelect: (TerminalTabColor) -> Void
-
-    init(selectedColor: TerminalTabColor, onSelect: @escaping (TerminalTabColor) -> Void) {
-        self._currentSelection = State(initialValue: selectedColor)
-        self.onSelect = onSelect
+/// Presets are saved as their Int (as before custom colours existed, so old saved
+/// state still decodes); a custom colour as `{"custom": {"red", "green", "blue"}}`.
+extension TerminalTabColor: Codable {
+    private enum CodingKeys: String, CodingKey {
+        case custom
     }
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text("Tab Color")
-                .padding(.bottom, 2)
-
-            ForEach(Self.paletteRows, id: \.self) { row in
-                HStack(spacing: 2) {
-                    ForEach(row, id: \.self) { color in
-                        TabColorSwatch(
-                            color: color,
-                            isSelected: color == currentSelection
-                        ) {
-                            currentSelection = color
-                            onSelect(color)
-                        }
-                    }
-                }
-            }
+    init(from decoder: any Decoder) throws {
+        if let container = try? decoder.singleValueContainer(),
+           let rawValue = try? container.decode(Int.self) {
+            // A preset from a newer version shows as no colour rather than failing the restore.
+            self = Self(presetRawValue: rawValue) ?? .none
+            return
         }
-        .padding(.leading, Self.leadingPadding)
-        .padding(.trailing, 12)
-        .padding(.top, 4)
-        .padding(.bottom, 4)
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self = .custom(try container.decode(RGB.self, forKey: .custom))
     }
 
-    static let paletteRows: [[TerminalTabColor]] = [
-        [.none, .blue, .purple, .pink, .red],
-        [.orange, .yellow, .green, .teal, .graphite],
-    ]
-
-    /// Leading padding to align with the menu's icon gutter.
-    /// macOS 26 introduced icons in menus, requiring additional padding.
-    private static var leadingPadding: CGFloat {
-        return 40
-    }
-}
-
-/// A single color swatch button in the tab color palette.
-private struct TabColorSwatch: View {
-    let color: TerminalTabColor
-    let isSelected: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Group {
-                if color == .none {
-                    Image(systemName: isSelected ? "circle.slash" : "circle")
-                        .foregroundStyle(.secondary)
-                } else if let displayColor = color.displayColor {
-                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle.fill")
-                        .foregroundStyle(Color(nsColor: displayColor))
-                }
-            }
-            .font(.system(size: 16))
-            .frame(width: 20, height: 20)
+    func encode(to encoder: any Encoder) throws {
+        if case .custom(let rgb) = self {
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            try container.encode(rgb, forKey: .custom)
+        } else {
+            var container = encoder.singleValueContainer()
+            try container.encode(presetRawValue ?? 0)
         }
-        .buttonStyle(.plain)
-        .help(color.localizedName)
     }
 }
