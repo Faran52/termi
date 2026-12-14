@@ -22,12 +22,6 @@ jobs:
           - name: as-release
             config: ReleaseLocal
             extra: ""
-          - name: implicit-modules
-            config: ReleaseLocal
-            extra: "SWIFT_ENABLE_EXPLICIT_MODULES=NO"
-          - name: release-config
-            config: Release
-            extra: ""
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v5

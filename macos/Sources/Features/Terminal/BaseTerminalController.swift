@@ -209,13 +209,18 @@ class BaseTerminalController: NSWindowController,
         ) { [weak self] event in self?.localEventHandler(event) }
     }
 
-    isolated deinit {
-        titleTask?.cancel()
-        bellStateTask?.cancel()
-        clipboardConfirmationTask?.cancel()
-        undoManager?.removeAllActions(withTarget: self)
-        if let eventMonitor {
-            NSEvent.removeMonitor(eventMonitor)
+    // Not `isolated deinit`: Swift 6.2 (Xcode 26) rejects that in an @Observable
+    // class ("'@preconcurrency' attribute cannot be applied to this declaration").
+    // AppKit releases window controllers on the main thread.
+    deinit {
+        MainActor.assumeIsolated {
+            titleTask?.cancel()
+            bellStateTask?.cancel()
+            clipboardConfirmationTask?.cancel()
+            undoManager?.removeAllActions(withTarget: self)
+            if let eventMonitor {
+                NSEvent.removeMonitor(eventMonitor)
+            }
         }
     }
 
