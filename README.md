@@ -1,5 +1,7 @@
 # Termi
 
+**English** · [اردو](README.ur.md) · [简体中文](README.zh-CN.md) · [Español](README.es.md) · [日本語](README.ja.md)
+
 A clean, minimal terminal for macOS: a fast terminal engine written in Zig, behind a native Swift interface.
 
 Requires macOS 26 or later on Apple Silicon.
@@ -17,6 +19,8 @@ Requires macOS 26 or later on Apple Silicon.
 - **A Markdown viewer.** Cmd-click a Markdown file path to open it rendered beside the terminal. It reloads when the
   file changes.
 - **Updates in the app.** Release builds check for new versions and offer them in the bottom bar.
+
+![Coloured tabs with activity marks](docs/screenshots/tabs.png)
 
 ![The Settings window](docs/screenshots/settings.png)
 
