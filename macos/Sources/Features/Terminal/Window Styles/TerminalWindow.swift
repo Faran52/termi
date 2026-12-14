@@ -856,34 +856,6 @@ extension TerminalWindow {
 
 }
 
-/// The activity mark at a tab's right end: a small spinner while a command
-/// runs, an amber dot when the bell rang, a red ✗ when the last command failed.
-private struct TabActivityMarkView: View {
-    let mark: TabActivityMark
-
-    var body: some View {
-        Group {
-            switch mark {
-            case .running:
-                ProgressView()
-                    .controlSize(.mini)
-                    .scaleEffect(0.7)
-            case .bell:
-                Circle()
-                    .fill(Color(red: 0.82, green: 0.60, blue: 0.13))
-                    .frame(width: 6, height: 6)
-            case .failed:
-                Image(systemName: "xmark")
-                    .font(.system(size: 8, weight: .bold))
-                    .foregroundStyle(Color(nsColor: .systemRed))
-            case .none:
-                Color.clear
-            }
-        }
-        .frame(width: mark == .none ? 0 : 10, height: 10)
-    }
-}
-
 // MARK: - Tab Context Menu
 
 extension TerminalWindow {
