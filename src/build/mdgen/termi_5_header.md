@@ -15,9 +15,6 @@ which defaults to `~/.config/termi/settings.json` if the
 default configuration location for macOS. It will be searched before any of the
 XDG environment locations listed above.
 
-An old key=value `config.termi` (or `config`) in either location, with no
-`settings.json` beside it, is converted into `settings.json` once and deleted.
-
 The file is JSON with comments: `//` and `/* */` comments and trailing commas
 are allowed. Each key is an option name. An array gives an option that can be
 repeated once per element, an object gives `name=value` pairs, and `null`
