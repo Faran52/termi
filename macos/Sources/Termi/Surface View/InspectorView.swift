@@ -38,6 +38,12 @@ extension Termi {
                     })
                 }
             }
+            // The whole pane (terminal plus attach bar, Markdown viewer and
+            // inspector), so split sizing can count the chrome around the terminal.
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
+                surfaceView.paneSize = size
+            }
+            .onDisappear { surfaceView.paneSize = .zero }
             .onMessage(Termi.Message.ControlInspector.self, of: surfaceView) { onControlInspector($0.mode) }
             .onChange(of: surfaceView.inspectorVisible) { _, inspectorVisible in
                 // When we show the inspector, we want to focus on the inspector.
@@ -78,14 +84,8 @@ extension Termi {
             VStack(spacing: 0) {
                 SurfaceWrapper(surfaceView: surfaceView, isSplit: isSplit)
                 if termi.config.macosAttachBar {
-                    VStack(spacing: 0) {
-                        Divider()
-                        AttachBar(surfaceView: surfaceView)
-                    }
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-                        surfaceView.paneChromeHeight = height
-                    }
-                    .onDisappear { surfaceView.paneChromeHeight = 0 }
+                    Divider()
+                    AttachBar(surfaceView: surfaceView)
                 }
             }
         }

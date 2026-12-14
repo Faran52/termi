@@ -247,10 +247,10 @@ extension Termi {
             Termi.moveFocus(to: self)
         }
 
-        /// Height of the chrome under this terminal inside its pane (the attach
-        /// bar and its divider), measured by the pane's SwiftUI view. Zero when
-        /// the attach bar is off.
-        @ObservationIgnored var paneChromeHeight: CGFloat = 0
+        /// Size of the split pane holding this terminal: the terminal plus the
+        /// attach bar, Markdown viewer and inspector around it. Measured by the
+        /// pane's SwiftUI view; zero when the pane is not on screen.
+        @ObservationIgnored var paneSize: CGSize = .zero
 
         // True if the inspector should be visible
         var inspectorVisible: Bool = false {
@@ -2095,5 +2095,11 @@ struct TrailSurrogate {
 }
 
 extension Termi.SurfaceView: SplitTreePaneChrome {
-    var paneChromeSize: CGSize { CGSize(width: 0, height: paneChromeHeight) }
+    var paneChromeSize: CGSize {
+        guard paneSize != .zero else { return .zero }
+        return CGSize(
+            width: max(0, paneSize.width - bounds.width),
+            height: max(0, paneSize.height - bounds.height)
+        )
+    }
 }

@@ -126,6 +126,46 @@ final class TermiWindowPositionUITests: TermiCustomConfigCase {
         XCTAssertEqual(windowFrame2.height, rightFrame.height, accuracy: 5, "New window should take the pane's size")
     }
 
+    /// A pane with the inspector open: the new window must take the whole
+    /// pane's size (terminal plus inspector), not just the terminal's.
+    @MainActor func testDragSplitWindowSizeWithInspector() async throws {
+        try updateConfig(
+            """
+            title = "TermiWindowPositionUITests"
+            macos-titlebar-style = hidden
+            """
+        )
+
+        let app = try termiApplication()
+        app.launchArguments += ["-NSQuitAlwaysKeepsWindows", "NO"]
+        app.launchEnvironment["TERMI_CLEAR_USER_DEFAULTS"] = "YES"
+        app.launch()
+
+        let window = app.windows.firstMatch
+        XCTAssertTrue(window.waitForExistence(timeout: 5), "New window should appear")
+
+        app.typeKey("d", modifierFlags: [.command])
+        app.typeKey("i", modifierFlags: [.command, .option])
+        try await Task.sleep(for: .seconds(0.5))
+
+        let rightSplit = app.groups["Right pane"]
+        let rightFrame = rightSplit.frame
+
+        let sourcePos = rightSplit.coordinate(withNormalizedOffset: .zero)
+            .withOffset(.init(dx: rightFrame.size.width / 2, dy: 3))
+        let targetPos = rightSplit.coordinate(withNormalizedOffset: .zero)
+            .withOffset(.init(dx: rightFrame.size.width + 100, dy: 0))
+        sourcePos.click(forDuration: 0.2, thenDragTo: targetPos)
+
+        let window2 = app.windows.firstMatch
+        XCTAssertTrue(window2.waitForExistence(timeout: 5), "New window should appear")
+        try await Task.sleep(for: .seconds(0.5))
+        let windowFrame2 = window2.frame
+
+        XCTAssertEqual(windowFrame2.width, rightFrame.width, accuracy: 5, "New window should take the pane's size")
+        XCTAssertEqual(windowFrame2.height, rightFrame.height, accuracy: 5, "New window should take the pane's size")
+    }
+
     @MainActor func testDragSplitWindowPositionWithFixedSize() async throws {
         try updateConfig(
             """

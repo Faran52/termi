@@ -1,14 +1,14 @@
 import AppKit
 
-/// SplitTree represents a tree of views that can be divided.
-/// A view that sits in a split pane together with chrome (bars, dividers)
-/// that the pane draws around it. `paneChromeSize` is the space that chrome
+/// A view that sits in a split pane together with chrome (bars, the Markdown
+/// viewer, the inspector) that the pane draws around it. `paneChromeSize` is the space that chrome
 /// takes, so size calculations can cover the whole pane, not just the view.
 @MainActor
 protocol SplitTreePaneChrome {
     var paneChromeSize: CGSize { get }
 }
 
+/// SplitTree represents a tree of views that can be divided.
 struct SplitTree<ViewType: NSView & Codable & Identifiable> {
     /// The root of the tree. This can be nil to indicate the tree is empty.
     let root: Node?
