@@ -247,6 +247,11 @@ extension Termi {
             Termi.moveFocus(to: self)
         }
 
+        /// Height of the chrome under this terminal inside its pane (the attach
+        /// bar and its divider), measured by the pane's SwiftUI view. Zero when
+        /// the attach bar is off.
+        @ObservationIgnored var paneChromeHeight: CGFloat = 0
+
         // True if the inspector should be visible
         var inspectorVisible: Bool = false {
             didSet {
@@ -2087,4 +2092,8 @@ struct TrailSurrogate {
             return nil
         }
     }
+}
+
+extension Termi.SurfaceView: SplitTreePaneChrome {
+    var paneChromeSize: CGSize { CGSize(width: 0, height: paneChromeHeight) }
 }

@@ -78,8 +78,14 @@ extension Termi {
             VStack(spacing: 0) {
                 SurfaceWrapper(surfaceView: surfaceView, isSplit: isSplit)
                 if termi.config.macosAttachBar {
-                    Divider()
-                    AttachBar(surfaceView: surfaceView)
+                    VStack(spacing: 0) {
+                        Divider()
+                        AttachBar(surfaceView: surfaceView)
+                    }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                        surfaceView.paneChromeHeight = height
+                    }
+                    .onDisappear { surfaceView.paneChromeHeight = 0 }
                 }
             }
         }
