@@ -39,15 +39,27 @@ jobs:
           echo "$RUNNER_TEMP/zig-aarch64-macos-$ZIG_VERSION" >> "$GITHUB_PATH"
           brew install gettext
 
-      # Check out the Swift packages (Sparkle, swift-markdown) before zig build
-      # runs xcodebuild in its trimmed environment.
-      - name: Resolve Swift packages
-        run: cd macos && xcodebuild -resolvePackageDependencies -scheme Termi
+      # zig build makes the xcframework and resources; xcodebuild runs as its
+      # own step. Run from zig build (with its trimmed environment), a fresh
+      # runner's Xcode 26 failed with "unable to resolve module dependency:
+      # 'Markdown'"; run directly, as here, it builds (see xcode-check.yml).
+      - name: Build the engine
+        run: |
+          zig build -Doptimize=ReleaseFast -Demit-macos-app=false
+          # The Xcode project references zig-out/share/man; without pandoc no man
+          # pages are built, and only the app build writes its placeholder.
+          mkdir -p zig-out/share/man
 
-      - name: Build
+      - name: Build the app
         run: |
           echo "BUILD_NUMBER=$(git rev-list --count HEAD)" >> "$GITHUB_ENV"
-          zig build -Doptimize=ReleaseFast -Dbuild-number="$(git rev-list --count HEAD)"
+          version="${GITHUB_REF_NAME#v}"
+          cd macos
+          xcodebuild -resolvePackageDependencies -scheme Termi
+          xcodebuild -scheme Termi -configuration ReleaseLocal SYMROOT="$PWD/build" -arch arm64 \
+            MARKETING_VERSION="$version" CURRENT_PROJECT_VERSION="$(git rev-list --count HEAD)" > xcodebuild.log 2>&1 \
+            || { grep -E "error:" xcodebuild.log | head -40; exit 1; }
+          grep -E "BUILD SUCCEEDED" xcodebuild.log
 
       - name: Build the DMG
         run: |
