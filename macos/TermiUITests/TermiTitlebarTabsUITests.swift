@@ -22,6 +22,7 @@ final class TermiTitlebarTabsUITests: TermiCustomConfigCase {
     @MainActor
     func testCustomTitlebar() throws {
         let app = try termiApplication()
+        app.launchEnvironment["TERMI_CLEAR_USER_DEFAULTS"] = "YES"
         app.launch()
         // create a split
         app.groups["Terminal pane"].typeKey("d", modifierFlags: .command)

@@ -215,7 +215,7 @@ final class TermiThemeTests: TermiCustomConfigCase {
 
     @MainActor
     func testQuickTerminalThemeChange() async throws {
-        try updateConfig("title=\(windowTitle) \n theme=light:GitHub Light,dark:GitHub Dark \n confirm-close-surface=false")
+        try updateConfig("title=\(windowTitle) \n theme=light:GitHub Light,dark:GitHub Dark \n confirm-close-surface=false \n quit-after-last-window-closed=false \n macos-attach-bar=false")
         XCUIDevice.shared.appearance = .light
         let app = try termiApplication()
         app.launch()
