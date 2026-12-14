@@ -109,6 +109,12 @@ final class SettingsModel {
         }
     }
 
+    /// adjust-cell-height as a percentage, 0 when unset or not a percentage.
+    var lineHeightPercent: Double {
+        let raw = string("adjust-cell-height") ?? ""
+        return raw.hasSuffix("%") ? Double(raw.dropLast()) ?? 0 : 0
+    }
+
     // MARK: - Fonts
 
     /// Installed fixed-pitch font families, plus the current one if it is not among them.

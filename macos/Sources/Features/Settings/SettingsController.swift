@@ -10,11 +10,17 @@ final class SettingsController: NSWindowController, NSWindowDelegate {
 
     private init() {
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 820, height: 560),
+            contentRect: NSRect(x: 0, y: 0, width: 780, height: 560),
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered,
             defer: true)
         window.title = "Settings"
+        // The page title is drawn over the content, centred above the groups, and the sidebar
+        // runs up under the traffic lights. The empty toolbar keeps the tall titlebar, so the
+        // traffic lights sit inside the sidebar as in System Settings.
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.toolbar = NSToolbar(identifier: "TermiSettings")
         window.toolbarStyle = .unified
         window.isReleasedWhenClosed = false
         window.setFrameAutosaveName("TermiSettings")
