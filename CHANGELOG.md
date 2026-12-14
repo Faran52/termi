@@ -1,0 +1,51 @@
+# Changelog
+
+## 0.2.0
+
+The first public release. Termi runs on macOS 26 or later, on Apple Silicon only. Builds are ad-hoc signed and not
+notarized, so macOS blocks the first open of a download: open it once, then choose Open Anyway in System Settings >
+Privacy & Security.
+
+### Added
+
+- **One settings file, `settings.json`.** Config is JSON with comments, in
+  `~/Library/Application Support/com.faran52.termi/`. A JSON Schema is written beside it, so editors complete and
+  check every key. Themes, command-line flags and `+show-config` keep the `key = value` form.
+- **A Settings window in the System Settings style.** A searchable sidebar of pages edits `settings.json` in place
+  key by key, keeping your comments and layout. Each row has a tooltip that explains the setting.
+- **A Themes page.** 42 bundled themes show as preview cards, and a theme can follow the system's light and dark
+  appearance. New settings files start on GitHub Light and GitHub Dark. Your own themes go in the `themes` folder
+  beside `settings.json`.
+- **A bottom bar under each terminal.** Attach opens a file picker and types the chosen paths into the prompt,
+  shell-escaped and through paste protection, as a drop does. In debug builds it replaces the full-width banner.
+  Hide it with `macos-attach-bar`.
+- **Tabs that show what they're doing.** A tab's colour colours its title, with a dot in that colour before it. Pick
+  one of 11 presets, or any colour from the colour wheel at the end of the palette. At the tab's right end, a blue
+  spinner means a command is running, an amber dot that the bell rang while you were elsewhere, and a red ✗ that the
+  last command failed. The tooltip names the folder or the command and how long it has run. The tab bar stays macOS's
+  own.
+- **Chips in the bottom bar.** Each pane's bar shows the git branch (an amber dot when there are uncommitted
+  changes), how the last command ended (✓ 0.4s, or ✗ exit 2), and DEBUG in debug builds, each with a tooltip.
+- **A Markdown viewer beside the terminal.** Cmd-click a Markdown file path to open it rendered in a pane next to
+  that terminal, with a Rendered and Source switch and Open in Editor. It reloads when the file changes and keeps
+  its scroll position. It runs no JavaScript and loads nothing remote.
+- **Updates in the app.** Release builds check Termi's own feed on GitHub Releases, signed with EdDSA. When an
+  update is ready, a pill at the end of the focused pane's bottom bar offers it.
+
+### Changed
+
+- **Closing the last window quits Termi.** Set `quit-after-last-window-closed` to `false` to keep it running.
+- **A dragged-out pane keeps its size.** `window-width` and `window-height` size only new windows.
+- **New windows open centred** with the transparent and tabs title bar styles too.
+- **Symbols instead of emoji.** The interface uses SF Symbols. A ringing bell no longer marks the title; the amber
+  tab dot shows it, and `bell-features` `title` turns that dot on or off.
+- **The terminal reports itself as `xterm-termi`.**
+- **Updated libraries.** Sparkle 2.10.1, HarfBuzz 15.2.0, FreeType 2.15.0, libpng 1.6.59, zlib 1.4, simdutf 9.5.1,
+  Oniguruma 6.9.10, highway 1.4.0, Dear ImGui 1.93.1, Nerd Fonts 3.5.1 and gettext 1.0.
+
+### Fixed
+
+- **A window that left fullscreen reopens windowed.** Termi saved a window as fullscreen even after it left
+  non-native fullscreen, so the next launch opened it fullscreen again.
+- **The Quick Terminal stays open when another window closes.** Closing a window from a terminal elsewhere no
+  longer hides it; only its own terminal closing does.
