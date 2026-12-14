@@ -23,7 +23,7 @@
 
 ## 安装
 
-从[最新版本](https://github.com/Faran52/termi/releases/latest)下载 `Termi-<版本>.zip`，解压后将 Termi 移到“应用程序”文件夹。
+从[最新版本](https://github.com/Faran52/termi/releases/latest)下载 `Termi-<版本>.dmg`，打开后将 Termi 拖到“应用程序”文件夹。
 
 构建版本尚未经过公证，因此 macOS 会阻止首次打开。先打开 Termi 一次，然后前往“系统设置 > 隐私与安全性”，选择“仍要打开”。之后的更新会在应用内安装。
 

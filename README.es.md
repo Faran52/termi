@@ -31,8 +31,8 @@ Requiere macOS 26 o posterior en Apple Silicon.
 
 ## Instalación
 
-Descarga `Termi-<versión>.zip` de la [última versión](https://github.com/Faran52/termi/releases/latest),
-descomprímelo y mueve Termi a Aplicaciones.
+Descarga `Termi-<versión>.dmg` de la [última versión](https://github.com/Faran52/termi/releases/latest), ábrelo
+y arrastra Termi a Aplicaciones.
 
 Las compilaciones aún no están notarizadas, así que macOS bloquea la primera apertura. Abre Termi una vez, ve a
 Ajustes del Sistema > Privacidad y seguridad y elige «Abrir igualmente». Las actualizaciones posteriores se instalan

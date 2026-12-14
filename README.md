@@ -28,8 +28,8 @@ Requires macOS 26 or later on Apple Silicon.
 
 ## Install
 
-Download `Termi-<version>.zip` from the [latest release](https://github.com/Faran52/termi/releases/latest), unzip it
-and move Termi to Applications.
+Download `Termi-<version>.dmg` from the [latest release](https://github.com/Faran52/termi/releases/latest), open it
+and drag Termi onto Applications.
 
 Builds are not notarized yet, so macOS blocks the first open. Open Termi once, then go to System Settings > Privacy &
 Security and choose Open Anyway. Later updates install from inside the app.

@@ -23,7 +23,7 @@ macOS 26 以降、Apple シリコン搭載の Mac が必要です。
 
 ## インストール
 
-[最新リリース](https://github.com/Faran52/termi/releases/latest)から `Termi-<バージョン>.zip` をダウンロードして展開し、Termi を「アプリケーション」に移動します。
+[最新リリース](https://github.com/Faran52/termi/releases/latest)から `Termi-<バージョン>.dmg` をダウンロードして開き、Termi を「アプリケーション」にドラッグします。
 
 ビルドはまだ公証されていないため、初回は macOS に起動をブロックされます。一度 Termi を開いてから、「システム設定 > プライバシーとセキュリティ」で「このまま開く」を選んでください。以降のアップデートはアプリ内からインストールされます。
 

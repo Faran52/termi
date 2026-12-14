@@ -29,7 +29,7 @@ Apple Silicon پر macOS 26 یا اس سے نیا ورژن درکار ہے۔
 
 ## انسٹال کرنا
 
-[تازہ ترین ریلیز](https://github.com/Faran52/termi/releases/latest) سے `Termi-<version>.zip` ڈاؤن لوڈ کریں، اسے اَن زِپ کریں اور Termi کو Applications میں منتقل کریں۔
+[تازہ ترین ریلیز](https://github.com/Faran52/termi/releases/latest) سے `Termi-<version>.dmg` ڈاؤن لوڈ کریں، اسے کھولیں اور Termi کو Applications پر ڈریگ کریں۔
 
 بلڈز ابھی notarize نہیں ہوئیں، اس لیے macOS پہلی بار کھولنے سے روکتا ہے۔ ایک بار Termi کھولیں، پھر System Settings > Privacy & Security میں جا کر Open Anyway منتخب کریں۔ بعد کی اپ ڈیٹس ایپ کے اندر سے انسٹال ہوتی ہیں۔
 

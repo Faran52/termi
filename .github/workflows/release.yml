@@ -1,6 +1,7 @@
-# Builds Termi for a pushed vX.Y.Z tag and publishes a GitHub release with the
-# app zip and a one-item Sparkle appcast. Termi's SUFeedURL points at
-# releases/latest/download/appcast.xml, so the newest release is the feed.
+# Builds Termi for a pushed vX.Y.Z tag and publishes a GitHub release with a
+# DMG to download, the app zip Sparkle updates from, and a one-item Sparkle
+# appcast. Termi's SUFeedURL points at releases/latest/download/appcast.xml,
+# so the newest release is the feed. The notes are the CHANGELOG's section.
 #
 # To release: set .version in build.zig.zon to X.Y.Z, commit, push tag vX.Y.Z.
 # Needs the repo secret SPARKLE_ED_PRIVATE_KEY (from
@@ -74,9 +75,25 @@ jobs:
           EOF
           echo "ZIP=$zip" >> "$GITHUB_ENV"
 
+      - name: Build the DMG
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          dmg="Termi-$version.dmg"
+          swift dist/dmg/background.swift "$RUNNER_TEMP"
+          tiffutil -cathidpicheck "$RUNNER_TEMP/background.png" "$RUNNER_TEMP/background@2x.png" -out "$RUNNER_TEMP/background.tiff"
+          python3 -m venv "$RUNNER_TEMP/dmgbuild"
+          "$RUNNER_TEMP/dmgbuild/bin/pip" install --quiet "dmgbuild==1.6.5"
+          "$RUNNER_TEMP/dmgbuild/bin/dmgbuild" -s dist/dmg/dmg-settings.py \
+            -D app=macos/build/ReleaseLocal/Termi.app -D background="$RUNNER_TEMP/background.tiff" \
+            "Termi $version" "$dmg"
+          echo "DMG=$dmg" >> "$GITHUB_ENV"
+
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" "$ZIP" appcast.xml \
-            --title "Termi ${GITHUB_REF_NAME#v}" --generate-notes
+          version="${GITHUB_REF_NAME#v}"
+          # The release notes are this version's CHANGELOG section.
+          awk -v v="## $version" '$0 == v {f=1; next} /^## /{f=0} f' CHANGELOG.md > notes.md
+          gh release create "$GITHUB_REF_NAME" "$DMG" "$ZIP" appcast.xml \
+            --title "Termi $version" --notes-file notes.md
