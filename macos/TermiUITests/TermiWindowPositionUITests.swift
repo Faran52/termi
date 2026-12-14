@@ -122,8 +122,8 @@ final class TermiWindowPositionUITests: TermiCustomConfigCase {
 
         XCTAssertEqual(windowFrame2.minX, rightFrame.maxX + 100, accuracy: 5, "New window should be target position")
         XCTAssertEqual(windowFrame2.minY, rightFrame.minY, accuracy: 5, "New window should be target position")
-        XCTAssertEqual(windowFrame2.width, rightFrame.width, accuracy: 5, "New window should use size from config")
-         XCTAssertEqual(windowFrame2.height, rightFrame.height, accuracy: 5, "New window should use size from config")
+        XCTAssertEqual(windowFrame2.width, rightFrame.width, accuracy: 5, "New window should take the pane's size")
+        XCTAssertEqual(windowFrame2.height, rightFrame.height, accuracy: 5, "New window should take the pane's size")
     }
 
     @MainActor func testDragSplitWindowPositionWithFixedSize() async throws {
@@ -146,7 +146,6 @@ final class TermiWindowPositionUITests: TermiCustomConfigCase {
 
         let window = app.windows.firstMatch
         XCTAssertTrue(window.waitForExistence(timeout: 5), "New window should appear")
-        let windowFrame = window.frame
 
         app.typeKey("d", modifierFlags: [.command])
 
@@ -169,9 +168,10 @@ final class TermiWindowPositionUITests: TermiCustomConfigCase {
 
         XCTAssertEqual(windowFrame2.minX, rightFrame.maxX + 100, accuracy: 5, "New window should be target position")
         XCTAssertEqual(windowFrame2.minY, rightFrame.minY, accuracy: 5, "New window should be target position")
-        XCTAssertEqual(windowFrame2.width, windowFrame.width, accuracy: 5, "New window should use size from config")
-        // We're still using right frame, because of the debug banner
-         XCTAssertEqual(windowFrame2.height, rightFrame.height, accuracy: 5, "New window should use size from config")
+        // A dragged-out pane keeps its size (so the terminal keeps its rows and
+        // columns); window-width/height only size newly created windows.
+        XCTAssertEqual(windowFrame2.width, rightFrame.width, accuracy: 5, "New window should take the pane's size, not the config's")
+        XCTAssertEqual(windowFrame2.height, rightFrame.height, accuracy: 5, "New window should take the pane's size, not the config's")
     }
 
     // MARK: - Restore round-trip per titlebar style
