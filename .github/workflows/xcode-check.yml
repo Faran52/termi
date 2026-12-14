@@ -1,0 +1,64 @@
+# Run by hand (Actions > Xcode check > Run workflow) to try the release build on
+# the runner's Xcode with different xcodebuild settings, printing xcodebuild's
+# own errors (zig build only shows its stderr). Publishes nothing.
+name: Xcode check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  ZIG_VERSION: 0.17.1
+
+jobs:
+  build:
+    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: as-release
+            config: ReleaseLocal
+            extra: ""
+          - name: implicit-modules
+            config: ReleaseLocal
+            extra: "SWIFT_ENABLE_EXPLICIT_MODULES=NO"
+          - name: release-config
+            config: Release
+            extra: ""
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Select the newest Xcode
+        run: |
+          xcode=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
+
+      - name: Install Zig and gettext
+        run: |
+          curl -fsSL "https://ziglang.org/download/$ZIG_VERSION/zig-aarch64-macos-$ZIG_VERSION.tar.xz" | tar -xJ -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/zig-aarch64-macos-$ZIG_VERSION" >> "$GITHUB_PATH"
+          brew install gettext
+
+      # Builds the xcframework and resources the Xcode project needs; its own
+      # xcodebuild step may fail here, the next step runs xcodebuild directly.
+      - name: Zig build
+        continue-on-error: true
+        run: zig build -Doptimize=ReleaseFast
+
+      - name: xcodebuild
+        run: |
+          cd macos
+          xcodebuild -resolvePackageDependencies -scheme Termi 2>&1 | tail -20
+          set +e
+          xcodebuild -scheme Termi -configuration ${{ matrix.config }} SYMROOT="$PWD/build" -arch arm64 ${{ matrix.extra }} > xb.log 2>&1
+          status=$?
+          grep -nE "error:|BUILD (SUCCEEDED|FAILED)" xb.log | head -60
+          grep -n "Markdown" xb.log | grep -v "^.*CompileSwift" | head -30
+          exit $status
