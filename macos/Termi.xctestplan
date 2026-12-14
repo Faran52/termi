@@ -17,7 +17,7 @@
     "environmentVariableEntries" : [
       {
         "key" : "TERMI_CONFIG_PATH",
-        "value" : "\/tmp\/Termi\/testing_config.termi"
+        "value" : "\/tmp\/Termi\/testing_config"
       }
     ],
     "performanceAntipatternCheckerEnabled" : true,

@@ -24,8 +24,8 @@ class TermiCustomConfigCase: XCTestCase {
 
     static let defaultsSuiteName: String = "TERMI_UI_TESTS"
 
+    /// A key=value config (any path not ending in .json is read as key=value).
     private let configFile: URL = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        .appendingPathExtension("termi")
 
     override func setUpWithError() throws {
         continueAfterFailure = false

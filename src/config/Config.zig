@@ -3828,7 +3828,7 @@ test "handle bom in config files" {
         try cfg.loadReader(
             alloc,
             &reader,
-            "/home/termi/.config/termi/config.termi",
+            "/tmp/termi-key-value-config",
         );
         try cfg.finalize();
 
@@ -3847,7 +3847,7 @@ test "handle bom in config files" {
         try cfg.loadReader(
             alloc,
             &reader,
-            "/home/termi/.config/termi/config.termi",
+            "/tmp/termi-key-value-config",
         );
         try cfg.finalize();
 
