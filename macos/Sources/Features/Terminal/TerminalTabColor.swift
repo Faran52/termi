@@ -12,7 +12,6 @@ enum TerminalTabColor: Hashable, Sendable {
     case green
     case teal
     case graphite
-    case brown
     case custom(RGB)
 
     /// An sRGB colour with components in 0...1.
@@ -40,7 +39,7 @@ enum TerminalTabColor: Hashable, Sendable {
     /// The presets in their stored order: a preset's index is the Int it was saved as,
     /// so new presets go at the end.
     static let presets: [TerminalTabColor] = [
-        .none, .blue, .purple, .pink, .red, .orange, .yellow, .green, .teal, .graphite, .brown,
+        .none, .blue, .purple, .pink, .red, .orange, .yellow, .green, .teal, .graphite,
     ]
 
     /// The preset saved as `rawValue`, or nil for an unknown value.
@@ -71,7 +70,6 @@ enum TerminalTabColor: Hashable, Sendable {
         case .green: "Green"
         case .teal: "Teal"
         case .graphite: "Graphite"
-        case .brown: "Brown"
         case .custom: "Custom"
         }
     }
@@ -88,7 +86,6 @@ enum TerminalTabColor: Hashable, Sendable {
         case .green: .systemGreen
         case .teal: .systemMint
         case .graphite: .systemGray
-        case .brown: .systemBrown
         case .custom(let rgb): rgb.nsColor
         }
     }

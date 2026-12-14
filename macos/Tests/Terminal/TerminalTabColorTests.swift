@@ -55,23 +55,21 @@ struct TerminalTabColorCodableTests {
 
 @Suite @MainActor
 struct TabColorPaletteTests {
-    @Test func paletteIsTwoEqualRowsEndingWithTheColourWheel() {
-        let rows = TabColorMenuView.paletteRows(selected: .red)
-        #expect(rows.count == 2)
-        #expect(rows.allSatisfy { $0.count == TabColorMenuView.rowLength })
-        #expect(rows.last?.last == .customWheel)
-        let colors = rows.joined().compactMap { swatch -> TerminalTabColor? in
-            if case .color(let color) = swatch { return color }
-            return nil
-        }
-        #expect(Set(colors) == Set(TerminalTabColor.presets))
-        #expect(colors.count == TerminalTabColor.presets.count)
+    @Test func paletteIsOneRowOfPresetsEndingWithTheColourWheel() {
+        let swatches = TabColorMenuView.palette(selected: .red)
+        #expect(swatches.last == .customWheel)
+        #expect(swatches.dropLast() == TabColorMenuView.presetOrder.map(PaletteSwatch.color)[...])
+        #expect(TabColorMenuView.presetOrder.allSatisfy { TerminalTabColor.presets.contains($0) })
     }
 
     @Test func customSwatchShowsTheTabsCustomColour() {
         let custom = TerminalTabColor.custom(.init(red: 0.9, green: 0.3, blue: 0.1))
-        let rows = TabColorMenuView.paletteRows(selected: custom)
-        #expect(rows.last?.last == .color(custom))
-        #expect(!rows.joined().contains(.customWheel))
+        let swatches = TabColorMenuView.palette(selected: custom)
+        #expect(swatches.last == .color(custom))
+        #expect(!swatches.contains(.customWheel))
+    }
+
+    @Test func customSwatchShowsAPresetNoLongerOffered() {
+        #expect(TabColorMenuView.palette(selected: .pink).last == .color(.pink))
     }
 }

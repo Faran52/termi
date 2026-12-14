@@ -34,6 +34,9 @@ class TerminalWindow: NSWindow {
         return view
     }()
 
+    /// The tab's colour as a dot at its right end, where macOS doesn't dim it on unselected tabs.
+    private let tabColorMarkView = TabColorMarkView()
+
     /// Refreshes the tab tooltip's running time while a command runs.
     private var tabToolTipTask: Task<Void, Never>?
 
@@ -66,6 +69,7 @@ class TerminalWindow: NSWindow {
     var tabColor: TerminalTabColor = .none {
         didSet {
             guard tabColor != oldValue else { return }
+            tabColorMarkView.color = tabColor.displayColor
             tab.attributedTitle = attributedTitle
             invalidateRestorableState()
         }
@@ -192,6 +196,7 @@ class TerminalWindow: NSWindow {
             stackView.spacing = 4
             stackView.alignment = .centerY
             stackView.addArrangedSubview(tabActivityMarkView)
+            stackView.addArrangedSubview(tabColorMarkView)
             stackView.addArrangedSubview(keyEquivalentLabel)
             stackView.addArrangedSubview(resetZoomTabButton)
             tab.accessoryView = stackView
@@ -455,8 +460,8 @@ class TerminalWindow: NSWindow {
     // Cancellables for the frame change of the text fields in the titlebar.
 
     // Return a styled representation of our title property: the custom
-    // titlebar font and the tab colour (a dot in the colour before a title in
-    // the colour). Nil keeps macOS's default tab title.
+    // titlebar font and the tab colour. Nil keeps macOS's default tab title.
+    // The colour's dot is `tabColorMarkView`, in the tab's accessory view.
     var attributedTitle: NSAttributedString? {
         // Only the main window's tab is drawn as selected; macOS dims the others' titles.
         let tabTitleColor = tabColor.displayColor.map {
@@ -466,25 +471,9 @@ class TerminalWindow: NSWindow {
 
         let font = titlebarFont ?? Self.defaultTabTitleFont
         let color = tabTitleColor ?? (isKeyWindow ? NSColor.labelColor : NSColor.secondaryLabelColor)
-        let result = NSMutableAttributedString()
-        if let tabTitleColor {
-            result.append(Self.tabColorDot(color: tabTitleColor, titleFont: font))
-        }
-        result.append(NSAttributedString(string: title, attributes: [
+        return NSAttributedString(string: title, attributes: [
             .font: font,
             .foregroundColor: color,
-        ]))
-        return result
-    }
-
-    /// "● " in the tab's colour, smaller than the title and centred on it.
-    static func tabColorDot(color: NSColor, titleFont: NSFont) -> NSAttributedString {
-        let dotFont = NSFont.systemFont(ofSize: titleFont.pointSize * 0.7)
-        let offset = ((titleFont.capHeight - dotFont.capHeight) / 2).rounded()
-        return NSAttributedString(string: "●\u{2009}", attributes: [
-            .font: dotFont,
-            .foregroundColor: color,
-            .baselineOffset: offset,
         ])
     }
 

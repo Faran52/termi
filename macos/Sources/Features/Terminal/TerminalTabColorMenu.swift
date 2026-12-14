@@ -23,26 +23,24 @@ struct TabColorMenuView: View {
             Text("Tab Color")
                 .padding(.bottom, 2)
 
-            ForEach(Self.paletteRows(selected: currentSelection), id: \.self) { row in
-                HStack(spacing: 2) {
-                    ForEach(row, id: \.self) { swatch in
-                        TabColorSwatch(
-                            swatch: swatch,
-                            isSelected: swatch == .color(currentSelection)
-                        ) {
-                            switch swatch {
-                            case .color(let color) where !color.isCustom:
-                                currentSelection = color
-                                onSelect(color)
-                            default:
-                                onPickCustom()
-                            }
+            HStack(spacing: 2) {
+                ForEach(Self.palette(selected: currentSelection), id: \.self) { swatch in
+                    TabColorSwatch(
+                        swatch: swatch,
+                        isSelected: swatch == .color(currentSelection)
+                    ) {
+                        switch swatch {
+                        case .color(let color) where Self.presetOrder.contains(color):
+                            currentSelection = color
+                            onSelect(color)
+                        default:
+                            onPickCustom()
                         }
                     }
                 }
-                // The swatch circles are inset 2pt in their frames; line their edge up with the text.
-                .padding(.leading, -TabColorSwatch.circleInset)
             }
+            // The swatch circles are inset 2pt in their frames; line their edge up with the text.
+            .padding(.leading, -TabColorSwatch.circleInset)
         }
         .padding(.leading, Self.leadingPadding)
         .padding(.trailing, 12)
@@ -50,22 +48,18 @@ struct TabColorMenuView: View {
         .padding(.bottom, 4)
     }
 
-    /// The palette in rows of `rowLength`: the presets, then the custom swatch, which
-    /// shows the tab's custom colour when it has one (else a colour wheel).
-    static func paletteRows(selected: TerminalTabColor) -> [[PaletteSwatch]] {
-        let custom: PaletteSwatch = selected.isCustom ? .color(selected) : .customWheel
-        let swatches = paletteOrder.map(PaletteSwatch.color) + [custom]
-        return stride(from: 0, to: swatches.count, by: rowLength).map {
-            Array(swatches[$0..<min($0 + rowLength, swatches.count)])
-        }
+    /// The palette, one row: no colour, the presets, then the custom swatch. The custom
+    /// swatch shows the tab's colour when it isn't one of these presets (a custom colour,
+    /// or a preset no longer offered); else it is a colour wheel.
+    static func palette(selected: TerminalTabColor) -> [PaletteSwatch] {
+        let custom: PaletteSwatch = presetOrder.contains(selected) ? .customWheel : .color(selected)
+        return presetOrder.map(PaletteSwatch.color) + [custom]
     }
 
-    static let rowLength = 6
-
-    /// Presets in hue order, as shown (`TerminalTabColor.presets` is their stored order).
-    static let paletteOrder: [TerminalTabColor] = [
-        .none, .blue, .purple, .pink, .red, .orange,
-        .yellow, .green, .teal, .brown, .graphite,
+    /// The presets shown, as in Finder's tags. Pink and teal still load from saved state
+    /// but are not offered; the colour wheel picks any other colour.
+    static let presetOrder: [TerminalTabColor] = [
+        .none, .red, .orange, .yellow, .green, .blue, .purple, .graphite,
     ]
 
     /// Where the menu's item titles start, measured in the tab context menu on macOS 27
