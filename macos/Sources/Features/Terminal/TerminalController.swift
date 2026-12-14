@@ -51,6 +51,9 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
     /// The notification cancellable for focused surface property changes.
     private var surfaceAppearanceTask: Task<Void, Never>?
 
+    /// Feeds the focused pane's command and bell state to the tab (TerminalController+TabActivity).
+    var tabActivityTask: Task<Void, Never>?
+
     init(_ termi: Termi.App,
          withBaseConfig base: Termi.SurfaceConfiguration? = nil,
          withSurfaceTree tree: SplitTree<Termi.SurfaceView>? = nil,
@@ -107,6 +110,7 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
 
     isolated deinit {
         surfaceAppearanceTask?.cancel()
+        tabActivityTask?.cancel()
     }
 
     private func cancelPendingInitialPresentation() {
@@ -874,6 +878,7 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
 
     override func windowDidBecomeKey(_ notification: Notification) {
         super.windowDidBecomeKey(notification)
+        (window as? TerminalWindow)?.tabActivity.bellPending = false
         self.relabelTabs()
         self.fixTabBar()
     }
@@ -966,6 +971,7 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
 
     override func focusedSurfaceDidChange(to: Termi.SurfaceView?) {
         super.focusedSurfaceDidChange(to: to)
+        observeTabActivity()
 
         // We always cancel our event listener
         surfaceAppearanceTask?.cancel()

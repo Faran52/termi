@@ -27,12 +27,15 @@ class TerminalWindow: NSWindow {
     /// Update notification UI in titlebar
     private let updateAccessory = NSTitlebarAccessoryViewController()
 
-    /// Visual indicator that mirrors the selected tab color.
-    private lazy var tabColorIndicator: NSHostingView<TabColorIndicatorView> = {
-        let view = NSHostingView(rootView: TabColorIndicatorView(tabColor: tabColor))
+    /// The activity mark at the tab's right end (spinner, bell dot, failed ✗).
+    private lazy var tabActivityMarkView: NSHostingView<TabActivityMarkView> = {
+        let view = NSHostingView(rootView: TabActivityMarkView(mark: tabActivity.mark))
         view.translatesAutoresizingMaskIntoConstraints = false
         return view
     }()
+
+    /// Refreshes the tab tooltip's running time while a command runs.
+    private var tabToolTipTask: Task<Void, Never>?
 
     /// The configuration derived from the Termi config so we don't need to rely on references.
     private(set) var derivedConfig: DerivedConfig = .init()
@@ -63,8 +66,38 @@ class TerminalWindow: NSWindow {
     var tabColor: TerminalTabColor = .none {
         didSet {
             guard tabColor != oldValue else { return }
-            tabColorIndicator.rootView = TabColorIndicatorView(tabColor: tabColor)
+            tab.attributedTitle = attributedTitle
             invalidateRestorableState()
+        }
+    }
+
+    /// The focused pane's command and bell state, shown as the tab's mark and tooltip.
+    var tabActivity = TabActivity() {
+        didSet {
+            guard tabActivity != oldValue else { return }
+            if tabActivity.mark != oldValue.mark {
+                tabActivityMarkView.rootView = TabActivityMarkView(mark: tabActivity.mark)
+            }
+            syncTabToolTip()
+        }
+    }
+
+    private func syncTabToolTip() {
+        tab.toolTip = tabActivity.toolTip()
+
+        // The running time in the tooltip ticks while a command runs.
+        guard tabActivity.mark == .running else {
+            tabToolTipTask?.cancel()
+            tabToolTipTask = nil
+            return
+        }
+        guard tabToolTipTask == nil else { return }
+        tabToolTipTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                guard let self, !Task.isCancelled else { return }
+                self.tab.toolTip = self.tabActivity.toolTip()
+            }
         }
     }
 
@@ -153,14 +186,12 @@ class TerminalWindow: NSWindow {
             // Setup the accessory view for tabs that shows our keyboard shortcuts,
             // zoomed state, etc. Note I tried to use SwiftUI here but ran into issues
             // where buttons were not clickable on macOS 15.
-            tabColorIndicator.rootView = TabColorIndicatorView(tabColor: tabColor)
-
             let stackView = NSStackView()
             stackView.orientation = .horizontal
             stackView.setHuggingPriority(.defaultHigh, for: .horizontal)
             stackView.spacing = 4
             stackView.alignment = .centerY
-            stackView.addArrangedSubview(tabColorIndicator)
+            stackView.addArrangedSubview(tabActivityMarkView)
             stackView.addArrangedSubview(keyEquivalentLabel)
             stackView.addArrangedSubview(resetZoomTabButton)
             tab.accessoryView = stackView
@@ -188,6 +219,7 @@ class TerminalWindow: NSWindow {
     }
 
     override func close() {
+        tabToolTipTask?.cancel()
         tabTitleEditor.finishEditing(commit: true)
         NotificationCenter.default.post(Termi.Message.TerminalWindowWillClose(window: self), subject: self)
         super.close()
@@ -196,11 +228,13 @@ class TerminalWindow: NSWindow {
     override func becomeKey() {
         super.becomeKey()
         resetZoomTabButton.contentTintColor = .controlAccentColor
+        tab.attributedTitle = attributedTitle
     }
 
     override func resignKey() {
         super.resignKey()
         resetZoomTabButton.contentTintColor = .secondaryLabelColor
+        tab.attributedTitle = attributedTitle
         tabTitleEditor.finishEditing(commit: true)
     }
 
@@ -418,16 +452,23 @@ class TerminalWindow: NSWindow {
 
     // Cancellables for the frame change of the text fields in the titlebar.
 
-    // Return a styled representation of our title property.
+    // Return a styled representation of our title property: the custom
+    // titlebar font and the tab colour. Nil keeps macOS's default tab title.
     var attributedTitle: NSAttributedString? {
-        guard let titlebarFont = titlebarFont else { return nil }
+        let tabTitleColor = tabColor.displayColor
+        guard titlebarFont != nil || tabTitleColor != nil else { return nil }
 
+        let font = titlebarFont ?? Self.defaultTabTitleFont
+        let color = tabTitleColor ?? (isKeyWindow ? NSColor.labelColor : NSColor.secondaryLabelColor)
         let attributes: [NSAttributedString.Key: Any] = [
-            .font: titlebarFont,
-            .foregroundColor: isKeyWindow ? NSColor.labelColor : NSColor.secondaryLabelColor,
+            .font: font,
+            .foregroundColor: color,
         ]
         return NSAttributedString(string: title, attributes: attributes)
     }
+
+    /// The font macOS uses for tab titles, for coloured titles in the system font.
+    private static let defaultTabTitleFont = NSFont.systemFont(ofSize: NSFont.systemFontSize)
 
     var titlebarContainer: NSView? {
         // If we aren't fullscreen then the titlebar container is part of our window.
@@ -775,23 +816,31 @@ extension TerminalWindow {
 
 }
 
-/// A small circle indicator displayed in the tab accessory view that shows
-/// the user-assigned tab color. When no color is set, the view is hidden.
-private struct TabColorIndicatorView: View {
-    /// The tab color to display.
-    let tabColor: TerminalTabColor
+/// The activity mark at a tab's right end: a small spinner while a command
+/// runs, an amber dot when the bell rang, a red ✗ when the last command failed.
+private struct TabActivityMarkView: View {
+    let mark: TabActivityMark
 
     var body: some View {
-        if let color = tabColor.displayColor {
-            Circle()
-                .fill(Color(color))
-                .frame(width: 6, height: 6)
-        } else {
-            Circle()
-                .fill(Color.clear)
-                .frame(width: 6, height: 6)
-                .hidden()
+        Group {
+            switch mark {
+            case .running:
+                ProgressView()
+                    .controlSize(.mini)
+                    .scaleEffect(0.7)
+            case .bell:
+                Circle()
+                    .fill(Color(red: 0.82, green: 0.60, blue: 0.13))
+                    .frame(width: 6, height: 6)
+            case .failed:
+                Image(systemName: "xmark")
+                    .font(.system(size: 8, weight: .bold))
+                    .foregroundStyle(Color(nsColor: .systemRed))
+            case .none:
+                Color.clear
+            }
         }
+        .frame(width: mark == .none ? 0 : 10, height: 10)
     }
 }
 

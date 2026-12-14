@@ -1,0 +1,40 @@
+import AppKit
+
+extension TerminalController {
+    /// Feeds the tab's mark and tooltip from the focused (or last focused) pane:
+    /// its command status and pwd, plus the window's bell.
+    func observeTabActivity() {
+        tabActivityTask?.cancel()
+        tabActivityTask = nil
+
+        guard let surface = focusedSurface else { return }
+        tabActivityTask = Task { @MainActor [weak self, weak surface] in
+            let values = Observations {
+                (surface?.commandStatus ?? SurfaceCommandStatus(), surface?.pwd, self?.bell ?? false)
+            }
+            var lastBell = false
+            for await (status, pwd, bell) in values {
+                guard let self, let window = self.window as? TerminalWindow else { return }
+                var activity = window.tabActivity
+                activity.status = status
+                activity.pwd = pwd
+
+                // A bell that rings while another tab is selected leaves a dot
+                // until this tab is selected again.
+                if !bell {
+                    activity.bellPending = false
+                } else if !lastBell && !self.isSelectedTab {
+                    activity.bellPending = true
+                }
+                lastBell = bell
+                window.tabActivity = activity
+            }
+        }
+    }
+
+    /// Whether this window is the tab its tab group shows (true when it has no tabs).
+    private var isSelectedTab: Bool {
+        guard let window, let group = window.tabGroup, group.windows.count > 1 else { return true }
+        return group.selectedWindow === window
+    }
+}

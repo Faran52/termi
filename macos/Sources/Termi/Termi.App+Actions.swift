@@ -194,6 +194,9 @@ extension Termi.App {
         case TERMI_ACTION_SEARCH_SELECTED:
             searchSelected(app, target: target, v: action.action.search_selected)
 
+        case TERMI_ACTION_COMMAND_STARTED:
+            commandStarted(app, target: target)
+
         case TERMI_ACTION_COMMAND_FINISHED:
             commandFinished(app, target: target, v: action.action.command_finished)
 
@@ -976,6 +979,13 @@ extension Termi.App {
         }
     }
 
+    private static func commandStarted(_ app: termi_app_t, target: termi_target_s) {
+        guard target.tag == TERMI_TARGET_SURFACE,
+              let surface = target.target.surface,
+              let surfaceView = self.surfaceView(from: surface) else { return }
+        surfaceView.commandStatus.start()
+    }
+
     private static func commandFinished(
         _ app: termi_app_t,
         target: termi_target_s,
@@ -989,6 +999,11 @@ extension Termi.App {
         case TERMI_TARGET_SURFACE:
             guard let surface = target.target.surface else { return }
             guard let surfaceView = self.surfaceView(from: surface) else { return }
+
+            // Tabs and the attach bar show the last command's result.
+            surfaceView.commandStatus.finish(
+                exitCode: v.exit_code < 0 ? nil : Int(v.exit_code),
+                duration: .nanoseconds(v.duration))
 
             // Determine if we even care about command finish notifications
             guard let config = (NSApplication.shared.delegate as? AppDelegate)?.termi.config else { return }

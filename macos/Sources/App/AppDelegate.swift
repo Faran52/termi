@@ -240,6 +240,7 @@ class AppDelegate: NSObject,
         updateController.startUpdater()
         #if DEBUG
         UpdateSimulator.debugSimulateAtLaunch(with: updateViewModel)
+        TerminalTabsSimulator.simulateAtLaunch(termi)
         #endif
 
         // Register our service provider. This must happen after everything is initialized.

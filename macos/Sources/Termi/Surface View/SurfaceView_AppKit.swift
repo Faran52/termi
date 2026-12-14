@@ -19,6 +19,9 @@ extension Termi {
         // changed with escape codes.
         var pwd: String?
 
+        /// Whether a command is running and how the last one ended (shell integration).
+        var commandStatus = SurfaceCommandStatus()
+
         // The cell size of this surface. This is set by the core when the
         // surface is first created and any time the cell size changes (i.e.
         // when the font size changes). This is used to allow windows to be
@@ -714,6 +717,12 @@ extension Termi {
         }
 
         func setTitle(_ title: String) {
+            // The shell sets the title to the command line right after a command
+            // starts; that is the running command's name.
+            if commandStatus.wantsCommandTitle {
+                commandStatus.noteTitle(title)
+            }
+
             // This fixes an issue where very quick changes to the title could
             // cause an unpleasant flickering. We set a timer so that we can
             // coalesce rapid changes. The timer is short enough that it still

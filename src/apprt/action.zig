@@ -361,6 +361,11 @@ pub const Action = union(Key) {
     /// split or the window is fullscreen.
     resize_window: ResizeWindow,
 
+    /// A command has started running (shell integration, OSC 133;C).
+    /// Paired with command_finished; the apprt uses it to show that a
+    /// command is running.
+    command_started,
+
     /// Sync with: termi_action_tag_e
     pub const Key = enum(c_int) {
         quit,
@@ -432,6 +437,7 @@ pub const Action = union(Key) {
         copy_title_to_clipboard,
         move_tab_to_new_window,
         resize_window,
+        command_started,
 
         test "termi.h Action.Key" {
             try lib.checkTermiHEnum(Key, "TERMI_ACTION_");
