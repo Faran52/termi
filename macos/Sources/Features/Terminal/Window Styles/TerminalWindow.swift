@@ -27,11 +27,6 @@ class TerminalWindow: NSWindow {
     /// Update notification UI in titlebar
     private let updateAccessory = NSTitlebarAccessoryViewController()
 
-    /// The round + at the right of the title bar while there is no tab bar.
-    private lazy var newTabAccessory = NewTabTitlebarAccessory { [weak self] in
-        self?.terminalController?.newTab(self)
-    }
-
     /// The activity mark at the tab's right end (spinner, bell dot, failed ✗).
     private lazy var tabActivityMarkView: NSHostingView<TabActivityMarkView> = {
         let view = NSHostingView(rootView: TabActivityMarkView(mark: tabActivity.mark))
@@ -57,9 +52,6 @@ class TerminalWindow: NSWindow {
         // Native window supports it.
         true
     }
-
-    /// Whether this window shows the one-tab + button in its title bar.
-    var supportsNewTabAccessory: Bool { true }
 
     /// Glass effect view for liquid glass background when transparency is enabled
     private var glassEffectView: NSView?
@@ -189,11 +181,6 @@ class TerminalWindow: NSWindow {
                     addTitlebarAccessoryViewController(updateAccessory)
                     updateAccessory.view.translatesAutoresizingMaskIntoConstraints = false
                 }
-
-                if supportsNewTabAccessory {
-                    addTitlebarAccessoryViewController(newTabAccessory)
-                    syncNewTabButton(checkTabGroup: false)
-                }
             }
 
             // Setup the accessory view for tabs that shows our keyboard shortcuts,
@@ -261,7 +248,6 @@ class TerminalWindow: NSWindow {
         } else {
             tabBarDidDisappear()
         }
-        syncNewTabButton()
         viewModel.isMainWindow = true
     }
 
@@ -285,13 +271,6 @@ class TerminalWindow: NSWindow {
         targetController.promptTabTitle()
     }
 
-    override func toggleTabBar(_ sender: Any?) {
-        super.toggleTabBar(sender)
-        // AppKit adds or removes the tab bar of the other tabs on its own schedule.
-        for window in tabbedWindows ?? [self] { (window as? TerminalWindow)?.syncNewTabButton() }
-        Task { @MainActor [weak self] in self?.terminalController?.relabelTabs() }
-    }
-
     override func mergeAllWindows(_ sender: Any?) {
         super.mergeAllWindows(sender)
 
@@ -313,7 +292,6 @@ class TerminalWindow: NSWindow {
             childViewController.identifier = Self.tabBarIdentifier
             tabBarDidAppear()
         }
-        syncNewTabButton(checkTabGroup: false)
     }
 
     override func removeTitlebarAccessoryViewController(at index: Int) {
@@ -322,7 +300,6 @@ class TerminalWindow: NSWindow {
         }
 
         super.removeTitlebarAccessoryViewController(at: index)
-        syncNewTabButton(checkTabGroup: false)
     }
 
     // MARK: Tab Bar
@@ -373,23 +350,6 @@ class TerminalWindow: NSWindow {
                 addTitlebarAccessoryViewController(resetZoomAccessory)
             }
         }
-    }
-
-    /// Shows the one-tab + only while macOS shows no tab bar (its own + takes over). The
-    /// tab bar counts as shown while its accessory is attached, even before AppKit puts
-    /// the NSTabBar in it, so the two never show together. Called on accessory changes,
-    /// becoming main, View > Show/Hide Tab Bar and every relabel of the tab group.
-    /// `checkTabGroup` false skips `tabGroup`, which is costly to create for a new window.
-    func syncNewTabButton(checkTabGroup: Bool = true) {
-        let tabBarVisible = tabBarView != nil
-            || titlebarAccessoryViewControllers.contains { isTabBar($0) }
-            || (checkTabGroup && tabGroup?.isTabBarVisible == true)
-        let hidden = !NewTabTitlebarAccessory.isShown(
-            hasTitlebar: styleMask.contains(.titled),
-            supported: supportsNewTabAccessory,
-            tabBarVisible: tabBarVisible)
-        if newTabAccessory.isHidden != hidden { newTabAccessory.isHidden = hidden }
-        newTabAccessory.view.isHidden = hidden
     }
 
     // MARK: Tab Key Equivalents
@@ -953,4 +913,52 @@ private func makeTabColorPaletteView(
     ))
     hostingView.frame.size = hostingView.intrinsicContentSize
     return hostingView
+}
+
+// MARK: - Inline Tab Title Editing
+
+extension TerminalWindow: TabTitleEditorDelegate {
+    func tabTitleEditor(
+        _ editor: TabTitleEditor,
+        canRenameTabFor targetWindow: NSWindow
+    ) -> Bool {
+        targetWindow.windowController is BaseTerminalController
+    }
+
+    func tabTitleEditor(
+        _ editor: TabTitleEditor,
+        titleFor targetWindow: NSWindow
+    ) -> String {
+        guard let targetController = targetWindow.windowController as? BaseTerminalController else {
+            return targetWindow.title
+        }
+
+        return targetController.titleOverride ?? targetWindow.title
+    }
+
+    func tabTitleEditor(
+        _ editor: TabTitleEditor,
+        didCommitTitle editedTitle: String,
+        for targetWindow: NSWindow
+    ) {
+        guard let targetController = targetWindow.windowController as? BaseTerminalController else { return }
+        targetController.titleOverride = editedTitle.isEmpty ? nil : editedTitle
+    }
+
+    func tabTitleEditor(
+        _ editor: TabTitleEditor,
+        performFallbackRenameFor targetWindow: NSWindow
+    ) {
+        guard let targetController = targetWindow.windowController as? BaseTerminalController else { return }
+        targetController.promptTabTitle()
+    }
+
+    func tabTitleEditor(_ editor: TabTitleEditor, didFinishEditing targetWindow: NSWindow) {
+        // After inline editing, the first responder is the window itself.
+        // Restore focus to the terminal surface so keyboard input works.
+        guard let controller = windowController as? BaseTerminalController,
+              let focusedSurface = controller.focusedSurface
+        else { return }
+        makeFirstResponder(focusedSurface)
+    }
 }

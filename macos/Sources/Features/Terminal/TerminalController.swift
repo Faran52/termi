@@ -211,11 +211,6 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
         // otherwise the accessory view doesn't matter.
         tabListenForFrame = window?.tabbedWindows?.count ?? 0 > 1
 
-        // The one-tab + hides while the group shows macOS's tab bar.
-        for case let window as TerminalWindow in window?.tabbedWindows ?? [window].compactMap({ $0 }) {
-            window.syncNewTabButton()
-        }
-
         if let windows = window?.tabbedWindows as? [TerminalWindow] {
             for (tab, window) in zip(1..., windows) {
                 // We need to clear any windows beyond this because they have had

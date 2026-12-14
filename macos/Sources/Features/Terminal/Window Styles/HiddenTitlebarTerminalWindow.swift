@@ -3,7 +3,6 @@ import AppKit
 class HiddenTitlebarTerminalWindow: TerminalWindow {
     // No titlebar, we don't support accessories.
     override var supportsUpdateAccessory: Bool { false }
-    override var supportsNewTabAccessory: Bool { false }
 
     override func awakeFromNib() {
         super.awakeFromNib()
