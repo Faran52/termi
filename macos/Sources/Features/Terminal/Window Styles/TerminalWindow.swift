@@ -249,11 +249,13 @@ class TerminalWindow: NSWindow {
             tabBarDidDisappear()
         }
         viewModel.isMainWindow = true
+        tab.attributedTitle = attributedTitle
     }
 
     override func resignMain() {
         super.resignMain()
         viewModel.isMainWindow = false
+        tab.attributedTitle = attributedTitle
     }
 
     @discardableResult
@@ -456,7 +458,10 @@ class TerminalWindow: NSWindow {
     // titlebar font and the tab colour (a dot in the colour before a title in
     // the colour). Nil keeps macOS's default tab title.
     var attributedTitle: NSAttributedString? {
-        let tabTitleColor = tabColor.displayColor
+        // Only the main window's tab is drawn as selected; macOS dims the others' titles.
+        let tabTitleColor = tabColor.displayColor.map {
+            TabTitleColor.color(for: $0, selected: isMainWindow || isKeyWindow)
+        }
         guard titlebarFont != nil || tabTitleColor != nil else { return nil }
 
         let font = titlebarFont ?? Self.defaultTabTitleFont
