@@ -91,7 +91,11 @@ final class TermiThemeTests: TermiCustomConfigCase {
             else { continue }
             let x = Int((frame.minX - topLeftFrame.minX) * scale + location.x)
             let y = Int((frame.minY - topLeftFrame.minY) * scale + location.y)
-            return NSBitmapImageRep(cgImage: cgImage).colorAt(x: x, y: y)
+            let color = NSBitmapImageRep(cgImage: cgImage).colorAt(x: x, y: y)
+            XCTContext.runActivity(
+                named: "Titlebar colour from display \"\(nsScreen.localizedName)\": luminance \(color?.luminance ?? -1)"
+            ) { _ in }
+            return color
         }
         return nil
     }
