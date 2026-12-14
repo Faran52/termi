@@ -10,8 +10,8 @@ import XCTest
 final class TermiMouseStateTests: TermiCustomConfigCase {
     // upstream #11276
     @MainActor func testSelectionFocusChange() async throws {
-        let app = XCUIApplication()
-        app.activate()
+        let app = try termiApplication()
+        app.launch()
         // Write dummy text to a temp file, cat it into the terminal, then clean up
         let lines = (1...200).map { "Line \($0): The quick brown fox jumps over the lazy dog. Lorem ipsum dolor sit amet, consectetur adipiscing elit." }
         let text = lines.joined(separator: "\n") + "\n"
@@ -50,7 +50,7 @@ final class TermiMouseStateTests: TermiCustomConfigCase {
 
     @MainActor func testSearchFocusState() async throws {
         let app = try termiApplication()
-        app.activate()
+        app.launch()
         XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 5), "New window should appear")
         app.typeKey("f", modifierFlags: .command)
 

@@ -19,7 +19,7 @@ final class TermiCommandPaletteTests: TermiCustomConfigCase {
             """
         )
         let app = try termiApplication()
-        app.activate()
+        app.launch()
 
         XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 5), "New window should appear")
 
@@ -76,7 +76,7 @@ final class TermiCommandPaletteTests: TermiCustomConfigCase {
 
     @MainActor func testSelectCommandWithMouse() async throws {
         let app = try termiApplication()
-        app.activate()
+        app.launch()
 
         XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 5), "New window should appear")
 
