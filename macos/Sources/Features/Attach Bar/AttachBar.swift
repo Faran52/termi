@@ -1,19 +1,21 @@
 import AppKit
 import SwiftUI
+import TermiKit
 
 /// The slim bar under each terminal: an Attach button that puts file paths into
-/// the prompt, and on the right the working directory, git branch and the update
-/// pill (focused pane only).
+/// the prompt, then chips for the git branch, the last command and (debug builds)
+/// DEBUG, and the update pill (focused pane only). Chips with nothing to show hide.
 struct AttachBar: View {
     let surfaceView: Termi.SurfaceView
 
     /// The window's last focused pane; it keeps that role while Termi is in the background.
     @Environment(\.termiLastFocusedSurface) private var lastFocusedSurface
 
-    @State private var branch: String?
+    @State private var repository: GitRepository?
+    @State private var dirty: Bool?
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 6) {
             Button(action: attach) {
                 Label("Attach", systemImage: "paperclip")
             }
@@ -22,15 +24,14 @@ struct AttachBar: View {
 
             Spacer(minLength: 12)
 
-            if let pwd = surfaceView.pwd {
-                Label(AttachBar.abbreviated(pwd), systemImage: "folder")
-                    .lineLimit(1)
-                    .truncationMode(.head)
-                    .help(pwd)
+            if let branch = AttachBarChips.branch(repository, dirty: dirty) {
+                BranchChip(branch: branch)
             }
-            if let branch {
-                Label(branch, systemImage: "arrow.triangle.branch")
-                    .lineLimit(1)
+            if let last = AttachBarChips.lastCommand(surfaceView.commandStatus.lastFinished) {
+                LastCommandChip(last: last)
+            }
+            if let tooltip = AttachBar.debugTooltip {
+                DebugChip(tooltip: tooltip)
             }
 
             // Update status sits at the bar's trailing end, like a status bar's
@@ -44,18 +45,49 @@ struct AttachBar: View {
         .labelStyle(AttachBar.CompactLabelStyle())
         .font(.callout)
         .foregroundStyle(.secondary)
-        .padding(.horizontal, 10)
+        .padding(.leading, 10)
+        .padding(.trailing, 6)
         .frame(height: 26)
-        .task(id: surfaceView.pwd) {
-            // Branches change without a cd (git switch), so keep checking.
-            while !Task.isCancelled {
-                branch = surfaceView.pwd.flatMap(AttachBar.gitBranch(at:))
-                try? await Task.sleep(for: .seconds(2))
-            }
+        .task(id: RefreshKey(pwd: surfaceView.pwd, lastFinished: surfaceView.commandStatus.lastFinished)) {
+            await refreshGitStatus()
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Attach bar")
     }
+
+    /// What restarts the git refresh: a new directory or a finished command.
+    private struct RefreshKey: Equatable {
+        var pwd: String?
+        var lastFinished: SurfaceCommandStatus.Finished?
+    }
+
+    /// Reads the branch every 2 s (a file read, off the main actor) since branches
+    /// change without a cd. The dirty check runs git, so it runs right away when the
+    /// directory changes or a command finishes, and otherwise at most every 10 s.
+    private func refreshGitStatus() async {
+        var maxAge: Duration = .zero
+        while !Task.isCancelled {
+            let pwd = surfaceView.pwd
+            let found = await Task.detached(priority: .utility) { pwd.flatMap(GitRepository.find(at:)) }.value
+            guard !Task.isCancelled else { return }
+            repository = found
+            if let root = found?.root {
+                let checked = await GitDirtyChecker.shared.isDirty(root: root, maxAge: maxAge)
+                guard !Task.isCancelled else { return }
+                dirty = checked
+            } else {
+                dirty = nil
+            }
+            maxAge = .seconds(10)
+            try? await Task.sleep(for: .seconds(2))
+        }
+    }
+
+    /// The DEBUG chip's tooltip, nil in release builds (no chip).
+    static let debugTooltip: String? = AttachBarChips.debugTooltip(
+        isDebug: Termi.info.mode == TERMI_BUILD_MODE_DEBUG,
+        isReleaseSafe: Termi.info.mode == TERMI_BUILD_MODE_RELEASE_SAFE,
+        bundleIdentifier: Bundle.main.bundleIdentifier)
 
     /// Lets the user pick files and folders, then pastes their shell-escaped
     /// paths into the prompt. Pasting (not typing) keeps paste protection.
@@ -81,48 +113,6 @@ struct AttachBar: View {
             panel.beginSheetModal(for: window, completionHandler: insert)
         } else {
             insert(panel.runModal())
-        }
-    }
-
-    /// The path with the home directory shown as ~.
-    static func abbreviated(_ path: String) -> String {
-        let home = FileManager.default.homeDirectoryForCurrentUser.path
-        if path == home { return "~" }
-        if path.hasPrefix(home + "/") { return "~" + path.dropFirst(home.count) }
-        return path
-    }
-
-    /// The current git branch for a directory (or the short commit when HEAD is
-    /// detached), read from .git/HEAD without running git. Nil outside a repo.
-    static func gitBranch(at path: String) -> String? {
-        let fileManager = FileManager.default
-        var directory = URL(filePath: path, directoryHint: .isDirectory).standardizedFileURL
-        while true {
-            let dotGit = directory.appending(path: ".git")
-            var isDirectory: ObjCBool = false
-            if fileManager.fileExists(atPath: dotGit.path, isDirectory: &isDirectory) {
-                var gitDir = dotGit
-                if !isDirectory.boolValue {
-                    // Worktrees and submodules: ".git" is a file with "gitdir: <path>".
-                    guard let contents = try? String(contentsOf: dotGit, encoding: .utf8),
-                          let line = contents.split(separator: "\n").first,
-                          line.hasPrefix("gitdir: ") else { return nil }
-                    let target = String(line.dropFirst("gitdir: ".count))
-                    gitDir = target.hasPrefix("/")
-                        ? URL(filePath: target, directoryHint: .isDirectory)
-                        : directory.appending(path: target, directoryHint: .isDirectory)
-                }
-                guard let head = try? String(contentsOf: gitDir.appending(path: "HEAD"), encoding: .utf8)
-                else { return nil }
-                let trimmed = head.trimmingCharacters(in: .whitespacesAndNewlines)
-                if trimmed.hasPrefix("ref: refs/heads/") {
-                    return String(trimmed.dropFirst("ref: refs/heads/".count))
-                }
-                return trimmed.isEmpty ? nil : String(trimmed.prefix(7))
-            }
-            let parent = directory.deletingLastPathComponent()
-            if parent.path == directory.path { return nil }
-            directory = parent
         }
     }
 

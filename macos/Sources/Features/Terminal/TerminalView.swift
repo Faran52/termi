@@ -75,9 +75,9 @@ struct TerminalView<ViewModel: TerminalViewModel>: View {
         case .ready:
             ZStack {
                 VStack(spacing: 0) {
-                    // If we're running in debug mode we show a warning so that users
-                    // know that performance will be degraded.
-                    if Termi.info.mode == TERMI_BUILD_MODE_DEBUG || Termi.info.mode == TERMI_BUILD_MODE_RELEASE_SAFE {
+                    // Debug builds say so, since performance is degraded: a DEBUG chip
+                    // in each pane's attach bar, or this banner when the bar is off.
+                    if AttachBar.debugTooltip != nil && !termi.config.macosAttachBar {
                         DebugBuildWarningView()
                     }
 
