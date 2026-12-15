@@ -1,4 +1,5 @@
 const std = @import("std");
+const configpkg = @import("../config.zig");
 const terminal = @import("../terminal/main.zig");
 
 /// Available cursor styles for drawing that renderers must support.
@@ -65,6 +66,32 @@ pub fn style(
 
     // Otherwise, we use whatever style the terminal wants.
     return .fromTerminal(state.cursor.visual_style);
+}
+
+/// Resolve a cursor color setting for the cell under the cursor, which has
+/// the given style.
+pub fn color(
+    setting: configpkg.Config.TerminalColor,
+    state: *const terminal.RenderState,
+    cell_style: terminal.Style,
+    bold: ?terminal.Style.BoldColor,
+) terminal.color.RGB {
+    const fg = cell_style.fg(.{
+        .default = state.colors.foreground,
+        .palette = &state.colors.palette,
+        .bold = bold,
+    });
+    const bg = cell_style.bg(
+        &state.cursor.cell,
+        &state.colors.palette,
+    ) orelse state.colors.background;
+
+    // If the cell is reversed, use the opposite cell color instead.
+    return switch (setting) {
+        .color => |v| v.toTerminalRGB(),
+        .@"cell-foreground" => if (cell_style.flags.inverse) bg else fg,
+        .@"cell-background" => if (cell_style.flags.inverse) fg else bg,
+    };
 }
 
 test "cursor: default uses configured style" {

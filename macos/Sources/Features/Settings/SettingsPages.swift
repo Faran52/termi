@@ -21,6 +21,8 @@ struct AppearancePage: View {
                       choices: [("block", "Block"), ("bar", "Bar"), ("underline", "Underline"),
                                 ("block_hollow", "Hollow block")])
             ToggleRow(model: model, label: "Cursor blinks", key: "cursor-style-blink", default: true)
+            ToggleRow(model: model, label: "Smooth movement", key: "cursor-smooth-movement", default: true)
+            ToggleRow(model: model, label: "Smooth blinking", key: "cursor-smooth-blink", default: false)
         }
         SettingsGroup("Splits") {
             SliderRow(model: model, label: "Dim inactive panes", key: "unfocused-split-opacity",

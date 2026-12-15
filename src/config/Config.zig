@@ -874,6 +874,24 @@ palette: Palette = .{},
 ///   * `false`
 @"cursor-style-blink": ?bool = null,
 
+/// Glide the cursor to its new position instead of jumping there. Only the
+/// drawing is animated; typing is not delayed. The cursor still jumps when the
+/// screen scrolls, resizes or is replaced, and when it was hidden.
+///
+/// This has no effect while Reduce Motion is on in System Settings.
+///
+/// This can be changed at runtime and will affect all open terminals.
+@"cursor-smooth-movement": bool = true,
+
+/// Fade the cursor in and out when it blinks instead of switching it on and
+/// off. This uses slightly more power, because each fade redraws the terminal.
+/// It has no effect on a cursor that doesn't blink; see `cursor-style-blink`.
+///
+/// This has no effect while Reduce Motion is on in System Settings.
+///
+/// This can be changed at runtime and will affect all open terminals.
+@"cursor-smooth-blink": bool = false,
+
 /// The color of the text under the cursor. If this is not set, a default will
 /// be chosen.
 /// Specified as either hex (`#RRGGBB` or `RRGGBB`) or a named X11 color.

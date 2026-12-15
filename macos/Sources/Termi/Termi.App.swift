@@ -120,6 +120,13 @@ extension Termi {
             observers.observe(NSApplication.didResignActiveNotification) { [weak self] _ in
                 self?.applicationDidChangeActive(false)
             }
+            // The engine reads Reduce Motion when a config is applied.
+            observers.observe(
+                NSWorkspace.accessibilityDisplayOptionsDidChangeNotification,
+                center: NSWorkspace.shared.notificationCenter
+            ) { [weak self] _ in
+                self?.reloadConfig(soft: true)
+            }
             self.readiness = .ready
         }
 

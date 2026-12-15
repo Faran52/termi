@@ -13,6 +13,7 @@ const renderer = @import("../renderer.zig");
 const math = @import("../math.zig");
 const link = @import("link.zig");
 const cellpkg = @import("cell.zig");
+const CursorAnimation = @import("CursorAnimation.zig");
 const noMinContrast = cellpkg.noMinContrast;
 const constraintWidth = cellpkg.constraintWidth;
 const isCovering = cellpkg.isCovering;
@@ -272,6 +273,9 @@ pub fn Renderer(comptime GraphicsAPI: type) type {
 
         /// The render state we update per loop.
         terminal_state: terminal.RenderState = .empty,
+
+        /// Where and how opaque the cursor is drawn while it animates.
+        cursor_animation: CursorAnimation = .{},
 
         /// The number of frames since the last terminal state reset.
         /// We reset the terminal state after ~100,000 frames (about 10 to
@@ -595,6 +599,8 @@ pub fn Renderer(comptime GraphicsAPI: type) type {
             cursor_color: ?configpkg.Config.TerminalColor,
             cursor_opacity: f64,
             cursor_text: ?configpkg.Config.TerminalColor,
+            cursor_smooth_movement: bool,
+            cursor_smooth_blink: bool,
             background: terminal.color.RGB,
             background_opacity: f64,
             background_opacity_cells: bool,
@@ -656,6 +662,8 @@ pub fn Renderer(comptime GraphicsAPI: type) type {
                     config.link.links.items,
                 );
 
+                const reduce_motion = os.macos.shouldReduceMotion();
+
                 return .{
                     .background_opacity = @max(0, @min(1, config.@"background-opacity")),
                     .background_opacity_cells = config.@"background-opacity-cells",
@@ -668,6 +676,8 @@ pub fn Renderer(comptime GraphicsAPI: type) type {
                     .cursor_color = config.@"cursor-color",
                     .cursor_text = config.@"cursor-text",
                     .cursor_opacity = @max(0, @min(1, config.@"cursor-opacity")),
+                    .cursor_smooth_movement = config.@"cursor-smooth-movement" and !reduce_motion,
+                    .cursor_smooth_blink = config.@"cursor-smooth-blink" and !reduce_motion,
 
                     .background = config.background.toTerminalRGB(),
                     .foreground = config.foreground.toTerminalRGB(),
@@ -782,6 +792,8 @@ pub fn Renderer(comptime GraphicsAPI: type) type {
                         .use_linear_blending = options.config.blending.isLinear(),
                         .use_linear_correction = options.config.blending == .@"linear-corrected",
                     },
+                    .cursor_offset = .{ 0, 0 },
+                    .cursor_opacity = 1,
                 },
                 .custom_shader_uniforms = .{
                     .resolution = .{ 0, 0, 1 },
@@ -1125,19 +1137,20 @@ pub fn Renderer(comptime GraphicsAPI: type) type {
         };
 
         /// The soonest animation wake this renderer needs, if any:
-        /// custom shader animation wants continuous draw-only wakes
-        /// at draw_interval_ms while active, and a running Kitty
+        /// custom shader and cursor animations want continuous draw-only
+        /// wakes at draw_interval_ms while active, and a running Kitty
         /// graphics animation wants an update wake when its next
         /// frame is due. The renderer thread drives its animation
         /// timer off this, re-querying after every wake.
         ///
         /// Must be called on the render thread.
         pub fn animationWake(self: *const Self) ?AnimationWake {
-            // Custom shaders animate by redrawing on a fixed cadence,
-            // gated by configuration and focus.
-            const shader_delay: ?u64 = shader: {
-                if (!self.has_custom_shaders) break :shader null;
-                break :shader switch (self.config.custom_shader_animation) {
+            // The cursor and custom shaders animate by redrawing on a fixed
+            // cadence, shaders gated by configuration and focus.
+            const draw_delay: ?u64 = draw: {
+                if (self.cursor_animation.isActive()) break :draw draw_interval_ms;
+                if (!self.has_custom_shaders) break :draw null;
+                break :draw switch (self.config.custom_shader_animation) {
                     .false => null,
                     .always => draw_interval_ms,
                     .true => if (self.focused) draw_interval_ms else null,
@@ -1163,12 +1176,12 @@ pub fn Renderer(comptime GraphicsAPI: type) type {
 
             // An update wake includes a draw, so it wins ties.
             if (kitty_delay) |k| {
-                if (shader_delay == null or k <= shader_delay.?) {
+                if (draw_delay == null or k <= draw_delay.?) {
                     return .{ .delay_ms = k, .kind = .update };
                 }
             }
 
-            if (shader_delay) |s| return .{ .delay_ms = s, .kind = .draw };
+            if (draw_delay) |s| return .{ .delay_ms = s, .kind = .draw };
 
             return null;
         }
@@ -1651,7 +1664,9 @@ pub fn Renderer(comptime GraphicsAPI: type) type {
                     renderer.cursorStyle(&self.terminal_state, .{
                         .preedit = critical.preedit != null,
                         .focused = self.focused,
-                        .blink_visible = cursor_blink_visible,
+                        // A smooth blink fades the cursor out instead.
+                        .blink_visible = cursor_blink_visible or
+                            self.config.cursor_smooth_blink,
                     }),
                     &critical.links,
                 ) catch |err| {
@@ -1661,6 +1676,7 @@ pub fn Renderer(comptime GraphicsAPI: type) type {
                     comptime assert(@TypeOf(err) == error{OutOfMemory});
                     log.warn("error rebuilding GPU cells err={}", .{err});
                 };
+                self.updateCursorAnimation(cursor_blink_visible);
 
                 // The scrollbar is only emitted during draws so we also
                 // check the scrollbar cache here and update if needed.
@@ -1871,6 +1887,14 @@ pub fn Renderer(comptime GraphicsAPI: type) type {
 
             // Update per-frame custom shader uniforms.
             try self.updateCustomShaderUniformsForFrame();
+
+            // Place the cursor for this frame, on whole pixels so it's sharp.
+            const cursor_frame = self.cursor_animation.frame(.now(global.io(), .awake));
+            self.uniforms.cursor_offset = .{
+                @round(cursor_frame.offset[0] * self.uniforms.cell_size[0]),
+                @round(cursor_frame.offset[1] * self.uniforms.cell_size[1]),
+            };
+            self.uniforms.cursor_opacity = cursor_frame.opacity;
 
             // Setup our frame data
             try frame.uniforms.sync(&.{self.uniforms});
@@ -2790,35 +2814,8 @@ pub fn Renderer(comptime GraphicsAPI: type) type {
                     if (state.colors.cursor) |v| break :cursor_color v;
 
                     // Use our configured color if specified
-                    if (self.config.cursor_color) |v| switch (v) {
-                        .color => |color| break :cursor_color color.toTerminalRGB(),
-
-                        inline .@"cell-foreground",
-                        .@"cell-background",
-                        => |_, tag| {
-                            const fg_style = cursor_style.fg(.{
-                                .default = state.colors.foreground,
-                                .palette = &state.colors.palette,
-                                .bold = self.config.bold_color,
-                            });
-                            const bg_style = cursor_style.bg(
-                                &state.cursor.cell,
-                                &state.colors.palette,
-                            ) orelse state.colors.background;
-
-                            break :cursor_color switch (tag) {
-                                .color => unreachable,
-                                .@"cell-foreground" => if (cursor_style.flags.inverse)
-                                    bg_style
-                                else
-                                    fg_style,
-                                .@"cell-background" => if (cursor_style.flags.inverse)
-                                    fg_style
-                                else
-                                    bg_style,
-                            };
-                        },
-                    };
+                    if (self.config.cursor_color) |v|
+                        break :cursor_color renderer.cursorColor(v, state, cursor_style, self.config.bold_color);
 
                     break :cursor_color state.colors.foreground;
                 };
@@ -2849,37 +2846,12 @@ pub fn Renderer(comptime GraphicsAPI: type) type {
                         .wide, .spacer_tail => true,
                     };
 
-                    const uniform_color = if (self.config.cursor_text) |txt| blk: {
-                        // If cursor-text is set, then compute the correct color.
-                        // Otherwise, use the background color.
-                        if (txt == .color) {
-                            // Use the color set by cursor-text, if any.
-                            break :blk txt.color.toTerminalRGB();
-                        }
-
-                        const fg_style = cursor_style.fg(.{
-                            .default = state.colors.foreground,
-                            .palette = &state.colors.palette,
-                            .bold = self.config.bold_color,
-                        });
-                        const bg_style = cursor_style.bg(
-                            &state.cursor.cell,
-                            &state.colors.palette,
-                        ) orelse state.colors.background;
-
-                        break :blk switch (txt) {
-                            // If the cell is reversed, use the opposite cell color instead.
-                            .@"cell-foreground" => if (cursor_style.flags.inverse)
-                                bg_style
-                            else
-                                fg_style,
-                            .@"cell-background" => if (cursor_style.flags.inverse)
-                                fg_style
-                            else
-                                bg_style,
-                            else => unreachable,
-                        };
-                    } else state.colors.background;
+                    // If cursor-text is set, use it. Otherwise, use the
+                    // background color.
+                    const uniform_color = if (self.config.cursor_text) |txt|
+                        renderer.cursorColor(txt, state, cursor_style, self.config.bold_color)
+                    else
+                        state.colors.background;
 
                     self.uniforms.cursor_color = .{
                         uniform_color.r,
@@ -3531,6 +3503,31 @@ pub fn Renderer(comptime GraphicsAPI: type) type {
                     @intCast(render.glyph.offset_x + shaper_cell.x_offset),
                     @intCast(render.glyph.offset_y + shaper_cell.y_offset),
                 },
+            });
+        }
+
+        /// Tell the cursor animation where the rebuilt cells put the cursor.
+        ///
+        /// Caller must hold the draw mutex.
+        fn updateCursorAnimation(self: *Self, blink_visible: bool) void {
+            const cursor = &self.terminal_state.cursor;
+            const now: std.Io.Timestamp = .now(global.io(), .awake);
+            const glyph = self.cells.getCursorGlyph() orelse {
+                self.cursor_animation.update(now, null);
+                return;
+            };
+
+            // The lock and the unfocused cursor neither glide nor blink.
+            const animates = self.focused and !cursor.password_input;
+            self.cursor_animation.update(now, .{
+                .pos = glyph.grid_pos,
+                .shown = !animates or !cursor.blinking or blink_visible,
+                // A full redraw means that the screen scrolled, resized or
+                // was replaced, so the old position means nothing in it.
+                .smooth_movement = animates and
+                    self.config.cursor_smooth_movement and
+                    self.terminal_state.dirty != .full,
+                .smooth_blink = animates and self.config.cursor_smooth_blink,
             });
         }
 

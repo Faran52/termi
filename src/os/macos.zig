@@ -16,6 +16,16 @@ pub fn isAtLeastVersion(major: i64, minor: i64, patch: i64) bool {
     });
 }
 
+/// True if the user turned on Reduce Motion in System Settings. Call this on
+/// the main thread. False if AppKit isn't loaded, as in command-line tools.
+pub fn shouldReduceMotion() bool {
+    comptime assert(builtin.target.os.tag.isDarwin());
+
+    const NSWorkspace = objc.getClass("NSWorkspace") orelse return false;
+    const workspace = NSWorkspace.msgSend(objc.Object, objc.sel("sharedWorkspace"), .{});
+    return workspace.msgSend(bool, objc.sel("accessibilityDisplayShouldReduceMotion"), .{});
+}
+
 pub const AppSupportDirError = Allocator.Error || error{AppleAPIFailed};
 
 /// Return the path to the application support directory for Termi

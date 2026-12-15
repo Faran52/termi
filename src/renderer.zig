@@ -30,6 +30,7 @@ pub const ScreenSize = size.ScreenSize;
 pub const GridSize = size.GridSize;
 pub const Padding = size.Padding;
 pub const cursorStyle = cursor.style;
+pub const cursorColor = cursor.color;
 pub const lib = @import("lib/main.zig");
 
 /// The implementation to use for the renderer. This is comptime chosen
@@ -51,6 +52,7 @@ test {
     _ = Renderer;
 
     _ = cursor;
+    _ = @import("renderer/CursorAnimation.zig");
     _ = message;
     _ = shadertoy;
     _ = size;

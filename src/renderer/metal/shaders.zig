@@ -254,6 +254,14 @@ pub const Uniforms = extern struct {
         use_linear_correction: bool align(1) = false,
     },
 
+    /// Distance in pixels from the cursor's cell to where it's drawn,
+    /// while it glides to a new cell.
+    cursor_offset: [2]f32 align(8),
+
+    /// Opacity of the cursor's blink, from 0 to 1. This is on top of
+    /// the opacity in the cursor glyph's color.
+    cursor_opacity: f32 align(4),
+
     const PaddingExtend = packed struct(u8) {
         left: bool = false,
         right: bool = false,

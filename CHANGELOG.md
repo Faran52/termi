@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **The cursor glides to its new position.** Only the drawing is animated, so typing isn't delayed. It still jumps when
+  the screen scrolls or is replaced. Turn it off with Smooth movement under Appearance in Settings, or
+  `cursor-smooth-movement`.
+- **The cursor can fade as it blinks.** Off by default, because each fade uses a little more power. Turn it on with
+  Smooth blinking, or `cursor-smooth-blink`. Both settings do nothing while Reduce Motion is on in System Settings.
+
 ## 0.2.1
 
 ### Added

@@ -24,6 +24,8 @@ struct Uniforms {
   bool use_display_p3;
   bool use_linear_blending;
   bool use_linear_correction;
+  float2 cursor_offset;
+  float cursor_opacity;
 };
 
 //-------------------------------------------------------------------
@@ -550,7 +552,10 @@ struct CellTextVertexOut {
   uint8_t atlas [[flat]];
   float4 color [[flat]];
   float4 bg_color [[flat]];
+  float4 cursor_color [[flat]];
+  bool is_cursor_glyph [[flat]];
   float2 tex_coord;
+  float2 cursor_pos;
 };
 
 vertex CellTextVertexOut cell_text_vertex(
@@ -617,6 +622,11 @@ vertex CellTextVertexOut cell_text_vertex(
   // Calculate the final position of the cell which uses our glyph size
   // and glyph offset to create the correct bounding box for the glyph.
   cell_pos = cell_pos + size * corner + offset;
+
+  // The cursor is drawn away from its cell while it glides there.
+  bool is_cursor_glyph = (in.bools & IS_CURSOR_GLYPH) != 0;
+  if (is_cursor_glyph) cell_pos += uniforms.cursor_offset;
+
   out.position =
       uniforms.projection_matrix * float4(cell_pos.x, cell_pos.y, 0.0f, 1.0f);
 
@@ -655,22 +665,16 @@ vertex CellTextVertexOut cell_text_vertex(
     out.color = contrasted_color(uniforms.min_contrast, out.color, out.bg_color);
   }
 
-  // Check if current position is under cursor (including wide cursor)
-  bool is_cursor_pos = (
-      in.grid_pos.x == uniforms.cursor_pos.x ||
-      uniforms.cursor_wide &&
-        in.grid_pos.x == uniforms.cursor_pos.x + 1
-    ) && in.grid_pos.y == uniforms.cursor_pos.y;
-
-  // If this cell is the cursor cell, but we're not processing
-  // the cursor glyph itself, then we need to change the color.
-  if ((in.bools & IS_CURSOR_GLYPH) == 0 && is_cursor_pos) {
-    out.color = load_color(
-      uniforms.cursor_color,
-      uniforms.use_display_p3,
-      true
-    );
-  }
+  // The fragment shader recolors the parts of text that are under a block
+  // cursor, so it needs the position relative to where the cursor is drawn.
+  out.cursor_pos = cell_pos -
+      (uniforms.cell_size * float2(uniforms.cursor_pos) + uniforms.cursor_offset);
+  out.cursor_color = load_color(
+    uniforms.cursor_color,
+    uniforms.use_display_p3,
+    true
+  );
+  out.is_cursor_glyph = is_cursor_glyph;
 
   return out;
 }
@@ -692,6 +696,16 @@ fragment float4 cell_text_fragment(
     case ATLAS_GRAYSCALE: {
       // Our input color is always linear.
       float4 color = in.color;
+
+      // Text under a block cursor takes the cursor's text color, as far as
+      // the cursor covers it. There is no block cursor if its position is
+      // off the grid.
+      float2 cursor_size = uniforms.cell_size;
+      if (uniforms.cursor_wide) cursor_size.x *= 2.0;
+      if (!in.is_cursor_glyph &&
+          all(in.cursor_pos >= 0.0) && all(in.cursor_pos < cursor_size)) {
+        color = mix(color, in.cursor_color, uniforms.cursor_opacity);
+      }
 
       // If we're not doing linear blending, then we need to
       // re-apply the gamma encoding to our color manually.
@@ -735,6 +749,9 @@ fragment float4 cell_text_fragment(
       // Since we use premultiplied alpha, this is
       // the correct way to apply the mask.
       color *= a;
+
+      // Fade the cursor as it blinks.
+      if (in.is_cursor_glyph) color *= uniforms.cursor_opacity;
 
       return color;
     }
