@@ -967,7 +967,12 @@ extension Termi.App {
         }
 
         center.getNotificationSettings { settings in
-            guard settings.authorizationStatus == .authorized else { return }
+            guard settings.authorizationStatus == .authorized else {
+                if settings.authorizationStatus == .denied {
+                    Task { @MainActor in NotificationPermissionAlert.showOnce() }
+                }
+                return
+            }
             // The settings callback runs off the main thread.
             Task { @MainActor in
                 surfaceView.showUserNotification(

@@ -228,6 +228,17 @@ class AppDelegate: NSObject,
         // Store our start time
         applicationLaunchTime = ProcessInfo.processInfo.systemUptime
 
+        // Ask for notification permission now, not on the first notification:
+        // asked from inside a notification, macOS may never show the prompt and
+        // the notification is dropped. macOS only prompts while undecided.
+        if termi.config.desktopNotifications {
+            UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { _, error in
+                if let error {
+                    Self.logger.warning("Error requesting notification authorization: \(error, privacy: .public)")
+                }
+            }
+        }
+
         // Check if secure input was enabled when we last quit.
         if UserDefaults.termi.bool(forKey: "SecureInput") != SecureInput.shared.enabled {
             toggleSecureInput(self)

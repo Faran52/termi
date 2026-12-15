@@ -10,6 +10,12 @@
   default, with a switch each under Input in Settings, or `no-autosuggestions` and `no-fzf` in
   `shell-integration-features`. If your own zsh setup already loads them, Termi's copies step aside.
 
+### Fixed
+
+- **Notifications from programs in the terminal now reach you.** Termi asks for notification permission when it starts.
+  Before, macOS could skip the prompt and Termi dropped every notification without a word. If notifications are turned
+  off for Termi, it now says so once and offers to open System Settings.
+
 ## 0.2.0
 
 The first public release. Termi runs on macOS 26 or later, on Apple Silicon only. Builds are ad-hoc signed and not

@@ -195,6 +195,14 @@ extension Termi {
             return v
         }
 
+        var desktopNotifications: Bool {
+            guard let config = self.config else { return true }
+            var v = true
+            let key = "desktop-notifications"
+            _ = termi_config_get(config, &v, key, UInt(key.lengthOfBytes(using: .utf8)))
+            return v
+        }
+
         var shouldQuitAfterLastWindowClosed: Bool {
             guard let config = self.config else { return true }
             var v = false
