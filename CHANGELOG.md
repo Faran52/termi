@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.1
+
+### Added
+
+- **History suggestions and fzf lists in zsh, with nothing to install.** As you type, a dimmed suggestion from your
+  history appears; the right arrow accepts it (zsh-autosuggestions). Ctrl+R lists your history, Ctrl+T lists files and
+  Alt+C lists folders, with Alt from the Option key set to act as Alt (fzf 0.76.0, inside Termi.app). Both are on by
+  default, with a switch each under Input in Settings, or `no-autosuggestions` and `no-fzf` in
+  `shell-integration-features`. If your own zsh setup already loads them, Termi's copies step aside.
+
 ## 0.2.0
 
 The first public release. Termi runs on macOS 26 or later, on Apple Silicon only. Builds are ad-hoc signed and not

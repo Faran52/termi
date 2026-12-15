@@ -19,6 +19,8 @@ Requires macOS 26 or later on Apple Silicon.
 - **A Markdown viewer.** Cmd-click a Markdown file path to open it rendered beside the terminal. It reloads when the
   file changes.
 - **Updates in the app.** Release builds check for new versions and offer them in the bottom bar.
+- **History suggestions and fzf in zsh.** A dimmed suggestion from your history as you type, and fzf lists on
+  Ctrl+R, Ctrl+T and Alt+C. Both come with Termi, each with a switch in Settings, and step aside if your setup loads them.
 
 ![Coloured tabs with activity marks](docs/screenshots/tabs.png)
 

@@ -22,6 +22,9 @@ Requiere macOS 26 o posterior en Apple Silicon.
   Se recarga cuando el archivo cambia.
 - **Actualizaciones en la app.** Las versiones de lanzamiento buscan nuevas versiones y las ofrecen en la barra
   inferior.
+- **Sugerencias del historial y fzf en zsh.** Una sugerencia atenuada de tu historial mientras escribes, y listas de
+  fzf con Ctrl+R, Ctrl+T y Alt+C. Ambas vienen con Termi, cada una con su interruptor en Ajustes, y se apartan si tu
+  configuración ya las carga.
 
 ![Pestañas de colores con marcas de actividad](docs/screenshots/tabs.png)
 
