@@ -151,6 +151,14 @@ struct InputPage: View {
                       choices: [("ask", "Ask"), ("allow", "Allow"), ("deny", "Deny")],
                       note: "Requests from programs in the terminal (OSC 52)")
         }
+        SettingsGroup("zsh",
+                      footer: "Both come with Termi and apply to new shells. Each steps aside when your own " +
+                          "zsh setup already loads it.") {
+            ShellFeatureRow(model: model, label: "History suggestions", feature: "autosuggestions", default: true,
+                            note: "A dimmed suggestion as you type; the right arrow accepts it")
+            ShellFeatureRow(model: model, label: "fzf lists", feature: "fzf", default: true,
+                            note: "Ctrl+R history, Ctrl+T files, Alt+C folders")
+        }
     }
 }
 

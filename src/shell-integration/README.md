@@ -114,3 +114,12 @@ fi
 ```
 
 Shell integration requires Zsh 5.1+.
+
+The `autosuggestions` and `fzf` features load bundled copies of
+[zsh-autosuggestions](https://github.com/zsh-users/zsh-autosuggestions) (v0.7.1,
+vendored in `zsh/zsh-autosuggestions`, MIT) and fzf's own zsh integration
+(`fzf --zsh`, run with the fzf in `Termi.app/Contents/Helpers`). They load in
+the deferred init, after `.zshrc`, and each one steps aside when the user's
+setup has loaded it already (`_zsh_autosuggest_start` exists, fzf's widgets
+exist, or Ctrl+R is bound to something other than the zsh default). The bundled
+fzf is added to the end of `PATH` only when no other `fzf` is on it.

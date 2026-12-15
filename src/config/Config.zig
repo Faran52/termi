@@ -2829,6 +2829,15 @@ keybind: Keybinds = .{},
 ///     This is particularly useful on macOS where PATH is often overridden by
 ///     system scripts. The directory is only added if not already present.
 ///
+///   * `autosuggestions` - zsh only. Show a dimmed suggestion from your history
+///     as you type; the right arrow key accepts it. Uses the zsh-autosuggestions
+///     plugin bundled with Termi, and steps aside if your own setup loads it.
+///
+///   * `fzf` - zsh only. Ctrl+R lists your history, Ctrl+T lists files and
+///     Alt+C lists folders to change to (Alt needs `macos-option-as-alt`),
+///     using the fzf bundled with Termi. Steps aside if your own setup loads
+///     fzf's key bindings or binds Ctrl+R to something else.
+///
 /// SSH features work independently and can be combined for optimal experience:
 /// when both `ssh-env` and `ssh-terminfo` are enabled, Termi will install its
 /// terminfo on remote hosts and use `xterm-termi` as TERM, falling back to
@@ -8425,6 +8434,8 @@ pub const ShellIntegrationFeatures = packed struct {
     @"ssh-env": bool = false,
     @"ssh-terminfo": bool = false,
     path: bool = true,
+    autosuggestions: bool = true,
+    fzf: bool = true,
 };
 
 /// See vt-xt-checksum-extension
@@ -10635,6 +10646,55 @@ test "theme specifying light/dark sets theme usage in conditional state" {
 
         try testing.expect(cfg.@"window-theme" == .system);
         try testing.expect(cfg._conditional_set.contains(.theme));
+    }
+}
+
+test "shell-integration-features: autosuggestions and fzf" {
+    const testing = std.testing;
+    const alloc = testing.allocator;
+
+    // Both are on by default.
+    {
+        var cfg = try Config.default(alloc);
+        defer cfg.deinit();
+        try testing.expect(cfg.@"shell-integration-features".autosuggestions);
+        try testing.expect(cfg.@"shell-integration-features".fzf);
+    }
+
+    // Each has its own switch, and the other features keep their defaults.
+    {
+        var cfg = try Config.default(alloc);
+        defer cfg.deinit();
+        var it: TestIterator = .{ .data = &.{
+            "--shell-integration-features=no-fzf",
+        } };
+        try cfg.loadIter(alloc, &it);
+        try testing.expect(cfg.@"shell-integration-features".autosuggestions);
+        try testing.expect(!cfg.@"shell-integration-features".fzf);
+        try testing.expect(cfg.@"shell-integration-features".cursor);
+    }
+    {
+        var cfg = try Config.default(alloc);
+        defer cfg.deinit();
+        var it: TestIterator = .{ .data = &.{
+            "--shell-integration-features=no-autosuggestions,sudo",
+        } };
+        try cfg.loadIter(alloc, &it);
+        try testing.expect(!cfg.@"shell-integration-features".autosuggestions);
+        try testing.expect(cfg.@"shell-integration-features".fzf);
+        try testing.expect(cfg.@"shell-integration-features".sudo);
+    }
+
+    // `false` turns both off with the rest.
+    {
+        var cfg = try Config.default(alloc);
+        defer cfg.deinit();
+        var it: TestIterator = .{ .data = &.{
+            "--shell-integration-features=false",
+        } };
+        try cfg.loadIter(alloc, &it);
+        try testing.expect(!cfg.@"shell-integration-features".autosuggestions);
+        try testing.expect(!cfg.@"shell-integration-features".fzf);
     }
 }
 

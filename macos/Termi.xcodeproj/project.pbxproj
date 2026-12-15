@@ -292,6 +292,7 @@
 				A5B3052E299BEAAA0047F10C /* Frameworks */,
 				A5B3052F299BEAAA0047F10C /* Resources */,
 				819324572F24E74E00A9ED8F /* Copy DockTilePlugin */,
+				D7F2A1B42FE1C00000A1F2B3 /* Copy fzf */,
 			);
 			buildRules = (
 			);
@@ -408,6 +409,26 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		D7F2A1B42FE1C00000A1F2B3 /* Copy fzf */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Copy fzf";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# fzf for the zsh integration. dist/fzf/fetch.sh downloads it to zig-out/helpers;\n# without it Termi builds without fzf. It is signed here, before Xcode seals the app.\nsrc=\"${SRCROOT}/../zig-out/helpers/fzf\"\ndst=\"${TARGET_BUILD_DIR}/${CONTENTS_FOLDER_PATH}/Helpers\"\nif [ ! -f \"$src\" ]; then\n  echo \"note: no fzf at $src, building without it (run dist/fzf/fetch.sh)\"\n  exit 0\nfi\nmkdir -p \"$dst\"\nditto \"$src\" \"$dst/fzf\"\nif [ \"${CODE_SIGNING_ALLOWED}\" = \"YES\" ]; then\n  codesign --force --sign \"${EXPANDED_CODE_SIGN_IDENTITY:--}\" --options runtime \"$dst/fzf\"\nfi\n";
+			showEnvVarsInLog = 0;
+		};
 		FC501E0B2F46B410007AE49D /* Run SwiftLint */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;

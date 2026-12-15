@@ -1,0 +1,77 @@
+# Tests every push to termi: the Zig tests, the engine and app built the way
+# release.yml builds them (with fzf), the Xcode unit tests (not the UI tests),
+# the app bundle's contents and signature, and a zsh smoke test of the
+# bundled autosuggestions and fzf.
+name: CI
+
+on:
+  push:
+    branches: [termi]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  ZIG_VERSION: 0.17.1
+
+jobs:
+  test:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # build number = commit count
+
+      - name: Select the newest Xcode
+        run: |
+          xcode=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
+
+      - name: Install Zig and gettext
+        run: |
+          curl -fsSL "https://ziglang.org/download/$ZIG_VERSION/zig-aarch64-macos-$ZIG_VERSION.tar.xz" | tar -xJ -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/zig-aarch64-macos-$ZIG_VERSION" >> "$GITHUB_PATH"
+          brew install gettext
+
+      - name: Zig tests
+        run: zig build test
+
+      - name: Build the engine
+        run: |
+          zig build -Doptimize=ReleaseFast -Demit-macos-app=false
+          mkdir -p zig-out/share/man
+
+      - name: Fetch fzf
+        run: dist/fzf/fetch.sh
+
+      - name: Build the app
+        run: |
+          cd macos
+          xcodebuild -resolvePackageDependencies -scheme Termi
+          xcodebuild -scheme Termi -configuration ReleaseLocal SYMROOT="$PWD/build" -arch arm64 \
+            CURRENT_PROJECT_VERSION="$(git rev-list --count HEAD)" > xcodebuild.log 2>&1 \
+            || { grep -E "error:" xcodebuild.log | head -40; exit 1; }
+          grep -E "BUILD SUCCEEDED" xcodebuild.log
+
+      - name: Check the app bundle
+        run: |
+          app=macos/build/ReleaseLocal/Termi.app
+          test -x "$app/Contents/Helpers/fzf"
+          "$app/Contents/Helpers/fzf" --version
+          test -r "$app/Contents/Resources/termi/shell-integration/zsh/zsh-autosuggestions/zsh-autosuggestions.zsh"
+          test -r "$app/Contents/Resources/termi/shell-integration/zsh/zsh-autosuggestions/LICENSE"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          codesign -dv "$app/Contents/Helpers/fzf" 2>&1 | grep -E "Identifier|Signature|flags"
+
+      - name: zsh smoke test
+        run: .github/scripts/zsh-integration-smoke.sh macos/build/ReleaseLocal/Termi.app
+
+      - name: Xcode unit tests
+        run: |
+          cd macos
+          xcodebuild -scheme Termi -configuration Debug SYMROOT="$PWD/build" -destination "platform=macOS" \
+            -skip-testing TermiUITests test > xcodetest.log 2>&1 \
+            || { grep -E "error:|failed|Failed" xcodetest.log | head -60; exit 1; }
+          grep -E "TEST SUCCEEDED|Executed|tests passed" xcodetest.log | tail -5

@@ -50,6 +50,10 @@ jobs:
           # pages are built, and only the app build writes its placeholder.
           mkdir -p zig-out/share/man
 
+      # The app ships fzf's release build (version and sha256 in the script).
+      - name: Fetch fzf
+        run: dist/fzf/fetch.sh
+
       - name: Build the app
         run: |
           echo "BUILD_NUMBER=$(git rev-list --count HEAD)" >> "$GITHUB_ENV"
@@ -60,6 +64,8 @@ jobs:
             MARKETING_VERSION="$version" CURRENT_PROJECT_VERSION="$(git rev-list --count HEAD)" > xcodebuild.log 2>&1 \
             || { grep -E "error:" xcodebuild.log | head -40; exit 1; }
           grep -E "BUILD SUCCEEDED" xcodebuild.log
+          test -x build/ReleaseLocal/Termi.app/Contents/Helpers/fzf
+          codesign --verify --deep --strict build/ReleaseLocal/Termi.app
 
       - name: Build the DMG
         run: |

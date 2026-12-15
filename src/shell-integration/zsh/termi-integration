@@ -90,6 +90,48 @@ _entrypoint() {
     precmd_functions+=(_termi_deferred_init)
 }
 
+# Loads fzf's own zsh integration with the fzf inside Termi.app. Skipped when
+# fzf's widgets already exist or Ctrl+R is bound to something other than the
+# zsh default (another history tool, say). The bundled binary goes at the end
+# of PATH only when there is no other fzf, so an installed fzf always wins.
+_termi_load_fzf() {
+    builtin emulate -L zsh -o no_warn_create_global -o no_aliases
+
+    [[ -n "$TERMI_RESOURCES_DIR" ]] || builtin return 0
+    builtin local dir="${TERMI_RESOURCES_DIR:A:h:h}/Helpers"
+    [[ -x "$dir/fzf" ]] || builtin return 0
+    (( ! $+functions[fzf-history-widget] && ! $+widgets[fzf-history-widget] )) || builtin return 0
+    builtin local ctrl_r="${${(z)$(builtin bindkey '^R')}[2]}"
+    [[ "$ctrl_r" == (history-incremental-search-backward|redisplay|undefined-key) ]] || builtin return 0
+
+    builtin local script
+    script="$("$dir/fzf" --zsh 2>/dev/null)" || builtin return 0
+    builtin typeset -g _termi_fzf_bin="$dir/fzf"
+    builtin eval "$script"
+
+    # fzf's widgets run $(__fzfcmd) and its completion runs `fzf` unless
+    # _fzf_comprun exists. Point both at the bundled binary, which matches
+    # the script it printed.
+    _termi_fzf() { "$_termi_fzf_bin" "$@"; }
+    __fzfcmd() { builtin echo _termi_fzf; }
+    if (( ! $+functions[_fzf_comprun] )); then
+        _fzf_comprun() { builtin shift; "$_termi_fzf_bin" "$@"; }
+    fi
+    (( $+commands[fzf] )) || builtin export PATH="$PATH:$dir"
+}
+
+# Loads the bundled zsh-autosuggestions unless the user's setup has loaded it.
+_termi_load_autosuggestions() {
+    builtin emulate -L zsh -o no_warn_create_global -o no_aliases
+
+    (( ! $+functions[_zsh_autosuggest_start] )) || builtin return 0
+    builtin local file="$TERMI_RESOURCES_DIR/shell-integration/zsh/zsh-autosuggestions/zsh-autosuggestions.zsh"
+    [[ -n "$TERMI_RESOURCES_DIR" && -r "$file" ]] || builtin return 0
+    builtin source "$file"
+    # It binds its widgets on the next precmd; we are in a precmd already.
+    _zsh_autosuggest_start
+}
+
 _termi_deferred_init() {
     builtin emulate -L zsh -o no_warn_create_global -o no_aliases
 
@@ -338,6 +380,14 @@ _termi_deferred_init() {
         "$TERMI_BIN_DIR/termi" +ssh $flags -- "$@"
       }
     fi
+
+    # fzf lists (Ctrl+R history, Ctrl+T files, Alt+C folders) and history
+    # suggestions, both bundled. This runs after .zshrc, so each steps aside
+    # when the user's own setup has loaded it already. fzf goes first so
+    # zsh-autosuggestions wraps its widgets.
+    [[ "$TERMI_SHELL_FEATURES" != *fzf* ]] || _termi_load_fzf
+    [[ "$TERMI_SHELL_FEATURES" != *autosuggestions* ]] || _termi_load_autosuggestions
+    builtin unfunction _termi_load_fzf _termi_load_autosuggestions
 
     # Some zsh users manually run `source ~/.zshrc` in order to apply rc file
     # changes to the current shell. This is a terrible practice that breaks many

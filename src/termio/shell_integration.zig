@@ -247,8 +247,8 @@ test "setup features" {
         var env = EnvMap.init(alloc);
         defer env.deinit();
 
-        try setupFeatures(&env, .{ .cursor = true, .sudo = true, .title = true, .@"ssh-env" = true, .@"ssh-terminfo" = true, .path = true }, true);
-        try testing.expectEqualStrings("cursor:blink,path,ssh-env,ssh-terminfo,sudo,title", env.get("TERMI_SHELL_FEATURES").?);
+        try setupFeatures(&env, .{ .cursor = true, .sudo = true, .title = true, .@"ssh-env" = true, .@"ssh-terminfo" = true, .path = true, .autosuggestions = true, .fzf = true }, true);
+        try testing.expectEqualStrings("autosuggestions,cursor:blink,fzf,path,ssh-env,ssh-terminfo,sudo,title", env.get("TERMI_SHELL_FEATURES").?);
     }
 
     // Test: all features disabled
@@ -265,7 +265,7 @@ test "setup features" {
         var env = EnvMap.init(alloc);
         defer env.deinit();
 
-        try setupFeatures(&env, .{ .cursor = false, .sudo = true, .title = false, .@"ssh-env" = true, .@"ssh-terminfo" = false, .path = false }, true);
+        try setupFeatures(&env, .{ .cursor = false, .sudo = true, .title = false, .@"ssh-env" = true, .@"ssh-terminfo" = false, .path = false, .autosuggestions = false, .fzf = false }, true);
         try testing.expectEqualStrings("ssh-env,sudo", env.get("TERMI_SHELL_FEATURES").?);
     }
 
@@ -273,7 +273,7 @@ test "setup features" {
     {
         var env = EnvMap.init(alloc);
         defer env.deinit();
-        try setupFeatures(&env, .{ .cursor = true, .sudo = false, .title = false, .@"ssh-env" = false, .@"ssh-terminfo" = false, .path = false }, true);
+        try setupFeatures(&env, .{ .cursor = true, .sudo = false, .title = false, .@"ssh-env" = false, .@"ssh-terminfo" = false, .path = false, .autosuggestions = false, .fzf = false }, true);
         try testing.expectEqualStrings("cursor:blink", env.get("TERMI_SHELL_FEATURES").?);
     }
 
@@ -281,8 +281,30 @@ test "setup features" {
     {
         var env = EnvMap.init(alloc);
         defer env.deinit();
-        try setupFeatures(&env, .{ .cursor = true, .sudo = false, .title = false, .@"ssh-env" = false, .@"ssh-terminfo" = false, .path = false }, false);
+        try setupFeatures(&env, .{ .cursor = true, .sudo = false, .title = false, .@"ssh-env" = false, .@"ssh-terminfo" = false, .path = false, .autosuggestions = false, .fzf = false }, false);
         try testing.expectEqualStrings("cursor:steady", env.get("TERMI_SHELL_FEATURES").?);
+    }
+
+    // Test: defaults, with autosuggestions and fzf on
+    {
+        var env = EnvMap.init(alloc);
+        defer env.deinit();
+        try setupFeatures(&env, .{}, true);
+        try testing.expectEqualStrings("autosuggestions,cursor:blink,fzf,path,title", env.get("TERMI_SHELL_FEATURES").?);
+    }
+
+    // Test: autosuggestions and fzf switched off on their own
+    {
+        var env = EnvMap.init(alloc);
+        defer env.deinit();
+        try setupFeatures(&env, .{ .autosuggestions = false }, true);
+        try testing.expectEqualStrings("cursor:blink,fzf,path,title", env.get("TERMI_SHELL_FEATURES").?);
+    }
+    {
+        var env = EnvMap.init(alloc);
+        defer env.deinit();
+        try setupFeatures(&env, .{ .fzf = false }, true);
+        try testing.expectEqualStrings("autosuggestions,cursor:blink,path,title", env.get("TERMI_SHELL_FEATURES").?);
     }
 }
 
