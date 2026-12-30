@@ -5196,6 +5196,17 @@ pub fn performBindingAction(self: *Surface, action: input.Binding.Action) !bool 
             {},
         ),
 
+        .copy_last_command_output => {
+            const text = text: {
+                self.renderer_state.mutex.lockUncancelable(global.io());
+                defer self.renderer_state.mutex.unlock(global.io());
+                const screen = self.io.terminal.screens.active;
+                break :text try terminal.last_command.outputString(self.alloc, screen) orelse return false;
+            };
+            defer self.alloc.free(text);
+            try self.rt_surface.setClipboard(.standard, &.{.{ .mime = "text/plain", .data = text }}, false);
+        },
+
         .paste_from_clipboard => return (try self.startClipboardRequest(
             .standard,
             .{ .paste = .standard },
@@ -5352,6 +5363,17 @@ pub fn performBindingAction(self: *Surface, action: input.Binding.Action) !bool 
                 const sel = self.io.terminal.screens.active.selection orelse return false;
                 const tl = sel.topLeft(self.io.terminal.screens.active);
                 self.io.terminal.screens.active.scroll(.{ .pin = tl });
+            }
+
+            try self.queueRender();
+        },
+
+        .scroll_to_last_command => {
+            {
+                self.renderer_state.mutex.lockUncancelable(global.io());
+                defer self.renderer_state.mutex.unlock(global.io());
+                const screen = self.io.terminal.screens.active;
+                screen.scroll(.{ .pin = terminal.last_command.prompt(screen) orelse return false });
             }
 
             try self.queueRender();

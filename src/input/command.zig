@@ -180,6 +180,12 @@ fn actionCommands(action: Action.Key) []const Command {
             .description = i18n.N_("Copy the terminal title to the clipboard. If the terminal title is not set this has no effect."),
         }},
 
+        .copy_last_command_output => comptime &.{.{
+            .action = .copy_last_command_output,
+            .title = i18n.N_("Copy Last Command's Output"),
+            .description = i18n.N_("Copy what the last finished command printed. Requires shell integration."),
+        }},
+
         .paste_from_clipboard => comptime &.{.{
             .action = .paste_from_clipboard,
             .title = i18n.N_("Paste from Clipboard"),
@@ -266,6 +272,12 @@ fn actionCommands(action: Action.Key) []const Command {
             .action = .scroll_to_selection,
             .title = i18n.N_("Scroll to Selection"),
             .description = i18n.N_("Scroll to the selected text."),
+        }},
+
+        .scroll_to_last_command => comptime &.{.{
+            .action = .scroll_to_last_command,
+            .title = i18n.N_("Scroll to Last Command"),
+            .description = i18n.N_("Scroll to the last finished command. Requires shell integration."),
         }},
 
         .scroll_page_up => comptime &.{.{
