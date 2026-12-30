@@ -487,13 +487,13 @@ const Preview = struct {
                             if (key.matches('c', .{}))
                                 try self.vx.copyToSystemClipboard(
                                     self.tty.writer(),
-                                    self.themes[self.filtered.items[self.current]].theme,
+                                    .{ .text = self.themes[self.filtered.items[self.current]].theme },
                                     alloc,
                                 )
                             else if (key.matches('c', .{ .shift = true }))
                                 try self.vx.copyToSystemClipboard(
                                     self.tty.writer(),
-                                    self.themes[self.filtered.items[self.current]].path,
+                                    .{ .text = self.themes[self.filtered.items[self.current]].path },
                                     alloc,
                                 );
                         }

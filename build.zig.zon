@@ -18,8 +18,8 @@
         },
         .vaxis = .{
             // rockorager/libvaxis
-            .url = "https://github.com/rockorager/libvaxis/archive/10f4d0eada0faef6161ebf5d2a266ff3e18f0c36.tar.gz",
-            .hash = "vaxis-0.6.0-BWNV_E3tDgD11cnttZ5PvOPmKmJfxZUH9NukIvQlNqp2",
+            .url = "https://github.com/rockorager/libvaxis/archive/aee19bee20fd9f2ab71847ae3cf88c899a84f04f.tar.gz",
+            .hash = "vaxis-0.6.0-BWNV_OXMFwCZh4yHjQrLq0eEQvuNXCpaIZvyANc1yddF",
             .lazy = true,
         },
         .z2d = .{

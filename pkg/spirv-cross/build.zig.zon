@@ -1,13 +1,13 @@
 .{
     .name = .spirv_cross,
-    .version = "1.4.363",
+    .version = "1.4.370",
     .fingerprint = 0x7ea1d8312b06cca,
     .paths = .{""},
     .dependencies = .{
         // KhronosGroup/SPIRV-Cross
         .spirv_cross = .{
-            .url = "https://github.com/KhronosGroup/SPIRV-Cross/archive/refs/tags/vulkan-sdk-1.4.363.0.tar.gz",
-            .hash = "N-V-__8AAKz2vgDwSialcJ9XtdzlVGkyWDyQvQLWj0o_bLzG",
+            .url = "https://github.com/KhronosGroup/SPIRV-Cross/archive/refs/tags/vulkan-sdk-1.4.370.0.tar.gz",
+            .hash = "N-V-__8AANHgyACBswHlmugwV2vBFOkWbon-u002KmHs0wNS",
             .lazy = true,
         },
 

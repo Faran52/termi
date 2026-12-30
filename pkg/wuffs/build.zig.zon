@@ -1,14 +1,14 @@
 .{
     .name = .wuffs,
-    .version = "0.4.0-alpha.12",
+    .version = "0.4.0-alpha.13",
     .fingerprint = 0x67c0c059de921c4f,
     .dependencies = .{
         .translate_c = .{ .path = "../translate-c" },
 
         // google/wuffs
         .wuffs = .{
-            .url = "https://github.com/google/wuffs/archive/refs/tags/v0.4.0-alpha.12.tar.gz",
-            .hash = "N-V-__8AAKKa5gHTNWzY_6BhJxtWGOirAVUy7zwxlN3Yi0Eu",
+            .url = "https://github.com/google/wuffs/archive/refs/tags/v0.4.0-alpha.13.tar.gz",
+            .hash = "N-V-__8AAI_l6wF_bSLABYg8kQxm3dEtKjIcG0dP-aXSTOGb",
             .lazy = true,
         },
 
