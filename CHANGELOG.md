@@ -7,6 +7,8 @@
 - **See when Claude Code finishes.** Its tab gets a green dot if you were in another tab, and a notification appears if
   its tab or window isn't visible. Turn the notification off under Notifications in Settings, or with
   `notify-on-agent-finish`.
+- **See which command you are reading.** Scroll up in a long output and its command stays at the top of the pane. Click
+  it to go to where it starts. It needs shell integration; turn it off in Settings or with `sticky-command-header`.
 - **Click the branch in the bottom bar** to see the changed files and switch branches.
 - **A failed command's popover can scroll to the command and copy its output.** Both are also actions you can bind:
   `scroll_to_last_command` and `copy_last_command_output`. They need shell integration.

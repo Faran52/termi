@@ -366,6 +366,10 @@ pub const Action = union(Key) {
     /// command is running.
     command_started,
 
+    /// The command whose output is at the top of the terminal while scrolled
+    /// up, for a header that keeps it in view.
+    command_header: CommandHeader,
+
     /// Sync with: termi_action_tag_e
     pub const Key = enum(c_int) {
         quit,
@@ -438,6 +442,7 @@ pub const Action = union(Key) {
         move_tab_to_new_window,
         resize_window,
         command_started,
+        command_header,
 
         test "termi.h Action.Key" {
             try lib.checkTermiHEnum(Key, "TERMI_ACTION_");
@@ -792,6 +797,22 @@ pub const Pwd = struct {
         writer: *std.Io.Writer,
     ) !void {
         try writer.print("{s}{{ {s} }}", .{ @typeName(@This()), value.pwd });
+    }
+};
+
+pub const CommandHeader = struct {
+    /// Empty to hide the header.
+    command: [:0]const u8,
+
+    // Sync with: termi_action_command_header_s
+    pub const C = extern struct {
+        command: [*:0]const u8,
+    };
+
+    pub fn cval(self: CommandHeader) C {
+        return .{
+            .command = self.command.ptr,
+        };
     }
 };
 

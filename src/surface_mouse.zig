@@ -115,6 +115,81 @@ pub fn linksActive(
     return mods.equal(input.ctrlOrSuper(.{}));
 }
 
+/// The mouse mods to consider for link highlighting and the like. While a
+/// program has the mouse, Shift only takes it back, so it is cleared unless
+/// the program captures Shift too.
+pub fn modsWithCapture(
+    mouse_event: terminal.MouseEvent,
+    mods: input.Mods,
+    shift_captured: bool,
+) input.Mods {
+    if (mouse_event == .none or shift_captured) return mods;
+    var final = mods;
+    final.shift = false;
+    return final;
+}
+
+/// Returns the one-based SGR row for a click at or below the prompt.
+pub fn promptClickRelativeRow(
+    pages: *const terminal.PageList,
+    prompt_pin: terminal.Pin,
+    click_pin: terminal.Pin,
+) u32 {
+    const prompt_y = pages.pointFromPin(.screen, prompt_pin).?.screen.y;
+    const click_y = pages.pointFromPin(.screen, click_pin).?.screen.y;
+    return click_y - prompt_y + 1;
+}
+
+test "modsWithCapture" {
+    const testing = std.testing;
+    const mods: input.Mods = .{ .shift = true, .alt = true };
+
+    try testing.expect(modsWithCapture(.none, mods, false).equal(mods));
+    try testing.expect(modsWithCapture(.any, mods, true).equal(mods));
+    try testing.expect(modsWithCapture(.any, mods, false).equal(.{ .alt = true }));
+}
+
+test "promptClickRelativeRow" {
+    const testing = std.testing;
+    const Case = struct {
+        layout: enum { no_history, offset, cross_page, prompt_above_viewport },
+        click_y: u32,
+        expected: u32,
+    };
+    const cases = [_]Case{
+        .{ .layout = .no_history, .click_y = 1, .expected = 1 },
+        .{ .layout = .offset, .click_y = 3, .expected = 3 },
+        .{ .layout = .cross_page, .click_y = 3, .expected = 3 },
+        .{ .layout = .prompt_above_viewport, .click_y = 0, .expected = 3 },
+    };
+    for (cases) |case| {
+        var pages = try terminal.PageList.init(testing.allocator, .{
+            .cols = 80,
+            .rows = 5,
+        });
+        defer pages.deinit();
+        const scroll_rows: u32 = switch (case.layout) {
+            .no_history => 0,
+            .offset, .prompt_above_viewport => 10,
+            .cross_page => pages.pages.first.?.capacity().rows - 2,
+        };
+        for (0..scroll_rows) |_| _ = try pages.grow();
+
+        const prompt_y = if (case.layout == .prompt_above_viewport)
+            scroll_rows - 2
+        else
+            scroll_rows + 1;
+        const prompt = pages.pin(.{ .screen = .{ .y = prompt_y } }).?;
+        const click = pages.pin(.{ .viewport = .{ .x = 7, .y = case.click_y } }).?;
+        try testing.expectEqual(case.layout == .cross_page, prompt.node != click.node);
+        try testing.expectEqual(
+            case.layout == .prompt_above_viewport,
+            pages.pointFromPin(.viewport, prompt) == null,
+        );
+        try testing.expectEqual(case.expected, promptClickRelativeRow(&pages, prompt, click));
+    }
+}
+
 test "linksActive" {
     const testing = std.testing;
     const link_mods = input.ctrlOrSuper(.{});

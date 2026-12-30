@@ -83,6 +83,14 @@ extension Termi.App {
         surfaceView.commandStatus.start()
     }
 
+    static func commandHeader(_ app: termi_app_t, target: termi_target_s, v: termi_action_command_header_s) {
+        guard target.tag == TERMI_TARGET_SURFACE,
+              let surface = target.target.surface,
+              let surfaceView = self.surfaceView(from: surface) else { return }
+        let command = v.command.map { String(cString: $0) } ?? ""
+        surfaceView.commandHeader = command.isEmpty ? nil : command
+    }
+
     static func commandFinished(
         _ app: termi_app_t,
         target: termi_target_s,

@@ -67,6 +67,12 @@ extension Termi {
                 }
                 .termiSurfaceView(surfaceView)
 
+                // The command whose output is at the top
+                if let command = surfaceView.commandHeader {
+                    SurfaceCommandHeader(command: command, surfaceView: surfaceView)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                }
+
                 // Progress report
                 if let progressReport = surfaceView.progressReport, progressReport.state != .remove {
                     VStack(spacing: 0) {

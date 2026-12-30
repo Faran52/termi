@@ -123,6 +123,8 @@ struct InputPage: View {
                                 ("true", "Both")])
         }
         SettingsGroup("Pointer and passwords") {
+            ToggleRow(model: model, label: "Keep the command in view", key: "sticky-command-header", default: true,
+                      note: "While you scroll through its output. Click it to go to the command.")
             ToggleRow(model: model, label: "Hide the pointer while typing", key: "mouse-hide-while-typing",
                       default: false)
             ToggleRow(model: model, label: "Focus the pane under the pointer", key: "focus-follows-mouse",

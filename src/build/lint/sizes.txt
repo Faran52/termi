@@ -1,8 +1,8 @@
 # Files allowed above 1500 non-test lines: "<path under src/> <cap>". A cap may only go down.
-Surface.zig 6657
+Surface.zig 6653
 apprt/embedded.zig 2542
 cli/list_themes.zig 1822
-config/Config.zig 9924
+config/Config.zig 9904
 input/Binding.zig 2911
 renderer/generic.zig 3694
 terminal/PageList.zig 8174

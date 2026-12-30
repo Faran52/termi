@@ -721,6 +721,12 @@ typedef struct {
   const char* pwd;
 } termi_action_pwd_s;
 
+// apprt.action.CommandHeader.C
+typedef struct {
+  // Empty to hide the header.
+  const char* command;
+} termi_action_command_header_s;
+
 // apprt.action.OpenConfig
 typedef enum {
   // Open the config in the OS default editor.
@@ -1010,6 +1016,7 @@ typedef enum {
   TERMI_ACTION_MOVE_TAB_TO_NEW_WINDOW,
   TERMI_ACTION_RESIZE_WINDOW,
   TERMI_ACTION_COMMAND_STARTED,
+  TERMI_ACTION_COMMAND_HEADER,
 } termi_action_tag_e;
 
 typedef union {
@@ -1054,6 +1061,7 @@ typedef union {
   termi_action_search_selected_s search_selected;
   termi_action_readonly_e readonly;
   termi_action_open_config_e open_config;
+  termi_action_command_header_s command_header;
 } termi_action_u;
 
 typedef struct {

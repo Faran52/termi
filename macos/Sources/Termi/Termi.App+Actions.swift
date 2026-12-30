@@ -194,6 +194,9 @@ extension Termi.App {
         case TERMI_ACTION_COMMAND_STARTED:
             commandStarted(app, target: target)
 
+        case TERMI_ACTION_COMMAND_HEADER:
+            commandHeader(app, target: target, v: action.action.command_header)
+
         case TERMI_ACTION_COMMAND_FINISHED:
             commandFinished(app, target: target, v: action.action.command_finished)
 

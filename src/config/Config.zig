@@ -44,6 +44,10 @@ pub const MacTabColorByProject = @import("macos.zig").MacTabColorByProject;
 pub const MacHidden = @import("macos.zig").MacHidden;
 pub const MacAppIcon = @import("macos.zig").MacAppIcon;
 pub const MacShortcuts = @import("macos.zig").MacShortcuts;
+pub const WindowSaveState = @import("window.zig").WindowSaveState;
+pub const WindowNewTabPosition = @import("window.zig").WindowNewTabPosition;
+pub const ResizeOverlay = @import("window.zig").ResizeOverlay;
+pub const ResizeOverlayPosition = @import("window.zig").ResizeOverlayPosition;
 pub const Path = @import("path.zig").Path;
 pub const RepeatablePath = @import("path.zig").RepeatablePath;
 const ClipboardCodepointMap = @import("ClipboardCodepointMap.zig");
@@ -1452,6 +1456,13 @@ input: RepeatableReadableIO = .{},
 ///     keybind actions, etc. but you will not have a visual UI widget showing
 ///     a scrollbar.
 scrollbar: Scrollbar = .system,
+
+/// Keep a command in view at the top of the terminal while you are scrolled up
+/// in its output. Click it to scroll to where the command starts.
+///
+/// It shows only when the command itself is out of view. This requires shell
+/// integration that marks what you type, which it does for bash, zsh and fish.
+@"sticky-command-header": bool = true,
 
 /// Match a regular expression against the terminal text and associate clicking
 /// it with an action. This can be used to match URLs, file paths, etc. Actions
@@ -8956,19 +8967,6 @@ pub const ClipboardAccess = enum {
     ask,
 };
 
-/// See window-save-state
-pub const WindowSaveState = enum {
-    default,
-    never,
-    always,
-};
-
-/// See window-new-tab-position
-pub const WindowNewTabPosition = enum {
-    current,
-    end,
-};
-
 /// See macos-dock-drop-behavior
 pub const MacOSDockDropBehavior = enum {
     @"new-tab",
@@ -8980,24 +8978,6 @@ pub const DragHandle = enum {
     always,
     auto,
     never,
-};
-
-/// See resize-overlay
-pub const ResizeOverlay = enum {
-    always,
-    never,
-    @"after-first",
-};
-
-/// See resize-overlay-position
-pub const ResizeOverlayPosition = enum {
-    center,
-    @"top-left",
-    @"top-center",
-    @"top-right",
-    @"bottom-left",
-    @"bottom-center",
-    @"bottom-right",
 };
 
 /// See quick-terminal-position

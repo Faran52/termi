@@ -152,6 +152,9 @@ config: DerivedConfig,
 /// is sent whenever this changes.
 config_conditional_state: configpkg.ConditionalState,
 
+/// The command shown above its output while scrolled up.
+command_header: terminal.CommandHeader = .{},
+
 /// This is set to true if our IO thread notifies us our child exited.
 /// This is used to determine if we need to confirm, hold open, etc.
 child_exited: bool = false,
@@ -351,6 +354,7 @@ const DerivedConfig = struct {
     link_osc8: bool,
     link_previews: configpkg.LinkPreviews,
     scroll_to_bottom: configpkg.Config.ScrollToBottom,
+    sticky_command_header: bool,
     notify_on_command_finish: configpkg.Config.NotifyOnCommandFinish,
     notify_on_command_finish_action: configpkg.Config.NotifyOnCommandFinishAction,
     notify_on_command_finish_after: Duration,
@@ -432,6 +436,7 @@ const DerivedConfig = struct {
             .link_osc8 = config.@"link-osc8",
             .link_previews = config.@"link-previews",
             .scroll_to_bottom = config.@"scroll-to-bottom",
+            .sticky_command_header = config.@"sticky-command-header",
             .notify_on_command_finish = config.@"notify-on-command-finish",
             .notify_on_command_finish_action = config.@"notify-on-command-finish-action",
             .notify_on_command_finish_after = config.@"notify-on-command-finish-after",
@@ -1792,6 +1797,23 @@ fn updateScrollbar(self: *Surface, scrollbar: terminal.Scrollbar) void {
     ) catch |err| {
         log.warn("failed to notify app of scrollbar change err={}", .{err});
     };
+    self.updateCommandHeader() catch |err| {
+        log.warn("failed to update the command header err={}", .{err});
+    };
+}
+
+/// Show the command whose output is at the top, or hide the header.
+fn updateCommandHeader(self: *Surface) !void {
+    const state = &self.renderer_state;
+    const enabled = self.config.sticky_command_header;
+    const result = try self.command_header.update(self.alloc, global.io(), state.mutex, state.terminal, enabled);
+    const command: ?[:0]const u8 = switch (result) {
+        .unchanged => return,
+        .hide => null,
+        .show => |text| text,
+    };
+    defer if (command) |text| self.alloc.free(text);
+    _ = try self.rt_app.performAction(.{ .surface = self }, .command_header, .{ .command = command orelse "" });
 }
 
 /// Called when the render thread has pushed a new frame.
@@ -1903,6 +1925,11 @@ pub fn updateConfig(
             .ptr = termio_config_ptr,
         },
     }, .unlocked);
+
+    // The command header may have been turned on or off.
+    self.updateCommandHeader() catch |err| {
+        log.warn("failed to update the command header err={}", .{err});
+    };
 
     // With mailbox messages sent, we have to wake them up so they process it.
     self.queueRender() catch |err| {
@@ -4359,7 +4386,7 @@ fn maybePromptClick(self: *Surface) !bool {
                 .absolute => .{ 1, pos_vp.y +| 1 },
                 .relative => .{
                     2,
-                    promptClickRelativeRow(&screen.pages, prompt_pin, click_pin),
+                    SurfaceMouse.promptClickRelativeRow(&screen.pages, prompt_pin, click_pin),
                 },
             };
             var data: termio.Message.WriteReq.Small.Array = undefined;
@@ -4403,17 +4430,6 @@ fn maybePromptClick(self: *Surface) !bool {
     }
 
     return true;
-}
-
-/// Returns the one-based SGR row for a click at or below the prompt.
-fn promptClickRelativeRow(
-    pages: *const terminal.PageList,
-    prompt_pin: terminal.Pin,
-    click_pin: terminal.Pin,
-) u32 {
-    const prompt_y = pages.pointFromPin(.screen, prompt_pin).?.screen.y;
-    const click_y = pages.pointFromPin(.screen, click_pin).?.screen.y;
-    return click_y - prompt_y + 1;
 }
 
 const Link = struct {
@@ -4508,23 +4524,11 @@ fn linkAtPin(
     return null;
 }
 
-/// This returns the mouse mods to consider for link highlighting or
-/// other purposes taking into account when shift is pressed for releasing
-/// the mouse from capture.
+/// The mouse mods to consider, see `SurfaceMouse.modsWithCapture`.
 ///
 /// The renderer state mutex must be held.
 fn mouseModsWithCapture(self: *Surface, mods: input.Mods) input.Mods {
-    // In any of these scenarios, whatever mods are set (even shift)
-    // are preserved.
-    if (self.io.terminal.flags.mouse_event == .none) return mods;
-    if (!mods.shift) return mods;
-    if (self.mouseShiftCapture(false)) return mods;
-
-    // We have mouse capture, shift set, and we're not allowed to capture
-    // shift, so we can clear shift.
-    var final = mods;
-    final.shift = false;
-    return final;
+    return SurfaceMouse.modsWithCapture(self.io.terminal.flags.mouse_event, mods, self.mouseShiftCapture(false));
 }
 
 /// Attempt to invoke the action of any link that is under the
@@ -6667,46 +6671,5 @@ test "Mouse.click_state holds every button" {
     }
     for (mouse.click_state) |state| {
         try std.testing.expectEqual(.press, state);
-    }
-}
-
-test "promptClickRelativeRow" {
-    const testing = std.testing;
-    const Case = struct {
-        layout: enum { no_history, offset, cross_page, prompt_above_viewport },
-        click_y: u32,
-        expected: u32,
-    };
-    const cases = [_]Case{
-        .{ .layout = .no_history, .click_y = 1, .expected = 1 },
-        .{ .layout = .offset, .click_y = 3, .expected = 3 },
-        .{ .layout = .cross_page, .click_y = 3, .expected = 3 },
-        .{ .layout = .prompt_above_viewport, .click_y = 0, .expected = 3 },
-    };
-    for (cases) |case| {
-        var pages = try terminal.PageList.init(testing.allocator, .{
-            .cols = 80,
-            .rows = 5,
-        });
-        defer pages.deinit();
-        const scroll_rows: u32 = switch (case.layout) {
-            .no_history => 0,
-            .offset, .prompt_above_viewport => 10,
-            .cross_page => pages.pages.first.?.capacity().rows - 2,
-        };
-        for (0..scroll_rows) |_| _ = try pages.grow();
-
-        const prompt_y = if (case.layout == .prompt_above_viewport)
-            scroll_rows - 2
-        else
-            scroll_rows + 1;
-        const prompt = pages.pin(.{ .screen = .{ .y = prompt_y } }).?;
-        const click = pages.pin(.{ .viewport = .{ .x = 7, .y = case.click_y } }).?;
-        try testing.expectEqual(case.layout == .cross_page, prompt.node != click.node);
-        try testing.expectEqual(
-            case.layout == .prompt_above_viewport,
-            pages.pointFromPin(.viewport, prompt) == null,
-        );
-        try testing.expectEqual(case.expected, promptClickRelativeRow(&pages, prompt, click));
     }
 }
