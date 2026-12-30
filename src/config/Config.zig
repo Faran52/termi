@@ -37,6 +37,13 @@ const help_strings = @import("help_strings");
 pub const Command = @import("command.zig").Command;
 const RepeatableReadableIO = @import("io.zig").RepeatableReadableIO;
 const RepeatableStringMap = @import("RepeatableStringMap.zig");
+pub const MacWindowButtons = @import("macos.zig").MacWindowButtons;
+pub const MacTitlebarStyle = @import("macos.zig").MacTitlebarStyle;
+pub const MacTitlebarProxyIcon = @import("macos.zig").MacTitlebarProxyIcon;
+pub const MacTabColorByProject = @import("macos.zig").MacTabColorByProject;
+pub const MacHidden = @import("macos.zig").MacHidden;
+pub const MacAppIcon = @import("macos.zig").MacAppIcon;
+pub const MacShortcuts = @import("macos.zig").MacShortcuts;
 pub const Path = @import("path.zig").Path;
 pub const RepeatablePath = @import("path.zig").RepeatablePath;
 const ClipboardCodepointMap = @import("ClipboardCodepointMap.zig");
@@ -8821,56 +8828,6 @@ pub const WindowTheme = enum {
 pub const WindowColorspace = enum {
     srgb,
     @"display-p3",
-};
-
-/// See macos-window-buttons
-pub const MacWindowButtons = enum {
-    visible,
-    hidden,
-};
-
-/// See macos-titlebar-style
-pub const MacTitlebarStyle = enum {
-    native,
-    transparent,
-    tabs,
-    hidden,
-};
-
-/// See macos-titlebar-proxy-icon
-pub const MacTitlebarProxyIcon = enum {
-    visible,
-    hidden,
-};
-
-/// See macos-tab-color-by-project
-pub const MacTabColorByProject = enum {
-    remember,
-    automatic,
-    off,
-};
-
-/// See macos-hidden
-pub const MacHidden = enum {
-    never,
-    always,
-};
-
-/// See macos-icon
-///
-/// Note: future versions of Termi can support a custom icon with
-/// path by changing this to a tagged union, which doesn't change our
-/// format at all.
-pub const MacAppIcon = enum {
-    official,
-    custom,
-};
-
-/// See macos-shortcuts
-pub const MacShortcuts = enum {
-    allow,
-    deny,
-    ask,
 };
 
 /// See bell-features
