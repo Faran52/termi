@@ -6,8 +6,8 @@
 # release's fzf_<version>_checksums.txt).
 set -eu
 
-FZF_VERSION=0.76.0
-FZF_SHA256=f081dc20c9f255b9ad1d4258f4b0cbb62a394783047202c0782f9c1497de1b0a
+FZF_VERSION=0.77.0
+FZF_SHA256=f43e590fdba241a84b4414fce7d81dba0dce74fd03a4e58ce27f9598940d9483
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
 out="$root/zig-out/helpers"

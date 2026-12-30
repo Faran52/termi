@@ -74,7 +74,7 @@ SOFTWARE.
 
 Termi.app ships two tools for its zsh integration:
 
-- **fzf** 0.76.0: the official darwin arm64 release build from
+- **fzf** 0.77.0: the official darwin arm64 release build from
   [junegunn/fzf](https://github.com/junegunn/fzf), in `Contents/Helpers/fzf`,
   used under the MIT License below.
 
