@@ -365,7 +365,6 @@ test "command header: hidden without marks" {
 }
 
 test "command header: a prompt without a command" {
-    const testing = std.testing;
     var s = try testScreen(5);
     defer s.deinit();
     try testCommand(&s, "  ", 20);
