@@ -162,6 +162,24 @@ extension Termi.App {
         }
     }
 
+    /// Notifies that a program such as Claude Code finished its answer and waits, unless
+    /// the user is looking at it.
+    static func programFinishedTurn(_ surfaceView: Termi.SurfaceView) {
+        guard let config = (NSApp.delegate as? AppDelegate)?.termi.config,
+              config.desktopNotifications, config.notifyOnAgentFinish else { return }
+        // An unselected tab's window isn't visible, nor is one behind other windows.
+        let isVisible = surfaceView.window?.occlusionState.contains(.visible) == true
+        guard !NSApp.isActive || !isVisible else { return }
+
+        let program = surfaceView.commandStatus.running?.command
+            .flatMap { $0.split(whereSeparator: \.isWhitespace).first?.split(separator: "/").last }
+        showDesktopNotification(
+            surfaceView,
+            title: program.map { "\($0) finished" } ?? "Finished",
+            body: "It is waiting for you.",
+            requireFocus: false)
+    }
+
     static func showChildExited(
         _ app: termi_app_t,
         target: termi_target_s,

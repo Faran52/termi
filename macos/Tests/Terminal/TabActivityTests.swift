@@ -59,6 +59,45 @@ struct TabActivityTests {
         #expect(status.running?.command == "claude")
     }
 
+    @Test func finishedAnswerLeavesADotUntilSeen() {
+        var status = SurfaceCommandStatus()
+        status.start(at: start)
+        // Launching shows an idle title without any work before it.
+        for title in ["claude", "Claude Code", "✳ Claude Code"] { status.noteTitle(title) }
+        #expect(status.running?.finishedTurns == 0)
+        for title in ["◐ Fix", "◑ Fix", "✳ Fix"] { status.noteTitle(title) }
+        #expect(status.running?.finishedTurns == 1)
+
+        var activity = TabActivity(status: status, donePending: true)
+        #expect(activity.mark == .done)
+        #expect(activity.toolTip(home: home) == "claude · finished, waiting for you")
+        activity.bellPending = true
+        #expect(activity.mark == .bell)
+        activity.markSeen()
+        #expect(activity.mark == .none)
+    }
+
+    @Test func editorsAndPagersDoNotSpin() {
+        var status = SurfaceCommandStatus()
+        status.start(at: start)
+        status.noteTitle("ssh build-box")
+        #expect(TabActivity(status: status).mark == .none)
+        #expect(TabActivity(status: status).toolTip(home: home) == "ssh build-box · open")
+        // Claude Code working on the other machine.
+        status.noteTitle("◐ Fix")
+        #expect(TabActivity(status: status).mark == .running)
+    }
+
+    @Test(arguments: [
+        ("vim README.md", true), ("/usr/bin/less log", true), ("sudo -E nvim x", true),
+        ("EDITOR=vi man git", true), ("python3", true), ("bash -l", true),
+        ("python3 build.py", false), ("bash build.sh", false), ("bash -c 'make'", false),
+        ("zig build test", false), ("vimrc-lint", false), ("", false),
+    ])
+    func interactivePrograms(commandLine: String, expected: Bool) {
+        #expect(InteractivePrograms.contains(commandLine: commandLine) == expected)
+    }
+
     @Test func ctrlCShowsNoFailedMark() {
         #expect(TabActivity(status: finished("sleep 9", exit: 130)).mark == .none)
     }

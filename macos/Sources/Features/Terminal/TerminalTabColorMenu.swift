@@ -141,6 +141,6 @@ final class TabCustomColorPicker: NSObject {
 
     @objc private func colorDidChange(_ sender: NSColorPanel) {
         guard let rgb = TerminalTabColor.RGB(sender.color) else { return }
-        window?.tabColor = .custom(rgb)
+        window?.pickTabColor(.custom(rgb))
     }
 }

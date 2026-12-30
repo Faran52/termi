@@ -81,7 +81,7 @@ extension TerminalWindow {
         paletteItem.view = makeTabColorPaletteView(
             selectedColor: (target?.window as? TerminalWindow)?.tabColor ?? .none,
             selectionHandler: { [weak target] color in
-                (target?.window as? TerminalWindow)?.tabColor = color
+                (target?.window as? TerminalWindow)?.pickTabColor(color)
             },
             customHandler: { [weak target, weak menu] in
                 // Close the menu first: the colour panel can't be used while it tracks.

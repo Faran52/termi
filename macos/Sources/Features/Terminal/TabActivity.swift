@@ -7,6 +7,8 @@ enum TabActivityMark: Equatable, Sendable {
     case running
     /// The bell rang while the tab wasn't selected.
     case bell
+    /// Claude Code finished its answer while the tab wasn't selected.
+    case done
     /// The last command exited non-zero.
     case failed
 }
@@ -17,16 +19,26 @@ struct TabActivity: Equatable, Sendable {
     var status = SurfaceCommandStatus()
     /// The bell rang while the tab wasn't selected; cleared when it is selected.
     var bellPending = false
+    /// A program went from working to waiting while the tab wasn't selected; cleared when
+    /// it is selected or the program works again.
+    var donePending = false
     var pwd: String?
 
-    /// Running beats the bell, the bell beats a failed command. A program that waits
-    /// for the user (an idle Claude Code) shows only the bell.
+    /// Running beats the bell, the bell beats a finished answer, that beats a failed command.
+    /// A program that waits for the user (an idle Claude Code, vim) has no spinner.
     var mark: TabActivityMark {
-        if let running = status.running, !running.isWaiting { return .running }
+        if status.running?.isWorking == true { return .running }
         if bellPending { return .bell }
+        if donePending { return .done }
         if status.running != nil { return .none }
         if status.lastFinished?.failed == true { return .failed }
         return .none
+    }
+
+    /// The user looked at the tab.
+    mutating func markSeen() {
+        bellPending = false
+        donePending = false
     }
 
     /// "~/Projects/termi", "zig build test · running 2m 14s",
@@ -40,12 +52,14 @@ struct TabActivity: Equatable, Sendable {
             return "\(status.running?.command ?? path ?? "Command") · running \(time)"
         case .bell:
             return "\(path ?? "Terminal") · bell rang"
+        case .done:
+            return "\(status.running?.command ?? path ?? "Command") · finished, waiting for you"
         case .failed:
             let code = status.lastFinished?.exitCode ?? 1
             return "\(status.lastFinished?.command ?? path ?? "Command") · exited \(code)"
         case .none:
             guard let running = status.running else { return path }
-            return "\(running.command ?? path ?? "Command") · waiting for you"
+            return "\(running.command ?? path ?? "Command") · \(running.isWaiting ? "waiting for you" : "open")"
         }
     }
 

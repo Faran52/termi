@@ -722,7 +722,11 @@ extension Termi {
             // program is waiting. Programs animate their titles, so only store changes.
             var status = commandStatus
             status.noteTitle(title)
-            if status != commandStatus { commandStatus = status }
+            if status != commandStatus {
+                let finishedTurn = (status.running?.finishedTurns ?? 0) > (commandStatus.running?.finishedTurns ?? 0)
+                commandStatus = status
+                if finishedTurn { Termi.App.programFinishedTurn(self) }
+            }
 
             // This fixes an issue where very quick changes to the title could
             // cause an unpleasant flickering. We set a timer so that we can

@@ -75,6 +75,32 @@ class TerminalWindow: NSWindow {
         }
     }
 
+    /// The colour the tab got from its project, and whether the user picked another one here.
+    private var projectTabColor: TerminalTabColor = .none
+    private var tabColorIsPicked = false
+
+    /// Applies a colour the user picked for this tab, and remembers it for the tab's project.
+    func pickTabColor(_ color: TerminalTabColor) {
+        tabColorIsPicked = true
+        tabColor = color
+        guard let controller = terminalController,
+              controller.termi.config.tabColorByProject != .off,
+              let project = controller.focusedSurface?.pwd.flatMap({ ProjectTabColors.project(of: $0) })
+        else { return }
+        ProjectTabColors().remember(color, for: project)
+    }
+
+    /// Applies the project's colour, unless this tab has one of its own (picked or restored).
+    func applyProjectTabColor(_ color: TerminalTabColor) {
+        guard !tabColorIsPicked else { return }
+        if tabColor != projectTabColor, tabColor != color {
+            tabColorIsPicked = true
+            return
+        }
+        projectTabColor = color
+        tabColor = color
+    }
+
     /// The focused pane's command and bell state, shown as the tab's mark and tooltip.
     var tabActivity = TabActivity() {
         didSet {

@@ -203,6 +203,24 @@ extension Termi {
             return v
         }
 
+        var notifyOnAgentFinish: Bool {
+            guard let config = self.config else { return true }
+            var v = true
+            let key = "notify-on-agent-finish"
+            _ = termi_config_get(config, &v, key, UInt(key.lengthOfBytes(using: .utf8)))
+            return v
+        }
+
+        /// What gives tabs their colour besides the tab's menu.
+        var tabColorByProject: TabColorByProject {
+            guard let config = self.config else { return .remember }
+            var v: UnsafePointer<Int8>?
+            let key = "macos-tab-color-by-project"
+            guard termi_config_get(config, &v, key, UInt(key.lengthOfBytes(using: .utf8))), let v
+            else { return .remember }
+            return TabColorByProject(rawValue: String(cString: v)) ?? .remember
+        }
+
         var shouldQuitAfterLastWindowClosed: Bool {
             guard let config = self.config else { return true }
             var v = false
@@ -877,6 +895,12 @@ extension Termi.Config {
             case .none: return false
             }
         }
+    }
+
+    enum TabColorByProject: String {
+        case remember
+        case automatic
+        case off
     }
 
     enum NotifyOnCommandFinish: String {

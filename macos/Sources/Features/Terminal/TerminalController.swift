@@ -878,7 +878,7 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
 
     override func windowDidBecomeKey(_ notification: Notification) {
         super.windowDidBecomeKey(notification)
-        (window as? TerminalWindow)?.tabActivity.bellPending = false
+        (window as? TerminalWindow)?.tabActivity.markSeen()
         self.relabelTabs()
         self.fixTabBar()
     }

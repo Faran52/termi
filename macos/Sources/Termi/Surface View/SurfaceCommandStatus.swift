@@ -10,9 +10,35 @@ struct SurfaceCommandStatus: Equatable, Sendable {
         /// the command starts. Nil when the shell doesn't set titles.
         var command: String?
         var startedAt: Date
-        /// The program says it is waiting for the user, not working. Claude Code
-        /// starts its title with ✳ while idle and with a turning ◐ ◑ while it works.
-        var isWaiting = false
+        /// What the program last said about itself in its title.
+        var report: Report?
+        /// How often the program went from working to waiting, such as Claude Code
+        /// finishing its answer.
+        var finishedTurns = 0
+
+        /// Claude Code starts its title with ✳ while idle and with a turning ◐ ◑ while it works.
+        enum Report: Equatable, Sendable {
+            case working
+            case waiting
+
+            init?(title: String) {
+                switch title.first {
+                case "✳": self = .waiting
+                case "◐", "◑", "◒", "◓": self = .working
+                default: return nil
+                }
+            }
+        }
+
+        /// The program has nothing to do until the user acts.
+        var isWaiting: Bool { report == .waiting }
+        /// An editor, pager or shell on another machine: open until the user leaves it,
+        /// so its running time says nothing. Its title can still say that it works.
+        var isInteractive: Bool {
+            report != .working && command.map(InteractivePrograms.contains(commandLine:)) == true
+        }
+        /// Busy with something the user may be waiting for.
+        var isWorking: Bool { !isWaiting && !isInteractive }
     }
 
     /// The last command that finished.
@@ -45,7 +71,9 @@ struct SurfaceCommandStatus: Equatable, Sendable {
         if wantsCommandTitle {
             running?.command = title
         } else {
-            running?.isWaiting = title.hasPrefix("✳")
+            let report = Running.Report(title: title)
+            if running?.report == .working, report == .waiting { running?.finishedTurns += 1 }
+            running?.report = report
         }
     }
 

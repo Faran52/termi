@@ -14,6 +14,11 @@ struct TabActivityMarkView: View {
                 Circle()
                     .fill(Color(red: 0.82, green: 0.60, blue: 0.13))
                     .frame(width: 6, height: 6)
+            case .done:
+                Circle()
+                    .fill(Color(nsColor: .systemGreen))
+                    .frame(width: 6, height: 6)
+                    .accessibilityLabel("Finished")
             case .failed:
                 Image(systemName: "xmark")
                     .font(.system(size: 8, weight: .bold))

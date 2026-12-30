@@ -1255,6 +1255,10 @@ command: ?Command = null,
 /// Available since 1.3.0
 @"notify-on-command-finish-after": Duration = .{ .duration = 5 * std.time.ns_per_s },
 
+/// Notify when an agent such as Claude Code finishes its answer and waits for
+/// you, while its tab or window isn't visible. Needs `desktop-notifications`.
+@"notify-on-agent-finish": bool = true,
+
 /// Extra environment variables to pass to commands launched in a terminal
 /// surface. The format is `env=KEY=VALUE`.
 ///
@@ -3437,6 +3441,15 @@ keybind: Keybinds = .{},
 ///
 /// Changes apply when the configuration is reloaded.
 @"macos-attach-bar": bool = true,
+
+/// Colours tabs by the project (git repository) their terminal is in.
+///
+///   * `remember` - A colour picked in a tab's menu is used for every new tab
+///     in the same project.
+///   * `automatic` - As `remember`, and projects without a picked colour get
+///     one of their own.
+///   * `off` - Only tabs you colour yourself have a colour.
+@"macos-tab-color-by-project": MacTabColorByProject = .remember,
 
 /// If true, Termi exposes and handles the built-in AppleScript dictionary
 /// on macOS.
@@ -8828,6 +8841,13 @@ pub const MacTitlebarStyle = enum {
 pub const MacTitlebarProxyIcon = enum {
     visible,
     hidden,
+};
+
+/// See macos-tab-color-by-project
+pub const MacTabColorByProject = enum {
+    remember,
+    automatic,
+    off,
 };
 
 /// See macos-hidden
