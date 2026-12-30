@@ -85,9 +85,28 @@ struct AttachBarTests {
 
     @Test func lastCommandFailedShowsExitCode() {
         let chip = AttachBarChips.lastCommand(finished(exit: 2, milliseconds: 3_000, command: "zig build test"))
-        #expect(chip?.text == "✗ exit 2")
+        #expect(chip?.text == "✗ zig build test · exit 2")
         #expect(chip?.failed == true)
         #expect(chip?.tooltip == "Last command failed with exit code 2 after 3.0 s\nzig build test")
+    }
+
+    @Test func ctrlCIsNotAFailure() {
+        let chip = AttachBarChips.lastCommand(finished(exit: 130, milliseconds: 400, command: "sleep 9"))
+        #expect(chip?.text == "stopped")
+        #expect(chip?.failed == false)
+    }
+
+    @Test func commonExitCodesAreExplained() {
+        let chip = AttachBarChips.lastCommand(finished(exit: 127, milliseconds: 100, command: "gti status"))
+        #expect(chip?.explanation?.hasPrefix("Command not found") == true)
+        #expect(chip?.tooltip.contains("Command not found") == true)
+        #expect(AttachBarChips.explanation(ofExitCode: 1) == nil)
+    }
+
+    @Test func longCommandsAreCutInTheChip() {
+        #expect(AttachBarChips.shortName("make\ndeploy") == "make")
+        let long = AttachBarChips.shortName(String(repeating: "x", count: 60))
+        #expect(long.count == 28 && long.hasSuffix("…"))
     }
 
     @Test func lastCommandWithoutExitCode() {

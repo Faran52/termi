@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **The bottom bar says what failed.** The red chip names the command (✗ make deploy · exit 2). Click it to read what
+  the exit code means. A command you stop with Ctrl+C now says "stopped" instead of counting as a failure.
+- **The Themes page shows only the themes that apply.** Light themes are hidden while your Mac is in Dark mode. With
+  Match system appearance on, dark ones are hidden in Light mode.
+- Sparkle 2.11.2, which fixes a root privilege exploit for ad-hoc signed apps like Termi; fzf 0.77.0; simdutf 9.6.0.
+
+### Fixed
+
+- **The tab spinner stops while Claude Code waits for you.** It turns again when Claude Code starts working.
+
 ## 0.2.2
 
 ### Added

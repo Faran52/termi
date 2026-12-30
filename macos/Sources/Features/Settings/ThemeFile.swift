@@ -132,6 +132,14 @@ enum ThemeChoice: Equatable {
         }
     }
 
+    /// Whether the Themes page offers themes of this brightness. Light themes are hidden in
+    /// Dark mode. Dark ones are hidden in Light mode only when the pair follows the system:
+    /// a dark terminal on a light desktop is a common choice.
+    func offers(dark: Bool, systemIsDark: Bool) -> Bool {
+        if case .pair = self { return dark == systemIsDark }
+        return dark || !systemIsDark
+    }
+
     /// The theme in use now: the single one, or the pair's slot for the system appearance.
     @MainActor var current: ThemeFile? {
         switch self {

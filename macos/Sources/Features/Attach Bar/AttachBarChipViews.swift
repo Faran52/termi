@@ -31,10 +31,38 @@ struct BranchChip: View {
 }
 
 /// How the last command ended: quiet when it succeeded, red when it failed.
+/// Click a failed one to read what happened.
 struct LastCommandChip: View {
     let last: AttachBarChips.LastCommand
+    @State private var showsDetails = false
 
     var body: some View {
+        if last.failed {
+            Button { showsDetails.toggle() } label: { chip }
+                .buttonStyle(.plain)
+                .popover(isPresented: $showsDetails, arrowEdge: .top) { details }
+        } else {
+            chip
+        }
+    }
+
+    private var details: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(last.tooltip)
+                .textSelection(.enabled)
+            if last.explanation == nil {
+                Text("The program chose this code itself. Its output above usually says why.")
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .font(.callout)
+        .foregroundStyle(.primary)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(width: 300, alignment: .leading)
+        .padding(12)
+    }
+
+    private var chip: some View {
         Text(last.text)
             .monospacedDigit()
             .lineLimit(1)

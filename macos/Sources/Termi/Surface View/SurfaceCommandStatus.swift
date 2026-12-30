@@ -10,6 +10,9 @@ struct SurfaceCommandStatus: Equatable, Sendable {
         /// the command starts. Nil when the shell doesn't set titles.
         var command: String?
         var startedAt: Date
+        /// The program says it is waiting for the user, not working. Claude Code
+        /// starts its title with ✳ while idle and with a turning ◐ ◑ while it works.
+        var isWaiting = false
     }
 
     /// The last command that finished.
@@ -20,7 +23,9 @@ struct SurfaceCommandStatus: Equatable, Sendable {
         var duration: Duration
 
         var succeeded: Bool { exitCode == 0 }
-        var failed: Bool { (exitCode ?? 0) != 0 }
+        /// Ctrl+C ended it (128 + SIGINT); the user stopped it, so it isn't a failure.
+        var interrupted: Bool { exitCode == 130 }
+        var failed: Bool { (exitCode ?? 0) != 0 && !interrupted }
     }
 
     private(set) var running: Running?
@@ -33,10 +38,15 @@ struct SurfaceCommandStatus: Equatable, Sendable {
         running = Running(command: nil, startedAt: date)
     }
 
-    /// Records the title the shell set as the running command's command line.
+    /// Records the first title after the start as the running command's command line
+    /// (the shell sets it), and reads from the later ones whether the program waits.
     mutating func noteTitle(_ title: String) {
-        guard wantsCommandTitle, !title.isEmpty else { return }
-        running?.command = title
+        guard running != nil, !title.isEmpty else { return }
+        if wantsCommandTitle {
+            running?.command = title
+        } else {
+            running?.isWaiting = title.hasPrefix("✳")
+        }
     }
 
     mutating func finish(exitCode: Int?, duration: Duration) {

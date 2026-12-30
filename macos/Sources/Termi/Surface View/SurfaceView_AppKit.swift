@@ -718,10 +718,11 @@ extension Termi {
 
         func setTitle(_ title: String) {
             // The shell sets the title to the command line right after a command
-            // starts; that is the running command's name.
-            if commandStatus.wantsCommandTitle {
-                commandStatus.noteTitle(title)
-            }
+            // starts; that is the running command's name. Later titles can say that the
+            // program is waiting. Programs animate their titles, so only store changes.
+            var status = commandStatus
+            status.noteTitle(title)
+            if status != commandStatus { commandStatus = status }
 
             // This fixes an issue where very quick changes to the title could
             // cause an unpleasant flickering. We set a timer so that we can

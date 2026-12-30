@@ -19,10 +19,12 @@ struct TabActivity: Equatable, Sendable {
     var bellPending = false
     var pwd: String?
 
-    /// Running beats the bell, the bell beats a failed command.
+    /// Running beats the bell, the bell beats a failed command. A program that waits
+    /// for the user (an idle Claude Code) shows only the bell.
     var mark: TabActivityMark {
-        if status.running != nil { return .running }
+        if let running = status.running, !running.isWaiting { return .running }
         if bellPending { return .bell }
+        if status.running != nil { return .none }
         if status.lastFinished?.failed == true { return .failed }
         return .none
     }
@@ -42,7 +44,8 @@ struct TabActivity: Equatable, Sendable {
             let code = status.lastFinished?.exitCode ?? 1
             return "\(status.lastFinished?.command ?? path ?? "Command") · exited \(code)"
         case .none:
-            return path
+            guard let running = status.running else { return path }
+            return "\(running.command ?? path ?? "Command") · waiting for you"
         }
     }
 

@@ -7,13 +7,18 @@ struct ThemesPage: View {
     let model: SettingsModel
     /// A copy of `ThemeFile.all`, refreshed on appear so theme files added since show up.
     @State private var themes = ThemeFile.all
+    @State private var systemIsDark = Self.readSystemIsDark()
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         let choice = ThemeChoice(model.string("theme"))
         let following = if case .pair = choice { true } else { false }
         let unknown = choice.names.filter { name in !themes.contains { $0.name == name } }
-        let custom = themes.filter(\.custom)
-        let bundled = themes.filter { !$0.custom }
+        let offered = themes.filter { choice.offers(dark: $0.isDark, systemIsDark: systemIsDark) }
+        let custom = offered.filter(\.custom)
+        let bundled = offered.filter { !$0.custom }
+        let dark = bundled.filter(\.isDark)
+        let light = bundled.filter { !$0.isDark }
 
         SettingsGroup {
             SettingRow("Match system appearance", key: "theme = light:…,dark:…",
@@ -33,8 +38,18 @@ struct ThemesPage: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
-        ThemeSection(title: "Dark", themes: bundled.filter(\.isDark), choice: choice, model: model)
-        ThemeSection(title: "Light", themes: bundled.filter { !$0.isDark }, choice: choice, model: model)
+        if !dark.isEmpty {
+            ThemeSection(title: "Dark", themes: dark, choice: choice, model: model)
+        }
+        if !light.isEmpty {
+            ThemeSection(title: "Light", themes: light, choice: choice, model: model)
+        }
+        if offered.count < themes.count {
+            Text(systemIsDark ? "Light themes appear here when your Mac is in Light mode."
+                : "Dark themes appear here when your Mac is in Dark mode.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
         if !custom.isEmpty {
             ThemeSection(title: "Your themes", themes: custom, choice: choice, model: model)
         }
@@ -55,7 +70,14 @@ struct ThemesPage: View {
         .onAppear {
             ThemeFile.reload()
             themes = ThemeFile.all
+            systemIsDark = Self.readSystemIsDark()
         }
+        .onChange(of: colorScheme) { systemIsDark = Self.readSystemIsDark() }
+    }
+
+    /// The Mac's own appearance. The app's can differ: `window-theme` may pin it to the terminal's.
+    private static func readSystemIsDark() -> Bool {
+        UserDefaults.standard.string(forKey: "AppleInterfaceStyle") == "Dark"
     }
 
     /// The user folder with the home directory shown as `~`.

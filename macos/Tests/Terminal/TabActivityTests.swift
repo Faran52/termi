@@ -43,6 +43,26 @@ struct TabActivityTests {
         #expect(status.running?.command == "make deploy")
     }
 
+    @Test func idleClaudeCodeStopsTheSpinner() {
+        var status = finished("make", exit: 2)
+        status.start(at: start)
+        status.noteTitle("claude")
+        status.noteTitle("✳ Claude Code")
+        var activity = TabActivity(status: status, pwd: "/tmp")
+        #expect(activity.mark == .none)
+        #expect(activity.toolTip(home: home) == "claude · waiting for you")
+        activity.bellPending = true
+        #expect(activity.mark == .bell)
+
+        status.noteTitle("◐ Fixing the tests")
+        #expect(TabActivity(status: status).mark == .running)
+        #expect(status.running?.command == "claude")
+    }
+
+    @Test func ctrlCShowsNoFailedMark() {
+        #expect(TabActivity(status: finished("sleep 9", exit: 130)).mark == .none)
+    }
+
     @Test func bellBeatsFailedCommand() {
         let activity = TabActivity(status: finished("false", exit: 1), bellPending: true, pwd: "/Users/me/Downloads")
         #expect(activity.mark == .bell)
