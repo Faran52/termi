@@ -46,7 +46,7 @@ class ClipboardConfirmationController: NSWindowController {
     private func configure(_ window: NSWindow) {
         switch confirmation.kind {
         case .paste:
-            window.title = "Warning: Potentially Unsafe Paste"
+            window.title = "Check This Paste"
         case .osc_52_read, .osc_52_write, .kitty_read, .kitty_write:
             window.title = "Authorize Clipboard Access"
         }
@@ -56,6 +56,7 @@ class ClipboardConfirmationController: NSWindowController {
             request: confirmation.kind,
             canRemember: confirmation.canRemember,
             previewImage: confirmation.previewImage,
+            pasteCheck: confirmation.kind == .paste ? PasteCheck(confirmation.contents) : nil,
             delegate: delegate
         ))
     }

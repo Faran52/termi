@@ -14,6 +14,8 @@
   `scroll_to_last_command` and `copy_last_command_output`. They need shell integration.
 - **Tab colours follow the project.** A colour you pick for a tab is used for new tabs in the same project. Set Tab
   colours by project to Automatic in Settings, or `macos-tab-color-by-project`, to colour every project.
+- **The paste question is clearer.** It says how many lines you are pasting and marks risky parts, such as `rm -rf`,
+  `sudo` and hidden characters.
 - **Search the themes, and rest the pointer on one to try it** in your open terminals.
 - **Settings shows more, and can undo.** There is a live preview, a button on each changed setting that puts the
   default back, and highlighted search results. New there: tabs, title bar, bottom bar, minimum contrast, pointer,

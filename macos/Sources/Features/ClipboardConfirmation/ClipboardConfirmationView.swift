@@ -42,6 +42,9 @@ struct ClipboardConfirmationView: View {
     /// place of most of the text area when present.
     var previewImage: NSImage?
 
+    /// For a paste: what to say about it and which parts to mark.
+    var pasteCheck: PasteCheck?
+
     /// Optional delegate to get results. If this is nil, then this view will never close on its own.
     weak var delegate: ClipboardConfirmationViewDelegate?
 
@@ -60,9 +63,16 @@ struct ClipboardConfirmationView: View {
                     .padding()
                     .frame(alignment: .center)
 
-                Text(request.text())
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding()
+                VStack(alignment: .leading, spacing: 4) {
+                    if let pasteCheck {
+                        Text(pasteCheck.title).font(.headline)
+                        Text(pasteCheck.message)
+                    } else {
+                        Text(request.text())
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding()
             }
 
             if let previewImage {
@@ -72,7 +82,7 @@ struct ClipboardConfirmationView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .padding(.horizontal)
             } else {
-                TextEditor(text: .constant(contents))
+                TextEditor(text: .constant(markedContents))
                     .focusable(false)
                     .font(.system(.body, design: .monospaced))
             }
@@ -111,6 +121,17 @@ struct ClipboardConfirmationView: View {
                 Cursor.hide()
             }
         }
+    }
+
+    /// The contents with the parts the paste check found marked in red.
+    private var markedContents: AttributedString {
+        var marked = AttributedString(contents)
+        marked.foregroundColor = .primary
+        for finding in pasteCheck?.findings ?? [] {
+            guard let range = Range(finding.range, in: marked) else { continue }
+            marked[range].backgroundColor = .red.opacity(0.35)
+        }
+        return marked
     }
 
     private func onCancel() {
