@@ -1,4 +1,4 @@
-# Tests every push to termi: the Zig tests, the engine and app built the way
+# Tests every push to main: the Zig tests, the engine and app built the way
 # release.yml builds them (with fzf), the Xcode unit tests (not the UI tests),
 # the app bundle's contents and signature, and a zsh smoke test of the
 # bundled autosuggestions and fzf.
@@ -6,7 +6,7 @@ name: CI
 
 on:
   push:
-    branches: [termi]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
