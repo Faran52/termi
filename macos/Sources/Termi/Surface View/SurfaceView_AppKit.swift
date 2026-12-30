@@ -20,7 +20,16 @@ extension Termi {
         var pwd: String?
 
         /// Whether a command is running and how the last one ended (shell integration).
-        var commandStatus = SurfaceCommandStatus()
+        var commandStatus = SurfaceCommandStatus() {
+            didSet {
+                // Window restoration remembers whether Claude Code runs here.
+                guard commandStatus.running?.isClaudeCode != oldValue.running?.isClaudeCode else { return }
+                window?.invalidateRestorableState()
+            }
+        }
+
+        /// Set when the pane was restored and had Claude Code open before.
+        var claudeResume: ClaudeResume?
 
         /// The command to show above its output while scrolled up.
         var commandHeader: String?
@@ -1974,6 +1983,7 @@ extension Termi {
             case uuid
             case title
             case isUserSetTitle
+            case hadClaudeCode
         }
 
         required convenience init(from decoder: Decoder) throws {
@@ -2001,6 +2011,10 @@ extension Termi {
                     self.titleFromTerminal = title
                 }
             }
+
+            if try container.decodeIfPresent(Bool.self, forKey: .hadClaudeCode) == true {
+                claudeResume = ClaudeResume(title: savedTitle ?? "", directory: config.workingDirectory)
+            }
         }
 
         func encode(to encoder: Encoder) throws {
@@ -2009,6 +2023,7 @@ extension Termi {
             try container.encode(id.uuidString, forKey: .uuid)
             try container.encode(title, forKey: .title)
             try container.encode(titleFromTerminal != nil, forKey: .isUserSetTitle)
+            try container.encode(hadClaudeCode, forKey: .hadClaudeCode)
         }
     }
 }

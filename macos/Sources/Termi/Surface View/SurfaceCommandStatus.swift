@@ -37,6 +37,10 @@ struct SurfaceCommandStatus: Equatable, Sendable {
         var isInteractive: Bool {
             report != .working && command.map(InteractivePrograms.contains(commandLine:)) == true
         }
+        /// Claude Code, by name or by the mark in its title, which also shows behind an alias.
+        var isClaudeCode: Bool {
+            report != nil || command?.split(separator: " ").first?.split(separator: "/").last == "claude"
+        }
         /// Busy with something the user may be waiting for.
         var isWorking: Bool { !isWaiting && !isInteractive }
     }

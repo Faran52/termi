@@ -81,6 +81,7 @@ extension Termi.App {
               let surface = target.target.surface,
               let surfaceView = self.surfaceView(from: surface) else { return }
         surfaceView.commandStatus.start()
+        surfaceView.dismissClaudeResume()
     }
 
     static func commandHeader(_ app: termi_app_t, target: termi_target_s, v: termi_action_command_header_s) {

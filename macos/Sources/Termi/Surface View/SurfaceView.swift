@@ -104,6 +104,8 @@ extension Termi {
                         URLHoverBanner(url: url)
                     }
 
+                    ClaudeResumeBar(surfaceView: surfaceView)
+
                     // Show a bar to indicate a child process has exited.
                     if let msg = surfaceView.childExitedMessage {
                         ChildExitedMessageBar(msg: msg)
