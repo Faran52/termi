@@ -77,6 +77,18 @@ jobs:
       - name: zsh smoke test
         run: .github/scripts/zsh-integration-smoke.sh macos/build/ReleaseLocal/Termi.app
 
+      # To try the build before a release. Zipped with ditto, which keeps the
+      # signature and symlinks intact.
+      - name: Zip the app
+        run: ditto -c -k --keepParent macos/build/ReleaseLocal/Termi.app Termi.zip
+
+      - name: Keep the app for a week
+        uses: actions/upload-artifact@v7
+        with:
+          name: Termi
+          path: Termi.zip
+          retention-days: 7
+
       - name: Xcode unit tests
         run: |
           cd macos
