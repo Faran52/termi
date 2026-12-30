@@ -58,7 +58,8 @@ extension Termi {
         /// - Parameters:
         ///   - path: An optional preferred config file path. Pass `nil` to load the default configuration files.
         ///   - finalize: Whether to finalize the configuration to populate default values.
-        static func loadConfig(at path: String?, finalize: Bool) -> termi_config_t? {
+        ///   - overrides: A settings file loaded last, so its values win.
+        static func loadConfig(at path: String?, finalize: Bool, overrides: String? = nil) -> termi_config_t? {
             // Initialize the global configuration.
             guard let cfg = termi_config_new() else {
                 logger.critical("termi_config_new failed")
@@ -79,6 +80,10 @@ extension Termi {
             }
 
             termi_config_load_recursive_files(cfg)
+
+            if let overrides {
+                termi_config_load_file(cfg, overrides)
+            }
 
             // TODO: we'd probably do some config loading here... for now we'd
             // have to do this synchronously. When we support config updating we can do

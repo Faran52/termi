@@ -7,6 +7,8 @@ struct ThemeSection: View {
     let themes: [ThemeFile]
     let choice: ThemeChoice
     let model: SettingsModel
+    /// Shows every theme and no "Show all", as for search results.
+    var showsAll = false
     @State private var expanded = false
 
     private static let perRow = 4
@@ -14,7 +16,7 @@ struct ThemeSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             SettingsHeading(title) {
-                if themes.count > Self.perRow {
+                if themes.count > Self.perRow, !showsAll {
                     Button(expanded ? "Show less" : "Show all \(themes.count)") { expanded.toggle() }
                         .buttonStyle(.link)
                 }
@@ -25,6 +27,7 @@ struct ThemeSection: View {
                     ThemeCard(theme: theme, selected: choice.names.contains(theme.name)) {
                         model.set("theme", choice.picking(theme).value)
                     }
+                    .onHover { model.hoverTheme(theme.name, inside: $0) }
                 }
             }
             .padding(.horizontal, 4)
@@ -34,7 +37,7 @@ struct ThemeSection: View {
     /// Every theme when expanded; else the first row, with a selected theme that falls
     /// outside it taking the first place.
     private var shown: [ThemeFile] {
-        guard !expanded else { return themes }
+        guard !expanded, !showsAll else { return themes }
         let row = Array(themes.prefix(Self.perRow))
         guard let selected = themes.first(where: { choice.names.contains($0.name) }),
               !row.contains(selected) else { return row }

@@ -2,17 +2,34 @@
 
 ## Unreleased
 
+### Added
+
+- **See when Claude Code finishes.** Its tab gets a green dot if you were in another tab, and a notification appears if
+  its tab or window isn't visible. Turn the notification off under Notifications in Settings, or with
+  `notify-on-agent-finish`.
+- **Click the branch in the bottom bar** to see the changed files and switch branches.
+- **A failed command's popover can scroll to the command and copy its output.** Both are also actions you can bind:
+  `scroll_to_last_command` and `copy_last_command_output`. They need shell integration.
+- **Tab colours follow the project.** A colour you pick for a tab is used for new tabs in the same project. Set Tab
+  colours by project to Automatic in Settings, or `macos-tab-color-by-project`, to colour every project.
+- **Search the themes, and rest the pointer on one to try it** in your open terminals.
+- **Settings shows more, and can undo.** There is a live preview, a button on each changed setting that puts the
+  default back, and highlighted search results. New there: tabs, title bar, bottom bar, minimum contrast, pointer,
+  secure input and updates.
+
 ### Changed
 
 - **The bottom bar says what failed.** The red chip names the command (✗ make deploy · exit 2). Click it to read what
   the exit code means. A command you stop with Ctrl+C now says "stopped" instead of counting as a failure.
 - **The Themes page shows only the themes that apply.** Light themes are hidden while your Mac is in Dark mode. With
   Match system appearance on, dark ones are hidden in Light mode.
-- Sparkle 2.11.2, which fixes a root privilege exploit for ad-hoc signed apps like Termi; fzf 0.77.0; simdutf 9.6.0.
+- Sparkle 2.11.2, which fixes a root privilege exploit for ad-hoc signed apps like Termi; fzf 0.77.0; simdutf 9.6.0;
+  SPIRV-Cross 1.4.370; wuffs 0.4.0-alpha.13; a newer libvaxis.
 
 ### Fixed
 
 - **The tab spinner stops while Claude Code waits for you.** It turns again when Claude Code starts working.
+- **The spinner no longer turns for programs that stay open,** such as vim, less and ssh.
 
 ## 0.2.2
 

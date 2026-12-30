@@ -7,6 +7,7 @@ struct AppearancePage: View {
     let model: SettingsModel
 
     var body: some View {
+        TerminalPreview(model: model, showsWindow: true)
         SettingsGroup("Window") {
             SliderRow(model: model, label: "Background opacity", key: "background-opacity",
                       range: 0.5...1, step: 0.05, default: 1) { String(format: "%.2f", $0) }
@@ -15,6 +16,9 @@ struct AppearancePage: View {
                       range: 0...30, step: 1, default: 2) { "\(Int($0)) px" }
             SliderRow(model: model, label: "Padding top and bottom", key: "window-padding-y",
                       range: 0...30, step: 1, default: 2) { "\(Int($0)) px" }
+            SliderRow(model: model, label: "Minimum contrast", key: "minimum-contrast",
+                      range: 1...7, step: 0.5, default: 1,
+                      note: "Raise it when a program's text is hard to read") { String(format: "%g", $0) }
         }
         SettingsGroup("Cursor") {
             ChoiceRow(model: model, label: "Cursor shape", key: "cursor-style", default: "block",
@@ -43,51 +47,8 @@ struct TextPage: View {
         }
         VStack(alignment: .leading, spacing: 8) {
             SettingsHeading("Preview") { EmptyView() }
-            TextPreview(model: model)
+            TerminalPreview(model: model)
         }
-    }
-}
-
-/// A few terminal lines in the chosen font, size and line height, in the current theme's colours.
-private struct TextPreview: View {
-    let model: SettingsModel
-
-    var body: some View {
-        let size = model.double("font-size", default: 13)
-        let theme = ThemeChoice(model.string("theme")).current
-        let palette = theme?.palette ?? []
-        let colour = { (index: Int, fallback: Color) in
-            palette.indices.contains(index) ? Color(nsColor: palette[index]) : fallback
-        }
-        let foreground = theme.map { Color(nsColor: $0.foreground) } ?? Color(white: 0.9)
-        VStack(alignment: .leading, spacing: size * model.lineHeightPercent / 100 + size * 0.35) {
-            HStack(spacing: size * 0.6) {
-                Text(NSUserName()).foregroundStyle(colour(2, .green))
-                Text("~/Projects/termi").foregroundStyle(colour(4, .blue))
-                Text("main").foregroundStyle(colour(5, .purple))
-            }
-            Text("❯ git status")
-            Text("On branch main, nothing to commit").foregroundStyle(colour(8, .gray))
-        }
-        .font(font(size: size))
-        .foregroundStyle(foreground)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .background(theme.map { Color(nsColor: $0.background) } ?? Color(red: 0.05, green: 0.07, blue: 0.09),
-                    in: .rect(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.separator, lineWidth: 0.5))
-        .accessibilityLabel("Font preview")
-    }
-
-    /// The chosen family if it is installed, else the system monospaced font (JetBrains Mono,
-    /// the default, is built into the engine rather than installed).
-    private func font(size: Double) -> Font {
-        if let family = model.string("font-family"),
-           NSFontManager.shared.availableMembers(ofFontFamily: family) != nil {
-            return .custom(family, size: size)
-        }
-        return .system(size: size, design: .monospaced)
     }
 }
 
@@ -100,6 +61,24 @@ struct WindowPage: View {
                       choices: [("default", "System setting"), ("always", "Always"), ("never", "Never")])
             ToggleRow(model: model, label: "Ask before closing", key: "confirm-close-surface", default: true,
                       note: "Only when a command is still running")
+        }
+        SettingsGroup("Tabs") {
+            ChoiceRow(model: model, label: "Tab colours by project", key: "macos-tab-color-by-project",
+                      default: "remember",
+                      choices: [("remember", "Remember mine"), ("automatic", "Automatic"), ("off", "Off")],
+                      note: "New tabs in a project get the colour you picked there. Automatic colours the rest too.")
+            ChoiceRow(model: model, label: "New tabs open", key: "window-new-tab-position", default: "current",
+                      choices: [("current", "After the current tab"), ("end", "At the end")])
+            ToggleRow(model: model, label: "New tabs start in the same folder",
+                      key: "tab-inherit-working-directory", default: true)
+        }
+        SettingsGroup("Bars") {
+            ChoiceRow(model: model, label: "Title bar", key: "macos-titlebar-style", default: "transparent",
+                      choices: [("transparent", "Terminal colour"), ("native", "Standard"),
+                                ("tabs", "Tabs in the title bar"), ("hidden", "Hidden")],
+                      note: "Applies to new windows")
+            ToggleRow(model: model, label: "Bottom bar", key: "macos-attach-bar", default: true,
+                      note: "Attach button, git branch and the last command")
         }
         SettingsGroup("Quitting") {
             ToggleRow(model: model, label: "Quit when the last window closes",
@@ -114,6 +93,11 @@ struct NotificationsPage: View {
     var body: some View {
         SettingsGroup {
             ToggleRow(model: model, label: "System notifications", key: "desktop-notifications", default: true)
+        }
+        SettingsGroup("Claude Code") {
+            ToggleRow(model: model, label: "Notify when it finishes", key: "notify-on-agent-finish", default: true,
+                      note: "When its tab or window isn't visible. The tab also gets a green dot.")
+                .disabled(!model.bool("desktop-notifications", default: true))
         }
         SettingsGroup("Long commands") {
             ChoiceRow(model: model, label: "Notify when a command finishes", key: "notify-on-command-finish",
@@ -137,6 +121,14 @@ struct InputPage: View {
             ChoiceRow(model: model, label: "Option key acts as Alt", key: "macos-option-as-alt", default: "false",
                       choices: [("false", "Off"), ("left", "Left Option"), ("right", "Right Option"),
                                 ("true", "Both")])
+        }
+        SettingsGroup("Pointer and passwords") {
+            ToggleRow(model: model, label: "Hide the pointer while typing", key: "mouse-hide-while-typing",
+                      default: false)
+            ToggleRow(model: model, label: "Focus the pane under the pointer", key: "focus-follows-mouse",
+                      default: false)
+            ToggleRow(model: model, label: "Secure input at password prompts", key: "macos-auto-secure-input",
+                      default: true, note: "Other apps can't read the keyboard while you type a password")
         }
         SettingsGroup("Clipboard") {
             SettingRow("Copy on select", key: "copy-on-select") {
@@ -188,6 +180,11 @@ struct AdvancedPage: View {
                         .disabled(errors == 0)
                 }
             }
+        }
+        SettingsGroup("Updates") {
+            ChoiceRow(model: model, label: "New versions", key: "auto-update", default: "",
+                      choices: [("", "As first chosen"), ("off", "Don't check"), ("check", "Tell me"),
+                                ("download", "Download and tell me")])
         }
     }
 }

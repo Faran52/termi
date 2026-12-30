@@ -3,11 +3,13 @@ import SwiftUI
 
 /// The Themes page: a match-system-appearance switch, the bundled dark and light themes as
 /// mini terminal previews (one row each until "Show all"), then your own themes and their folder.
+/// Resting the pointer on a theme shows it in the open terminals.
 struct ThemesPage: View {
     let model: SettingsModel
     /// A copy of `ThemeFile.all`, refreshed on appear so theme files added since show up.
     @State private var themes = ThemeFile.all
     @State private var systemIsDark = Self.readSystemIsDark()
+    @State private var query = ""
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
@@ -15,8 +17,10 @@ struct ThemesPage: View {
         let following = if case .pair = choice { true } else { false }
         let unknown = choice.names.filter { name in !themes.contains { $0.name == name } }
         let offered = themes.filter { choice.offers(dark: $0.isDark, systemIsDark: systemIsDark) }
-        let custom = offered.filter(\.custom)
-        let bundled = offered.filter { !$0.custom }
+        let searching = !query.trimmingCharacters(in: .whitespaces).isEmpty
+        let found = searching ? offered.filter { SettingsSearch.matches(query, in: [$0.name]) } : offered
+        let custom = found.filter(\.custom)
+        let bundled = found.filter { !$0.custom }
         let dark = bundled.filter(\.isDark)
         let light = bundled.filter { !$0.isDark }
 
@@ -32,17 +36,30 @@ struct ThemesPage: View {
                 .controlSize(.small)
             }
         }
+        HStack(spacing: 8) {
+            SettingsSearchField("Find a theme", text: $query)
+                .frame(maxWidth: 220)
+            Spacer(minLength: 0)
+            Text("Rest the pointer on a theme to try it in your terminals")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        if searching, found.isEmpty {
+            Text("No theme matches \u{201C}\(query)\u{201D}.")
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, minHeight: 80)
+        }
         if !unknown.isEmpty {
-            Label("settings.json names \(unknown.joined(separator: " and ")), which isn't in any themes folder.",
+            Label("settings.json names \(unknown.joined(separator: " and ")), which \(unknown.count == 1 ? "isn't" : "aren't") in any themes folder.",
                   systemImage: "info.circle")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
         if !dark.isEmpty {
-            ThemeSection(title: "Dark", themes: dark, choice: choice, model: model)
+            ThemeSection(title: "Dark", themes: dark, choice: choice, model: model, showsAll: searching)
         }
         if !light.isEmpty {
-            ThemeSection(title: "Light", themes: light, choice: choice, model: model)
+            ThemeSection(title: "Light", themes: light, choice: choice, model: model, showsAll: searching)
         }
         if offered.count < themes.count {
             Text(systemIsDark ? "Light themes appear here when your Mac is in Light mode."
@@ -51,7 +68,7 @@ struct ThemesPage: View {
                 .foregroundStyle(.secondary)
         }
         if !custom.isEmpty {
-            ThemeSection(title: "Your themes", themes: custom, choice: choice, model: model)
+            ThemeSection(title: "Your themes", themes: custom, choice: choice, model: model, showsAll: searching)
         }
         VStack(alignment: .leading, spacing: 8) {
             SettingsGroup(custom.isEmpty ? "Your themes" : nil) {
@@ -72,6 +89,7 @@ struct ThemesPage: View {
             themes = ThemeFile.all
             systemIsDark = Self.readSystemIsDark()
         }
+        .onDisappear { model.endThemePreview() }
         .onChange(of: colorScheme) { systemIsDark = Self.readSystemIsDark() }
     }
 

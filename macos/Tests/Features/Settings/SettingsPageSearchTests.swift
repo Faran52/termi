@@ -23,6 +23,14 @@ struct SettingsPageSearchTests {
         #expect(pages("quit") == [.window])
     }
 
+    @Test func rowsMatchWhenEveryWordIsFound() {
+        let row = ["New tabs open", "window-new-tab-position"]
+        #expect(SettingsSearch.matches("tab new", in: row))
+        #expect(SettingsSearch.matches("position", in: row))
+        #expect(!SettingsSearch.matches("tab colour", in: row))
+        #expect(!SettingsSearch.matches(" ", in: row))
+    }
+
     @Test func noMatchShowsNothing() {
         #expect(pages("zzz").isEmpty)
     }

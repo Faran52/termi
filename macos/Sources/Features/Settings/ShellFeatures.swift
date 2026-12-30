@@ -51,7 +51,7 @@ struct ShellFeatureRow: View {
     private static let key = "shell-integration-features"
 
     var body: some View {
-        SettingRow(label, key: Self.key, note: note) {
+        SettingRow(label, key: Self.key, note: note, resettable: false) {
             Toggle(label, isOn: Binding(
                 get: { ShellFeatures.isOn(feature, in: model.raw(Self.key), default: `default`) },
                 set: {

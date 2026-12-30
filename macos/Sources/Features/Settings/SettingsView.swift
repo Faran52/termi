@@ -31,6 +31,8 @@ struct SettingsView: View {
                         }
                         content
                     }
+                    .environment(\.settingsModel, model)
+                    .environment(\.settingsQuery, query)
                     .padding(.horizontal, 22)
                     .padding(.bottom, 20)
                 }
@@ -101,13 +103,16 @@ enum SettingsPage: String, CaseIterable, Identifiable {
     /// The row labels on the page, so search finds a page by what is on it.
     var keywords: [String] {
         switch self {
-        case .appearance: ["background", "opacity", "blur", "padding", "cursor", "blink", "splits", "dim", "panes"]
+        case .appearance: ["background", "opacity", "blur", "padding", "contrast", "cursor", "blink", "smooth",
+                       "splits", "dim", "panes"]
         case .themes: ["theme", "colours", "colors", "dark", "light", "system appearance", "palette"]
         case .text: ["font", "size", "line height", "preview"]
-        case .window: ["restore", "relaunch", "closing", "quit", "last window"]
-        case .notifications: ["notifications", "long commands", "finishes", "bell"]
-        case .input: ["keyboard", "mouse", "option", "alt", "click", "clipboard", "copy", "select", "osc 52"]
-        case .advanced: ["settings.json", "file", "reload", "errors"]
+        case .window: ["restore", "relaunch", "closing", "quit", "last window", "tabs", "tab colours", "project",
+                   "folder", "title bar", "bottom bar", "attach"]
+        case .notifications: ["notifications", "long commands", "finishes", "bell", "claude code", "agent"]
+        case .input: ["keyboard", "mouse", "option", "alt", "click", "clipboard", "copy", "select", "osc 52", "hide",
+                  "focus", "password", "secure", "zsh", "suggestions", "fzf"]
+        case .advanced: ["settings.json", "file", "reload", "errors", "updates"]
         }
     }
 
@@ -128,18 +133,8 @@ private struct SettingsSidebar: View {
         VStack(alignment: .leading, spacing: 0) {
             // Clears the traffic lights with a gap, as System Settings does.
             Color.clear.frame(height: 42)
-            HStack(spacing: 4) {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.tertiary)
-                TextField("Search", text: $query)
-                    .textFieldStyle(.plain)
-                    .font(.system(size: 12))
-                    .onSubmit { if let first = pages.first { page = first } }
-            }
-            .padding(.horizontal, 7)
-            .frame(height: 24)
-            .background(.quinary, in: .rect(cornerRadius: 7))
+            SettingsSearchField("Search", text: $query)
+                .onSubmit { if let first = pages.first { page = first } }
             .padding(.horizontal, 12)
             .padding(.bottom, 10)
             List(pages, selection: Binding(get: { page }, set: { if let new = $0 { page = new } })) { item in
@@ -152,12 +147,46 @@ private struct SettingsSidebar: View {
                 .tag(item)
             }
             .listStyle(.sidebar)
+            .overlay {
+                if pages.isEmpty { Text("No results").foregroundStyle(.secondary) }
+            }
             .scrollContentBackground(.hidden)
             .onChange(of: query) {
                 if !page.matches(query), let first = pages.first { page = first }
             }
         }
         .glassEffect(.regular, in: .rect(cornerRadius: 14))
+    }
+}
+
+/// A search field in the window's style, with a button that clears it.
+struct SettingsSearchField: View {
+    let prompt: String
+    @Binding var text: String
+
+    init(_ prompt: String, text: Binding<String>) {
+        self.prompt = prompt
+        self._text = text
+    }
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(.tertiary)
+            TextField(prompt, text: $text)
+                .textFieldStyle(.plain)
+                .font(.system(size: 12))
+            if !text.isEmpty {
+                Button("Clear", systemImage: "xmark.circle.fill") { text = "" }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.tertiary)
+            }
+        }
+        .padding(.horizontal, 7)
+        .frame(height: 24)
+        .background(.quinary, in: .rect(cornerRadius: 7))
     }
 }
 

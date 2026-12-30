@@ -2,7 +2,15 @@ import SwiftUI
 
 // The building blocks of a Settings page, in the macOS System Settings style: a semibold
 // heading, a rounded group of rows, each row a label on the left and one control on the right.
-// A row's settings.json key is its tooltip.
+// A row's settings.json key is its tooltip. A row whose key is set in settings.json gets a
+// button that sets it to null, which puts Termi's default back.
+
+extension EnvironmentValues {
+    /// The model the rows on a page belong to, for their reset buttons.
+    @Entry var settingsModel: SettingsModel?
+    /// The sidebar's search text; rows that match it are highlighted.
+    @Entry var settingsQuery = ""
+}
 
 /// A heading and a rounded group of rows with hairline dividers between them.
 struct SettingsGroup<Content: View, Accessory: View>: View {
@@ -26,6 +34,7 @@ struct SettingsGroup<Content: View, Accessory: View>: View {
                     }
                 }
             }
+            .clipShape(.rect(cornerRadius: 10))
             .background(.quinary.opacity(0.6), in: .rect(cornerRadius: 10))
             .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.separator.opacity(0.6), lineWidth: 0.5))
             if let footer {
@@ -71,17 +80,30 @@ struct SettingRow<Control: View>: View {
     let label: String
     let key: String?
     let note: String?
+    /// False for a key that other rows share, where a reset would change those too.
+    let resettable: Bool
     @ViewBuilder let control: () -> Control
 
-    init(_ label: String, key: String?, note: String? = nil, @ViewBuilder control: @escaping () -> Control) {
+    @Environment(\.settingsModel) private var model
+    @Environment(\.settingsQuery) private var query
+
+    init(
+        _ label: String, key: String?, note: String? = nil, resettable: Bool = true,
+        @ViewBuilder control: @escaping () -> Control
+    ) {
         self.label = label
         self.key = key
         self.note = note
+        self.resettable = resettable
         self.control = control
     }
 
+    private var isMatch: Bool {
+        SettingsSearch.matches(query, in: [label, key, note].compactMap(\.self))
+    }
+
     var body: some View {
-        HStack(spacing: 16) {
+        HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(label)
                 if let note {
@@ -92,15 +114,32 @@ struct SettingRow<Control: View>: View {
                 }
             }
             Spacer(minLength: 0)
+            if resettable, let key, let model, model.isSet(key) {
+                Button("Reset \(label)", systemImage: "arrow.uturn.backward") { model.set(key, .null) }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                    .controlSize(.small)
+                    .foregroundStyle(.tertiary)
+                    .help("Back to the default")
+            }
             control()
                 .fixedSize()
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 9)
         .frame(minHeight: 40)
+        .background(isMatch ? Color.accentColor.opacity(0.14) : .clear)
         .contentShape(Rectangle())
         .help(key ?? "")
-        .accessibilityElement(children: .combine)
+        .contextMenu {
+            if let key {
+                Button("Copy Setting Name") {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(key, forType: .string)
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
     }
 }
 
@@ -144,7 +183,8 @@ struct ChoiceRow: View {
         SettingRow(label, key: key, note: note) {
             Picker(label, selection: Binding(
                 get: { current },
-                set: { model.set(key, Self.value($0)) }
+                // An empty choice stands for the default: no setting.
+                set: { model.set(key, $0.isEmpty ? .null : Self.value($0)) }
             )) {
                 ForEach(choices, id: \.value) { Text($0.title).tag($0.value) }
                 // A value set by hand that the list doesn't offer.
@@ -198,10 +238,12 @@ struct SliderRow: View {
     let range: ClosedRange<Double>
     let step: Double
     let `default`: Double
+    let note: String?
     let format: (Double) -> String
 
     init(model: SettingsModel, label: String, key: String, range: ClosedRange<Double>, step: Double,
-         default value: Double, format: @escaping (Double) -> String) {
+         default value: Double, note: String? = nil, format: @escaping (Double) -> String) {
+        self.note = note
         self.model = model
         self.label = label
         self.key = key
@@ -213,7 +255,7 @@ struct SliderRow: View {
 
     var body: some View {
         let value = model.double(key, default: `default`)
-        SettingRow(label, key: key) {
+        SettingRow(label, key: key, note: note) {
             SettingSlider(label: label,
                           value: Binding(get: { value }, set: { model.set(key, .number(snap($0, to: step))) }),
                           range: range, text: format(value))

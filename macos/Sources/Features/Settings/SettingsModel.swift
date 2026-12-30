@@ -21,9 +21,21 @@ final class SettingsModel {
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private let onSave: @MainActor () -> Void
 
-    init(fileURL: URL, onSave: @escaping @MainActor () -> Void) {
+    @ObservationIgnored private let onPreviewTheme: @MainActor (String?) -> Void
+    @ObservationIgnored private var previewTask: Task<Void, Never>?
+    /// The theme under the pointer, and the one the terminals show instead of the saved one.
+    @ObservationIgnored private var hoveredTheme: String?
+    @ObservationIgnored private var previewedTheme: String?
+
+    /// `onPreviewTheme` shows a theme without saving it; nil goes back to the saved one.
+    init(
+        fileURL: URL,
+        onSave: @escaping @MainActor () -> Void,
+        onPreviewTheme: @escaping @MainActor (String?) -> Void = { _ in }
+    ) {
         self.fileURL = fileURL
         self.onSave = onSave
+        self.onPreviewTheme = onPreviewTheme
         load()
     }
 
@@ -72,6 +84,48 @@ final class SettingsModel {
         } catch {
             problem = "Could not write settings.json: \(error.localizedDescription)"
         }
+    }
+
+    /// Whether settings.json gives the key a value. Without one, or with null, Termi's default applies.
+    func isSet(_ key: String) -> Bool { values[key].map { !($0 is NSNull) } ?? false }
+
+    // MARK: - Theme preview
+
+    /// Shows the theme under the pointer in the open terminals after a short rest, so
+    /// moving across the themes doesn't flash through each of them.
+    func hoverTheme(_ name: String, inside: Bool) {
+        if inside {
+            hoveredTheme = name
+        } else if hoveredTheme == name {
+            // Entering the next theme can come before leaving this one.
+            hoveredTheme = nil
+        } else {
+            return
+        }
+        previewTask?.cancel()
+        previewTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(250))
+            guard !Task.isCancelled, let self else { return }
+            if let hoveredTheme {
+                guard hoveredTheme != previewedTheme else { return }
+                previewedTheme = hoveredTheme
+                onPreviewTheme(hoveredTheme)
+            } else {
+                endThemePreview()
+            }
+        }
+    }
+
+    /// Back to the saved theme, if another one is being previewed.
+    func endThemePreview() {
+        previewTask?.cancel()
+        previewTask = nil
+        hoveredTheme = nil
+        guard previewedTheme != nil else { return }
+        previewedTheme = nil
+        // A theme clicked a moment ago may not be in the file yet; saving also reloads.
+        saveNow()
+        onPreviewTheme(nil)
     }
 
     // MARK: - Typed reads

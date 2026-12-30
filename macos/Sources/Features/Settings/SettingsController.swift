@@ -10,7 +10,7 @@ final class SettingsController: NSWindowController, NSWindowDelegate {
 
     private init() {
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 780, height: 560),
+            contentRect: NSRect(x: 0, y: 0, width: 820, height: 620),
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered,
             defer: true)
@@ -39,7 +39,12 @@ final class SettingsController: NSWindowController, NSWindowDelegate {
         if let model {
             model.load()
         } else {
-            let model = SettingsModel(fileURL: Self.fileURL()) { Self.app?.reloadConfig() }
+            let model = SettingsModel(
+                fileURL: Self.fileURL(),
+                onSave: { Self.app?.reloadConfig() },
+                onPreviewTheme: { name in
+                    if let name { Self.app?.previewTheme(name) } else { Self.app?.reloadConfig() }
+                })
             self.model = model
             window.contentViewController = NSHostingController(rootView: SettingsView(
                 model: model,
@@ -58,6 +63,7 @@ final class SettingsController: NSWindowController, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
+        model?.endThemePreview()
         model?.saveNow()
     }
 

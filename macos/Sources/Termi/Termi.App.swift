@@ -193,6 +193,21 @@ extension Termi {
             /// applied config will be updated in ``Self.configChange(_:target:v:)``
         }
 
+        /// Shows a theme in every terminal without saving it. `reloadConfig()` ends the preview.
+        func previewTheme(_ name: String) {
+            guard let app else { return }
+            let file = FileManager.default.temporaryDirectory.appending(path: "termi-theme-preview.json")
+            do {
+                try JSONEncoder().encode(["theme": name]).write(to: file, options: .atomic)
+            } catch {
+                Termi.logger.warning("failed to write the theme preview: \(error, privacy: .public)")
+                return
+            }
+            let preview = Config(config: Config.loadConfig(at: configPath, finalize: true, overrides: file.path))
+            guard let config = preview.config else { return }
+            termi_app_update_config(app, config)
+        }
+
         func reloadConfig(surface: termi_surface_t, soft: Bool = false) {
             // Soft updates just call with our existing config
             if soft {
