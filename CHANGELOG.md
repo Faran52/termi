@@ -14,6 +14,8 @@
   `scroll_to_last_command` and `copy_last_command_output`. They need shell integration.
 - **Tab colours follow the project.** A colour you pick for a tab is used for new tabs in the same project. Set Tab
   colours by project to Automatic in Settings, or `macos-tab-color-by-project`, to colour every project.
+- **Cmd+click a path with a line number,** such as `src/cart.js:7`, to open your default editor at that line. Works with
+  VS Code, Cursor, VSCodium, Zed, Xcode, JetBrains editors, Sublime Text, BBEdit and TextMate; others open the file.
 - **The paste question is clearer.** It says how many lines you are pasting and marks risky parts, such as `rm -rf`,
   `sudo` and hidden characters.
 - **Search the themes, and rest the pointer on one to try it** in your open terminals.

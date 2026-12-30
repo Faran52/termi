@@ -16,6 +16,12 @@ extension Termi.App {
             return openUntrustedURL(action.url)
         }
 
+        // A path with a line number, as in an error, opens in the editor there.
+        if action.kind == .unknown, let location = fileLocation(action.url, target: target) {
+            LineEditor.open(location)
+            return true
+        }
+
         // If the URL doesn't have a valid scheme we assume its a file path. The URL
         // initializer will gladly take invalid URLs (e.g. plain file paths) and turn
         // them into schema-less URLs, but these won't open properly in text editors.
@@ -73,6 +79,11 @@ extension Termi.App {
         // Open with the default application for the URL
         NSWorkspace.shared.open(url)
         return true
+    }
+
+    private static func fileLocation(_ text: String, target: termi_target_s) -> FileLocation? {
+        guard target.tag == TERMI_TARGET_SURFACE, let surface = target.target.surface else { return nil }
+        return FileLocation(text, directory: surfaceView(from: surface)?.pwd)
     }
 
     @discardableResult
