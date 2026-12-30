@@ -13,6 +13,8 @@ struct AttachBar: View {
 
     @State private var repository: GitRepository?
     @State private var dirty: Bool?
+    /// Branch switches made here; each one reads the repository again.
+    @State private var switches = 0
 
     var body: some View {
         HStack(spacing: 6) {
@@ -24,11 +26,11 @@ struct AttachBar: View {
 
             Spacer(minLength: 12)
 
-            if let branch = AttachBarChips.branch(repository, dirty: dirty) {
-                BranchChip(branch: branch)
+            if let repository, let branch = AttachBarChips.branch(repository, dirty: dirty) {
+                BranchChip(branch: branch, root: repository.root) { switches += 1 }
             }
             if let last = AttachBarChips.lastCommand(surfaceView.commandStatus.lastFinished) {
-                LastCommandChip(last: last)
+                LastCommandChip(last: last) { _ = surfaceView.surfaceModel?.perform(action: $0) }
             }
             if let tooltip = AttachBar.debugTooltip {
                 DebugChip(tooltip: tooltip)
@@ -48,17 +50,19 @@ struct AttachBar: View {
         .padding(.leading, 10)
         .padding(.trailing, 6)
         .frame(height: 26)
-        .task(id: RefreshKey(pwd: surfaceView.pwd, lastFinished: surfaceView.commandStatus.lastFinished)) {
+        .task(id: RefreshKey(pwd: surfaceView.pwd, lastFinished: surfaceView.commandStatus.lastFinished,
+                             switches: switches)) {
             await refreshGitStatus()
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Attach bar")
     }
 
-    /// What restarts the git refresh: a new directory or a finished command.
+    /// What restarts the git refresh: a new directory, a finished command or a switched branch.
     private struct RefreshKey: Equatable {
         var pwd: String?
         var lastFinished: SurfaceCommandStatus.Finished?
+        var switches: Int
     }
 
     /// Reads the branch every 2 s (a file read, off the main actor) since branches

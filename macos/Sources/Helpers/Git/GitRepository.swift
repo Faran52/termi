@@ -64,27 +64,13 @@ actor GitDirtyChecker {
     private var entries: [String: Entry] = [:]
     private var inFlight: [String: Task<Bool?, Never>] = [:]
 
-    /// Git from the developer tools or Homebrew. /usr/bin/git is a shim that
-    /// asks to install the command line tools when they're missing, so it's
-    /// used only when a real git is there to run.
-    private static let gitURL: URL? = {
-        let candidates = [
-            "/opt/homebrew/bin/git",
-            "/usr/local/bin/git",
-            "/Library/Developer/CommandLineTools/usr/bin/git",
-            "/Applications/Xcode.app/Contents/Developer/usr/bin/git",
-        ]
-        return candidates.first { FileManager.default.isExecutableFile(atPath: $0) }
-            .map { URL(filePath: $0) }
-    }()
-
     /// True when the work tree at `root` has uncommitted changes (untracked
     /// files included), false when clean, nil when it can't be told.
     func isDirty(root: String, maxAge: Duration) async -> Bool? {
         let now = ContinuousClock.now
         if let entry = entries[root], now - entry.checkedAt < maxAge { return entry.dirty }
         if let task = inFlight[root] { return await task.value }
-        guard let gitURL = Self.gitURL else { return nil }
+        guard let gitURL = GitCommand.url else { return nil }
 
         let task = Task.detached(priority: .utility) { await Self.runStatus(git: gitURL, root: root) }
         inFlight[root] = task
