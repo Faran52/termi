@@ -102,6 +102,42 @@ pub fn isRectangleSelectState(mods: input.Mods) bool {
         mods.ctrlOrSuper() and mods.alt;
 }
 
+/// Whether links highlight and open with these modifiers. A program with
+/// mouse reporting on gets the mouse, except while Shift takes it back, or
+/// while exactly the link modifier is held (Cmd on macOS).
+pub fn linksActive(
+    mouse_event: terminal.MouseEvent,
+    mods: input.Mods,
+    shift_captured: bool,
+) bool {
+    if (mouse_event == .none) return true;
+    if (mods.shift) return !shift_captured;
+    return mods.equal(input.ctrlOrSuper(.{}));
+}
+
+test "linksActive" {
+    const testing = std.testing;
+    const link_mods = input.ctrlOrSuper(.{});
+    const shift_link_mods = input.ctrlOrSuper(.{ .shift = true });
+
+    // Without mouse reporting the link itself decides.
+    try testing.expect(linksActive(.none, .{}, false));
+    try testing.expect(linksActive(.none, .{ .shift = true }, true));
+
+    // With mouse reporting, only exactly the link modifier.
+    try testing.expect(linksActive(.any, link_mods, false));
+    try testing.expect(linksActive(.any, link_mods, true));
+    try testing.expect(!linksActive(.any, .{}, false));
+    try testing.expect(!linksActive(.any, .{ .alt = true }, false));
+    try testing.expect(!linksActive(.any, input.ctrlOrSuper(.{ .alt = true }), false));
+
+    // Shift takes the mouse back unless the program captures it.
+    try testing.expect(linksActive(.any, .{ .shift = true }, false));
+    try testing.expect(linksActive(.any, shift_link_mods, false));
+    try testing.expect(!linksActive(.any, .{ .shift = true }, true));
+    try testing.expect(!linksActive(.any, shift_link_mods, true));
+}
+
 test "keyToMouseShape" {
     const testing = std.testing;
 

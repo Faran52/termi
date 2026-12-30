@@ -261,6 +261,10 @@ const Mouse = struct {
     /// only process link hover events when the mouse actually moves cells.
     link_point: ?terminal.point.Coordinate = null,
 
+    /// True while the left button is down after a click on a link that was
+    /// kept from a program with mouse reporting on. Its release is kept too.
+    link_press: bool = false,
+
     /// Return the left-click pin only if it still belongs to the active screen.
     fn activeLeftClickPin(self: *const Mouse, screens: *const terminal.ScreenSet) ?*terminal.Pin {
         return self.selection_gesture.validatedLeftClickPin(screens);
@@ -1739,20 +1743,32 @@ fn mouseRefreshLinks(
 
     // No link, if we're previously over a link then we need to clear
     // the over-link apprt state.
-    if (over_link) {
-        _ = try self.rt_app.performAction(
-            .{ .surface = self },
-            .mouse_shape,
-            self.io.terminal.mouse_shape,
-        );
-        _ = try self.rt_app.performAction(
-            .{ .surface = self },
-            .mouse_over_link,
-            .{ .url = "" },
-        );
-        try self.queueRender();
-        return;
-    }
+    if (over_link) try self.clearLinkHover();
+}
+
+/// Put back the pointer and hide the link preview after leaving a link.
+fn clearLinkHover(self: *Surface) !void {
+    self.mouse.over_link = false;
+    _ = try self.rt_app.performAction(
+        .{ .surface = self },
+        .mouse_shape,
+        self.io.terminal.mouse_shape,
+    );
+    _ = try self.rt_app.performAction(
+        .{ .surface = self },
+        .mouse_over_link,
+        .{ .url = "" },
+    );
+    try self.queueRender();
+}
+
+/// Whether links react to the mouse with the current modifiers.
+fn linksActive(self: *const Surface) bool {
+    return SurfaceMouse.linksActive(
+        self.io.terminal.flags.mouse_event,
+        self.mouse.mods,
+        self.mouseShiftCapture(false),
+    );
 }
 
 /// Called when our renderer health state changes.
@@ -2854,13 +2870,7 @@ pub fn keyCallback(
         // Update our modifiers, this will update mouse mods too
         self.modsChanged(event.mods);
 
-        // We only refresh links if
-        // 1. mouse reporting is off
-        // OR
-        // 2. mouse reporting is on and we are not reporting shift to the terminal
-        if (self.io.terminal.flags.mouse_event == .none or
-            (self.mouse.mods.shift and !self.mouseShiftCapture(false)))
-        {
+        if (self.linksActive()) {
             // Refresh our link state
             const pos = self.rt_surface.getCursorPos() catch break :mouse_mods;
             self.renderer_state.mutex.lockUncancelable(global.io());
@@ -2873,20 +2883,7 @@ pub fn keyCallback(
                 log.warn("failed to refresh links err={}", .{err});
                 break :mouse_mods;
             };
-        } else if (self.io.terminal.flags.mouse_event != .none and !self.mouse.mods.shift) {
-            // If we have mouse reports on and we don't have shift pressed, we reset state
-            _ = try self.rt_app.performAction(
-                .{ .surface = self },
-                .mouse_shape,
-                self.io.terminal.mouse_shape,
-            );
-            _ = try self.rt_app.performAction(
-                .{ .surface = self },
-                .mouse_over_link,
-                .{ .url = "" },
-            );
-            try self.queueRender();
-        }
+        } else if (self.mouse.over_link) try self.clearLinkHover();
     }
 
     // Process the cursor state logic. This will update the cursor shape if
@@ -3949,6 +3946,9 @@ pub fn mouseButtonCallback(
     }
 
     if (button == .left and action == .release) {
+        const link_press = self.mouse.link_press;
+        self.mouse.link_press = false;
+
         self.renderer_state.mutex.lockUncancelable(global.io());
         defer self.renderer_state.mutex.unlock(global.io());
 
@@ -4002,7 +4002,9 @@ pub fn mouseButtonCallback(
         // Handle link clicking. We want to do this before we do mouse
         // reporting or any other mouse handling because a successfully
         // clicked link will swallow the event.
-        if (self.mouse.over_link and !self.mouse.selection_gesture.left_click_dragged) {
+        if ((self.mouse.over_link or link_press) and
+            !self.mouse.selection_gesture.left_click_dragged)
+        {
             // We are holding the renderer lock, but this should just be
             // a cached value.
             const pos = release_pos orelse try self.rt_surface.getCursorPos();
@@ -4012,6 +4014,9 @@ pub fn mouseButtonCallback(
                 log.warn("error processing links err={}", .{err});
             }
         }
+
+        // The program never saw the press, so it must not see the release.
+        if (link_press) return true;
 
         // Handle prompt clicking. If we released our mouse on a prompt
         // and we support some kind of click events, then we need to
@@ -4032,6 +4037,15 @@ pub fn mouseButtonCallback(
             // then we do not do a mouse report.
             if (mods.shift and !shift_capture) break :report;
 
+            const pos = try self.rt_surface.getCursorPos();
+
+            // Cmd+click on a link is ours. The release opens the link, so
+            // from here on this is a click as if mouse reporting were off.
+            if (button == .left and action == .press and self.linksActive()) {
+                self.mouse.link_press = (self.linkAtPos(pos) catch null) != null;
+                if (self.mouse.link_press) break :report;
+            }
+
             // In any other mouse button scenario without shift pressed we
             // clear the selection since the underlying application can handle
             // that in any way (i.e. "scrolling").
@@ -4041,8 +4055,6 @@ pub fn mouseButtonCallback(
             // is disabled in the middle of press (before release) we don't
             // suddenly start selecting text.
             self.mouse.selection_gesture.reset(self.renderer_state.terminal);
-
-            const pos = try self.rt_surface.getCursorPos();
 
             const report_action: input.MouseAction = switch (action) {
                 .press => .press,
@@ -4654,20 +4666,7 @@ pub fn cursorPosCallback(
     if (pos.x < 0 or pos.y < 0) {
         // Reset our hyperlink state
         self.mouse.link_point = null;
-        if (self.mouse.over_link) {
-            self.mouse.over_link = false;
-            _ = try self.rt_app.performAction(
-                .{ .surface = self },
-                .mouse_shape,
-                self.io.terminal.mouse_shape,
-            );
-            _ = try self.rt_app.performAction(
-                .{ .surface = self },
-                .mouse_over_link,
-                .{ .url = "" },
-            );
-            try self.queueRender();
-        }
+        if (self.mouse.over_link) try self.clearLinkHover();
 
         self.renderer_state.mutex.lockUncancelable(global.io());
         defer self.renderer_state.mutex.unlock(global.io());
@@ -4717,29 +4716,23 @@ pub fn cursorPosCallback(
         try self.queueRender();
     }
 
-    // Handle link hovering
-    // We refresh links when
-    // 1. we were previously over a link
-    // OR
-    // 2. the cursor position has changed (either we have no previous state, or the state has
-    //    changed)
-    // AND
-    // 1. mouse reporting is off
-    // OR
-    // 2. mouse reporting is on and we are not reporting shift to the terminal
-    if ((over_link or
+    // Handle link hovering. We refresh when we were over a link, because the
+    // text can change under a mouse that doesn't move, or when the cursor
+    // moved to another cell.
+    if (!self.linksActive()) {
+        if (over_link) try self.clearLinkHover();
+    } else if (over_link or
         self.mouse.link_point == null or
-        (self.mouse.link_point != null and !self.mouse.link_point.?.eql(pos_vp))) and
-        (self.io.terminal.flags.mouse_event == .none or
-            (self.mouse.mods.shift and !self.mouseShiftCapture(false))))
+        !self.mouse.link_point.?.eql(pos_vp))
     {
-        // If we were previously over a link, we always update. We do this so that if the text
-        // changed underneath us, even if the mouse didn't move, we update the URL hints and state
         try self.mouseRefreshLinks(pos, pos_vp, over_link);
     }
 
     // Do a mouse report
     if (self.isMouseReporting()) report: {
+        // The program doesn't know about a press on a link.
+        if (self.mouse.link_press) break :report;
+
         // Shift overrides mouse "grabbing" in the window, taken from Kitty.
         // This only applies if there is a mouse button pressed so that
         // movement reports are not affected.

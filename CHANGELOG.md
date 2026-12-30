@@ -28,6 +28,8 @@
 
 ### Fixed
 
+- **Cmd+click opens links in programs that use the mouse,** such as Claude Code. Hold Cmd over a link to highlight it.
+  Cmd+click anywhere else still goes to the program.
 - **The tab spinner stops while Claude Code waits for you.** It turns again when Claude Code starts working.
 - **The spinner no longer turns for programs that stay open,** such as vim, less and ssh.
 
