@@ -2,7 +2,7 @@
 Surface.zig 6653
 apprt/embedded.zig 2542
 cli/list_themes.zig 1822
-config/Config.zig 9904
+config/Config.zig 9892
 input/Binding.zig 2911
 renderer/generic.zig 3694
 terminal/PageList.zig 8174

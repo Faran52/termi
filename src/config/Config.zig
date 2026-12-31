@@ -48,6 +48,8 @@ pub const WindowSaveState = @import("window.zig").WindowSaveState;
 pub const WindowNewTabPosition = @import("window.zig").WindowNewTabPosition;
 pub const ResizeOverlay = @import("window.zig").ResizeOverlay;
 pub const ResizeOverlayPosition = @import("window.zig").ResizeOverlayPosition;
+pub const BackgroundImagePosition = @import("background_image.zig").BackgroundImagePosition;
+pub const BackgroundImageFit = @import("background_image.zig").BackgroundImageFit;
 pub const Path = @import("path.zig").Path;
 pub const RepeatablePath = @import("path.zig").RepeatablePath;
 const ClipboardCodepointMap = @import("ClipboardCodepointMap.zig");
@@ -9328,28 +9330,6 @@ pub const AlphaBlending = enum {
             .linear, .@"linear-corrected" => true,
         };
     }
-};
-
-/// See background-image-position
-pub const BackgroundImagePosition = enum {
-    @"top-left",
-    @"top-center",
-    @"top-right",
-    @"center-left",
-    @"center-center",
-    @"center-right",
-    @"bottom-left",
-    @"bottom-center",
-    @"bottom-right",
-    center,
-};
-
-/// See background-image-fit
-pub const BackgroundImageFit = enum {
-    contain,
-    cover,
-    stretch,
-    none,
 };
 
 pub const FreetypeLoadFlags = fontpkg.settings.FreetypeLoadFlags;
