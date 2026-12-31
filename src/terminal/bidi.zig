@@ -31,6 +31,9 @@ const max_open_brackets = 63;
 
 /// The order of one row. Reuse one value for many rows: it keeps its memory.
 pub const Row = struct {
+    /// If false, every row counts as one without right-to-left text.
+    enabled: bool = true,
+
     /// The embedding level per column; odd levels read right to left.
     /// Empty if the row has no right-to-left text.
     levels: std.ArrayList(u8) = .empty,
@@ -60,6 +63,7 @@ pub const Row = struct {
         self.visual_columns.clearRetainingCapacity();
         self.logical_columns.clearRetainingCapacity();
 
+        if (!self.enabled) return;
         for (cells) |*cell| {
             if (mayBeRtl(cell.codepoint())) break;
         } else return;
@@ -548,6 +552,25 @@ test "bidi: no right-to-left text" {
     try testing.expectEqual(0, row.levels.capacity);
     try testing.expectEqual(3, row.visual(3));
     try testing.expectEqual(3, row.logical(3));
+}
+
+test "bidi: turned off" {
+    const testing = std.testing;
+    const alloc = testing.allocator;
+    const cells: []const Cell = &.{ .init(0x5D0), .init(0x5D1), .init(0x5D2) };
+    var row: Row = .{};
+    defer row.deinit(alloc);
+    try row.update(alloc, cells);
+    try testing.expectEqual(2, row.visual(0));
+
+    // The order worked out before must not stay behind.
+    row.enabled = false;
+    try row.update(alloc, cells);
+    try testing.expectEqual(0, row.levels.items.len);
+    for (0..cells.len) |x| {
+        try testing.expectEqual(x, row.visual(x));
+        try testing.expectEqual(x, row.logical(x));
+    }
 }
 
 // The Hebrew letters alef to vav (U+05D0 to U+05D5) and Arabic letters are

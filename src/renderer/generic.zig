@@ -616,6 +616,7 @@ pub fn Renderer(comptime GraphicsAPI: type) type {
             search_selected_foreground: configpkg.Config.TerminalColor,
             bold_color: ?terminal.Style.BoldColor,
             faint_opacity: u8,
+            right_to_left_text: bool,
             min_contrast: f32,
             padding_color: configpkg.WindowPaddingColor,
             custom_shaders: configpkg.RepeatablePath,
@@ -686,6 +687,7 @@ pub fn Renderer(comptime GraphicsAPI: type) type {
                     .foreground = config.foreground.toTerminalRGB(),
                     .bold_color = if (config.@"bold-color") |b| b.toTerminal() else null,
                     .faint_opacity = @intFromFloat(@ceil(config.@"faint-opacity" * 255)),
+                    .right_to_left_text = config.@"right-to-left-text",
 
                     .min_contrast = @floatCast(config.@"minimum-contrast"),
                     .padding_color = config.@"window-padding-color",
@@ -2660,6 +2662,7 @@ pub fn Renderer(comptime GraphicsAPI: type) type {
             links: *const terminal.RenderState.CellSet,
         ) Allocator.Error!void {
             const state: *terminal.RenderState = &self.terminal_state;
+            self.bidi.enabled = self.config.right_to_left_text;
 
             const grid_size_diff =
                 self.cells.size.rows != state.rows or

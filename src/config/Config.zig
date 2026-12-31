@@ -362,6 +362,14 @@ pub const compatibility = std.StaticStringMap(
 /// Available since: 1.2.0
 @"font-shaping-break": FontShapingBreak = .{},
 
+/// Draw Arabic, Hebrew and other right-to-left text from right to left, with
+/// joined letters.
+///
+/// Only the drawing changes: the text a program writes, and what you copy, stay
+/// the same. Turn this off to draw every letter in the order it was written,
+/// from left to right, for example for a program that reorders the text itself.
+@"right-to-left-text": bool = true,
+
 /// What color space to use when performing alpha blending.
 ///
 /// This affects the appearance of text and of any images with transparency.

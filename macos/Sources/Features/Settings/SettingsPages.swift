@@ -45,6 +45,10 @@ struct TextPage: View {
                       range: 9...24, step: 0.5, default: 13) { String(format: "%g pt", $0) }
             LineHeightRow(model: model)
         }
+        SettingsGroup("Languages") {
+            ToggleRow(model: model, label: "Right-to-left text", key: "right-to-left-text", default: true,
+                      note: "Draws Arabic, Urdu, Persian and Hebrew from right to left, with joined letters")
+        }
         VStack(alignment: .leading, spacing: 8) {
             SettingsHeading("Preview") { EmptyView() }
             TerminalPreview(model: model)
