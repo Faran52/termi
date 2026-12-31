@@ -206,6 +206,9 @@ pub fn Renderer(comptime GraphicsAPI: type) type {
         font_shaper: font.Shaper,
         font_shaper_cache: font.ShaperCache,
 
+        /// The display order of the row being drawn.
+        bidi: terminal.bidi.Row = .{},
+
         /// The images that we may render.
         images: ImageState = .empty,
 
@@ -877,6 +880,7 @@ pub fn Renderer(comptime GraphicsAPI: type) type {
 
             self.font_shaper.deinit();
             self.font_shaper_cache.deinit(self.alloc);
+            self.bidi.deinit(self.alloc);
 
             self.config.deinit();
             self.api.deinit();
@@ -2820,31 +2824,22 @@ pub fn Renderer(comptime GraphicsAPI: type) type {
                     break :cursor_color state.colors.foreground;
                 };
 
+                const cell = renderer.cursorCell(
+                    state,
+                    &self.bidi,
+                    self.alloc,
+                    self.cells.size.columns,
+                ) orelse break :cursor;
                 self.addCursor(
-                    &state.cursor,
+                    cell,
                     style,
                     cursor_color,
                 );
 
                 // If the cursor is visible then we set our uniforms.
                 if (style == .block) {
-                    const wide = state.cursor.cell.wide;
-
-                    self.uniforms.cursor_pos = .{
-                        // If we are a spacer tail of a wide cell, our cursor needs
-                        // to move back one cell. The saturate is to ensure we don't
-                        // overflow but this shouldn't happen with well-formed input.
-                        switch (wide) {
-                            .narrow, .spacer_head, .wide => cursor_vp.x,
-                            .spacer_tail => cursor_vp.x -| 1,
-                        },
-                        @intCast(cursor_vp.y),
-                    };
-
-                    self.uniforms.bools.cursor_wide = switch (wide) {
-                        .narrow, .spacer_head => false,
-                        .wide, .spacer_tail => true,
-                    };
+                    self.uniforms.cursor_pos = .{ cell.x, cell.y };
+                    self.uniforms.bools.cursor_wide = cell.wide;
 
                     // If cursor-text is set, use it. Otherwise, use the
                     // background color.
@@ -2940,11 +2935,15 @@ pub fn Renderer(comptime GraphicsAPI: type) type {
                 },
             }
 
+            // Only drawing uses display columns. All else is in logical order.
+            try self.bidi.update(self.alloc, cells_raw[0..cells_len]);
+
             // Iterator of runs for shaping.
             var run_iter_opts: font.shape.RunOptions = .{
                 .grid = self.font_grid,
                 .cells = cells_slice,
                 .selection = if (selection) |s| s else null,
+                .levels = self.bidi.levels.items,
 
                 // We want to do font shaping as long as the cursor is
                 // visible on this viewport.
@@ -3022,11 +3021,14 @@ pub fn Renderer(comptime GraphicsAPI: type) type {
                     // Advance our index until we reach or pass
                     // our current x position in the shaper cells.
                     const shaper_cells_unwrapped = shaper_cells.?;
-                    while (run.offset + shaper_cells_unwrapped[shaper_cells_i].x < x) {
+                    while (shaper_cells_i < shaper_cells_unwrapped.len and
+                        run.offset + shaper_cells_unwrapped[shaper_cells_i].x < x)
+                    {
                         shaper_cells_i += 1;
                     }
                 }
 
+                const display_x = self.bidi.visual(x);
                 const wide = cell.wide;
                 const style: terminal.Style = if (cell.hasStyling())
                     managed_style.*
@@ -3195,7 +3197,7 @@ pub fn Renderer(comptime GraphicsAPI: type) type {
                         break :bg_alpha 0;
                     };
 
-                    self.cells.bgCell(y, x).* = .{
+                    self.cells.bgCell(y, display_x).* = .{
                         rgb.r, rgb.g, rgb.b, bg_alpha,
                     };
                 }
@@ -3232,7 +3234,7 @@ pub fn Renderer(comptime GraphicsAPI: type) type {
                 // This improves readability when a colored underline is used
                 // which intersects parts of the text (descenders).
                 if (underline != .none) self.addUnderline(
-                    @intCast(x),
+                    display_x,
                     @intCast(y),
                     underline,
                     style.underlineColor(&state.colors.palette) orelse fg,
@@ -3244,7 +3246,7 @@ pub fn Renderer(comptime GraphicsAPI: type) type {
                     );
                 };
 
-                if (style.flags.overline) self.addOverline(@intCast(x), @intCast(y), fg, alpha) catch |err| {
+                if (style.flags.overline) self.addOverline(display_x, @intCast(y), fg, alpha) catch |err| {
                     log.warn(
                         "error adding overline to cell, will be invalid x={} y={}, err={}",
                         .{ x, y, err },
@@ -3327,7 +3329,7 @@ pub fn Renderer(comptime GraphicsAPI: type) type {
 
                 // Finally, draw a strikethrough if necessary.
                 if (style.flags.strikethrough) self.addStrikethrough(
-                    @intCast(x),
+                    display_x,
                     @intCast(y),
                     fg,
                     alpha,
@@ -3495,7 +3497,7 @@ pub fn Renderer(comptime GraphicsAPI: type) type {
                     .text => .grayscale,
                 },
                 .bools = .{ .no_min_contrast = noMinContrast(cp) },
-                .grid_pos = .{ @intCast(x), @intCast(y) },
+                .grid_pos = .{ self.bidi.visual(x), @intCast(y) },
                 .color = .{ color.r, color.g, color.b, alpha },
                 .glyph_pos = .{ render.glyph.atlas_x, render.glyph.atlas_y },
                 .glyph_size = .{ render.glyph.width, render.glyph.height },
@@ -3533,26 +3535,10 @@ pub fn Renderer(comptime GraphicsAPI: type) type {
 
         fn addCursor(
             self: *Self,
-            cursor_state: *const terminal.RenderState.Cursor,
+            cell: renderer.CursorCell,
             cursor_style: renderer.CursorStyle,
             cursor_color: terminal.color.RGB,
         ) void {
-            const cursor_vp = cursor_state.viewport orelse return;
-
-            // Add the cursor. We render the cursor over the wide character if
-            // we're on the wide character tail.
-            const wide, const x = cell: {
-                // The cursor goes over the screen cursor position.
-                if (!cursor_vp.wide_tail) break :cell .{
-                    cursor_state.cell.wide == .wide,
-                    cursor_vp.x,
-                };
-
-                // If we're part of a wide character, we move the cursor back
-                // to the actual character.
-                break :cell .{ true, cursor_vp.x - 1 };
-            };
-
             const alpha: u8 = if (!self.focused) 255 else alpha: {
                 const alpha = 255 * self.config.cursor_opacity;
                 break :alpha @intFromFloat(@ceil(alpha));
@@ -3577,7 +3563,7 @@ pub fn Renderer(comptime GraphicsAPI: type) type {
                         font.sprite_index,
                         @backingInt(sprite),
                         .{
-                            .cell_width = if (wide) 2 else 1,
+                            .cell_width = if (cell.wide) 2 else 1,
                             .grid_metrics = self.grid_metrics,
                         },
                     ) catch |err| {
@@ -3592,7 +3578,7 @@ pub fn Renderer(comptime GraphicsAPI: type) type {
                     .regular,
                     .text,
                     .{
-                        .cell_width = if (wide) 2 else 1,
+                        .cell_width = if (cell.wide) 2 else 1,
                         .grid_metrics = self.grid_metrics,
                     },
                 ) catch |err| {
@@ -3609,7 +3595,7 @@ pub fn Renderer(comptime GraphicsAPI: type) type {
             self.cells.setCursor(.{
                 .atlas = .grayscale,
                 .bools = .{ .is_cursor_glyph = true },
-                .grid_pos = .{ x, cursor_vp.y },
+                .grid_pos = .{ cell.x, cell.y },
                 .color = .{ cursor_color.r, cursor_color.g, cursor_color.b, alpha },
                 .glyph_pos = .{ render.glyph.atlas_x, render.glyph.atlas_y },
                 .glyph_size = .{ render.glyph.width, render.glyph.height },
