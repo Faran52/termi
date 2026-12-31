@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.1
+
+### Added
+
+- **Drop a Markdown file on a terminal to open it** in the viewer beside it. Hold Option while you drop to type its path
+  instead, for example to give it to Claude Code. Several files at once still type their paths.
+- **Open Markdown files from the Dock and Finder.** Drop one on Termi's Dock icon, or choose Termi under Open With, and
+  it opens in the viewer of a new terminal.
+
+### Fixed
+
+- **Opening a Markdown file with Termi no longer offers to run it** as a script.
+
 ## 0.3.0
 
 ### Added
