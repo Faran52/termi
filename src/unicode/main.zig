@@ -1,3 +1,4 @@
+pub const bidi = @import("bidi.zig");
 pub const lut = @import("lut.zig");
 
 const grapheme = @import("grapheme.zig");

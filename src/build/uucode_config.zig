@@ -37,6 +37,14 @@ pub const tables = [_]config.Table{
         },
     },
     .{
+        // Right-to-left text, see `src/unicode/bidi.zig`.
+        .name = "bidi",
+        .fields = &.{
+            "bidi_class",
+            "joining_type",
+        },
+    },
+    .{
         // Fields that libvaxis needs that aren't included in the `runtime`
         // table.
         .name = "libvaxis_only",
