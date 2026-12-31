@@ -54,7 +54,7 @@ extension NSPasteboard {
     }
 
     /// The file URLs on the pasteboard, e.g. files copied in Finder.
-    private var termiFileURLs: [URL] {
+    var termiFileURLs: [URL] {
         (pasteboardItems ?? []).compactMap { item in
             guard let plist = item.propertyList(forType: .fileURL),
                   let url = NSURL(pasteboardPropertyList: plist, ofType: .fileURL) as URL?,

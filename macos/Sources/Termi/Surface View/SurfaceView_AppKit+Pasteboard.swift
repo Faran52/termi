@@ -137,6 +137,13 @@ extension Termi.SurfaceView {
     override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
         let pb = sender.draggingPasteboard
 
+        // A Markdown file opens in the viewer. Holding Option types its path
+        // instead, as other files do.
+        if !NSEvent.modifierFlags.contains(.option), let url = MarkdownViewer.droppedFile(on: pb) {
+            showMarkdown(url)
+            return true
+        }
+
         let content = pb.getOpinionatedStringContents()
 
         if let content {

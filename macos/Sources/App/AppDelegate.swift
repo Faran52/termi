@@ -500,7 +500,13 @@ class AppDelegate: NSObject,
         // Initialize the surface config which will be used to create the tab or window for the opened file.
         var config = Termi.SurfaceConfiguration()
 
-        if isDirectory.boolValue {
+        // Markdown files are shown in the viewer, never executed.
+        let fileURL = URL(filePath: filename)
+        let markdownURL = MarkdownViewer.canOpen(fileURL) ? fileURL : nil
+
+        if markdownURL != nil {
+            config.workingDirectory = (filename as NSString).deletingLastPathComponent
+        } else if isDirectory.boolValue {
             // When opening a directory, check the configuration to decide
             // whether to open in a new tab or new window.
             config.workingDirectory = filename
@@ -570,14 +576,18 @@ class AppDelegate: NSObject,
             }
         }
 
-        switch termi.config.macosDockDropBehavior {
+        let controller: TerminalController? = switch termi.config.macosDockDropBehavior {
         case .new_tab:
-            _ = TerminalController.newTab(
+            TerminalController.newTab(
                 termi,
                 from: TerminalController.preferredParent?.window,
                 withBaseConfig: config
             )
-        case .new_window: _ = TerminalController.newWindow(termi, withBaseConfig: config)
+        case .new_window: TerminalController.newWindow(termi, withBaseConfig: config)
+        }
+
+        if let markdownURL {
+            controller?.surfaceTree.root?.leftmostLeaf().showMarkdown(markdownURL)
         }
 
         return true

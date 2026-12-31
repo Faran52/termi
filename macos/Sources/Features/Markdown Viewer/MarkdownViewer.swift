@@ -21,6 +21,14 @@ enum MarkdownViewer {
         return !isDirectory.boolValue && FileManager.default.isReadableFile(atPath: url.path)
     }
 
+    /// The Markdown file a drop should open: the only thing dropped, and one
+    /// the viewer can open. Several files are dropped to get their paths.
+    static func droppedFile(on pasteboard: NSPasteboard) -> URL? {
+        let urls = pasteboard.termiFileURLs
+        guard pasteboard.pasteboardItems?.count == 1, let url = urls.first, canOpen(url) else { return nil }
+        return url
+    }
+
     /// Opens the file in the user's editor for its type, or the system text editor.
     static func openInEditor(_ url: URL) {
         let editor = NSWorkspace.shared.defaultApplicationURL(forExtension: url.pathExtension)
