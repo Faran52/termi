@@ -10,6 +10,7 @@ const unicode = @import("../../unicode/main.zig");
 const Feature = font.shape.Feature;
 const FeatureList = font.shape.FeatureList;
 const default_features = font.shape.default_features;
+const rtl = @import("rtl.zig");
 const Face = font.Face;
 const Collection = font.Collection;
 const DeferredFace = font.DeferredFace;
@@ -56,6 +57,9 @@ pub const Shaper = struct {
     /// The values in this never change so we can avoid overhead
     /// by just creating it once and saving it for reuse.
     typesetter_attr_dict: *macos.foundation.Dictionary,
+
+    /// The same for runs that read right to left.
+    typesetter_attr_dict_rtl: *macos.foundation.Dictionary,
 
     /// List where we cache fonts, so we don't have to remake them for
     /// every single shaping operation.
@@ -147,6 +151,16 @@ pub const Shaper = struct {
         return dict;
     }
 
+    /// Create the CTTypesetter options that force an embedding level.
+    fn makeTypesetterDict(level: c_int) !*macos.foundation.Dictionary {
+        const num = try macos.foundation.Number.create(.int, &level);
+        defer num.release();
+        return try macos.foundation.Dictionary.create(
+            &.{macos.c.kCTTypesetterOptionForcedEmbeddingLevel},
+            &.{num},
+        );
+    }
+
     /// The cell_buf argument is the buffer to use for storing shaped results.
     /// This should be at least the number of columns in the terminal.
     pub fn init(alloc: Allocator, opts: font.shape.Options) !Shaper {
@@ -173,9 +187,8 @@ pub const Shaper = struct {
         var run_state = RunState.init();
         errdefer run_state.deinit(alloc);
 
-        // For now we only support LTR text. If we shape RTL text then
-        // rendering will be very wrong so we need to explicitly force
-        // LTR no matter what.
+        // Our run iterator splits text into runs of one direction, so we
+        // tell CoreText the direction rather than let it work it out.
         //
         // See: upstream #1737
         // See: upstream #1442
@@ -191,16 +204,12 @@ pub const Shaper = struct {
         // So instead what we do is use a CTTypesetter to create our line,
         // using the kCTTypesetterOptionForcedEmbeddingLevel attribute to
         // force CoreText not to try doing any sort of BiDi, instead just
-        // treat all text as embedding level 0 (left to right).
-        const typesetter_attr_dict = dict: {
-            const num = try macos.foundation.Number.create(.int, &0);
-            defer num.release();
-            break :dict try macos.foundation.Dictionary.create(
-                &.{macos.c.kCTTypesetterOptionForcedEmbeddingLevel},
-                &.{num},
-            );
-        };
+        // treat all text as embedding level 0 (left to right) or 1 (right
+        // to left).
+        const typesetter_attr_dict = try makeTypesetterDict(0);
         errdefer typesetter_attr_dict.release();
+        const typesetter_attr_dict_rtl = try makeTypesetterDict(1);
+        errdefer typesetter_attr_dict_rtl.release();
 
         // Create the CF release thread.
         var cf_release_thread = try alloc.create(CFReleaseThread);
@@ -223,6 +232,7 @@ pub const Shaper = struct {
             .features = features,
             .features_no_default = features_no_default,
             .typesetter_attr_dict = typesetter_attr_dict,
+            .typesetter_attr_dict_rtl = typesetter_attr_dict_rtl,
             .cached_fonts = .empty,
             .cached_font_grid = 0,
             .cf_release_pool = .empty,
@@ -237,6 +247,7 @@ pub const Shaper = struct {
         self.features.release();
         self.features_no_default.release();
         self.typesetter_attr_dict.release();
+        self.typesetter_attr_dict_rtl.release();
 
         {
             for (self.cached_fonts.items) |ft| {
@@ -376,13 +387,18 @@ pub const Shaper = struct {
         const typesetter =
             try macos.text.Typesetter.createWithAttributedStringAndOptions(
                 attr_str,
-                self.typesetter_attr_dict,
+                if (run.rtl)
+                    self.typesetter_attr_dict_rtl
+                else
+                    self.typesetter_attr_dict,
             );
         self.cf_release_pool.appendAssumeCapacity(typesetter);
 
         // Create a line from the typesetter
         const line = try typesetter.createLine(.{ .location = 0, .length = 0 });
         self.cf_release_pool.appendAssumeCapacity(line);
+
+        if (run.rtl) return try self.placeRtl(alloc, run, line);
 
         // This keeps track of the current x offset (sum of advance.width) and
         // the furthest cluster we've seen so far (max).
@@ -540,6 +556,61 @@ pub const Shaper = struct {
             );
         }
 
+        return self.cell_buf.items;
+    }
+
+    /// Convert the line of a right-to-left run to cells.
+    fn placeRtl(
+        self: *Shaper,
+        arena: Allocator,
+        run: font.shape.TextRun,
+        line: *macos.text.Line,
+    ) ![]const font.shape.Cell {
+        const state = &self.run_state;
+
+        var shaped: std.ArrayListUnmanaged(rtl.Glyph) = .empty;
+        try shaped.ensureTotalCapacity(arena, line.getGlyphCount());
+        const runs = line.getGlyphRuns();
+        for (0..runs.getCount()) |run_i| {
+            const ctrun = runs.getValueAtIndex(macos.text.Run, run_i);
+            const glyphs = ctrun.getGlyphsPtr() orelse try ctrun.getGlyphs(arena);
+            const advances = ctrun.getAdvancesPtr() orelse try ctrun.getAdvances(arena);
+            const positions = ctrun.getPositionsPtr() orelse try ctrun.getPositions(arena);
+            const indices = ctrun.getStringIndicesPtr() orelse try ctrun.getStringIndices(arena);
+            for (glyphs, advances, positions, indices) |glyph, advance, position, index| {
+                try shaped.append(arena, .{
+                    .index = glyph,
+                    .x = position.x,
+                    .y = position.y,
+                    .advance = advance.width,
+                    .cluster = state.codepoints.items[index].cluster,
+                });
+            }
+        }
+
+        var tatweel: ?rtl.Tatweel = null;
+        const cell_width: f64 = cell_width: {
+            run.grid.lock.lockSharedUncancelable(global.io());
+            defer run.grid.lock.unlockShared(global.io());
+
+            const face = try run.grid.resolver.collection.getFace(run.font_index);
+            if (face.glyphIndex(rtl.tatweel_codepoint)) |index| {
+                const advance = face.font.getAdvancesForGlyphs(
+                    .horizontal,
+                    &.{@intCast(index)},
+                    null,
+                );
+                if (advance > 0) tatweel = .{ .index = index, .advance = advance };
+            }
+
+            break :cell_width @floatFromInt(run.grid.metrics.cell_width);
+        };
+
+        try rtl.place(self.alloc, &self.cell_buf, arena, state.codepoints.items, shaped.items, .{
+            .columns = run.cells,
+            .cell_width = cell_width,
+            .tatweel = tatweel,
+        });
         return self.cell_buf.items;
     }
 
@@ -2591,6 +2662,78 @@ test "run iterator: right-to-left text is a run of its own" {
     try testing.expect(try it.next(alloc) == null);
 }
 
+test "shape right-to-left text" {
+    const testing = std.testing;
+    const alloc = testing.allocator;
+
+    // Its Arabic letters are exactly one cell wide.
+    var testdata = try testShaperWithFont(alloc, .arabic);
+    defer testdata.deinit();
+    var row: TestRow = try .init(alloc, "مرحبا");
+    defer row.deinit(alloc);
+
+    var it = testdata.shaper.runIterator(row.options(testdata.grid));
+    const run = (try it.next(alloc)).?;
+    try testing.expect(run.rtl);
+    const cells = try testdata.shaper.shape(run);
+
+    const face = try testdata.grid.resolver.collection.getFace(run.font_index);
+    const letters = [_]u21{ 0x645, 0x631, 0x62D, 0x628, 0x627 };
+    try testing.expectEqual(letters.len, cells.len);
+    for (cells, letters, 0..) |cell, letter, x| {
+        try testing.expectEqual(x, cell.x);
+        try testing.expect(@abs(cell.x_offset) <= 1);
+        // Joined letters have another glyph than letters on their own.
+        try testing.expect(cell.glyph_index != face.glyphIndex(letter).?);
+    }
+    try testing.expect(try it.next(alloc) == null);
+}
+
+test "shape right-to-left ligature with the system font" {
+    const testing = std.testing;
+    const alloc = testing.allocator;
+
+    var testdata = try testShaperWithDiscoveredFont(alloc, "Courier New");
+    defer testdata.deinit();
+
+    // seen, lam and alef as one glyph, meem
+    var row: TestRow = try .init(alloc, "سلام");
+    defer row.deinit(alloc);
+
+    var it = testdata.shaper.runIterator(row.options(testdata.grid));
+    const run = (try it.next(alloc)).?;
+    const cells = try testdata.shaper.shape(run);
+
+    const face = try testdata.grid.resolver.collection.getFace(run.font_index);
+    const width: i32 = @intCast(testdata.grid.metrics.cell_width);
+    try testing.expectEqual(4, cells.len);
+    for (cells, [_]u16{ 0, 1, 1, 3 }) |cell, x| try testing.expectEqual(x, cell.x);
+
+    // Lam-alef is in the left one of its two cells, and the line to seen
+    // fills the right one.
+    try testing.expect(@abs(cells[1].x_offset + width) <= 1);
+    try testing.expectEqual(face.glyphIndex(0x640).?, cells[2].glyph_index);
+    try testing.expect(@abs(cells[2].x_offset) <= 1);
+}
+
+test "shape mirrors brackets in right-to-left text" {
+    const testing = std.testing;
+    const alloc = testing.allocator;
+
+    var testdata = try testShaperWithFont(alloc, .arabic);
+    defer testdata.deinit();
+    var row: TestRow = try .init(alloc, "م(م)م");
+    defer row.deinit(alloc);
+
+    var it = testdata.shaper.runIterator(row.options(testdata.grid));
+    const run = (try it.next(alloc)).?;
+    const cells = try testdata.shaper.shape(run);
+    const face = try testdata.grid.resolver.collection.getFace(run.font_index);
+    try testing.expectEqual(5, cells.len);
+    try testing.expectEqual(face.glyphIndex(')').?, cells[1].glyph_index);
+    try testing.expectEqual(face.glyphIndex('(').?, cells[3].glyph_index);
+}
+
 test "run iterator: direction is part of the hash" {
     const testing = std.testing;
     const alloc = testing.allocator;
@@ -2602,15 +2745,15 @@ test "run iterator: direction is part of the hash" {
 
     var opts = row.options(testdata.grid);
     var it = testdata.shaper.runIterator(opts);
-    const rtl = (try it.next(alloc)).?;
+    const right_to_left = (try it.next(alloc)).?;
     opts.levels = &.{};
     it = testdata.shaper.runIterator(opts);
-    const ltr = (try it.next(alloc)).?;
+    const left_to_right = (try it.next(alloc)).?;
 
-    try testing.expect(rtl.rtl);
-    try testing.expect(!ltr.rtl);
-    try testing.expectEqual(rtl.cells, ltr.cells);
-    try testing.expect(rtl.hash != ltr.hash);
+    try testing.expect(right_to_left.rtl);
+    try testing.expect(!left_to_right.rtl);
+    try testing.expectEqual(right_to_left.cells, left_to_right.cells);
+    try testing.expect(right_to_left.hash != left_to_right.hash);
 }
 
 const TestShaper = struct {

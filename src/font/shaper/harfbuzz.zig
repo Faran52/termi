@@ -8,6 +8,7 @@ const unicode = @import("../../unicode/main.zig");
 const Feature = font.shape.Feature;
 const FeatureList = font.shape.FeatureList;
 const default_features = font.shape.default_features;
+const rtl = @import("rtl.zig");
 const Face = font.Face;
 const Collection = font.Collection;
 const DeferredFace = font.DeferredFace;
@@ -146,6 +147,9 @@ pub const Shaper = struct {
                 break :i default_features.len;
             };
 
+            // The hooks set left to right, before the direction is known.
+            if (run.rtl) self.hb_buf.setDirection(.rtl);
+
             harfbuzz.shape(face.hb_font, self.hb_buf, self.hb_feats[i..]);
         }
 
@@ -158,6 +162,10 @@ pub const Shaper = struct {
         // This is perhaps not true somewhere, but we currently assume it is true.
         // If it isn't true, I'd like to catch it and learn more.
         assert(info.len == pos.len);
+
+        if (run.rtl and run.font_index.special() == null) {
+            return try self.placeRtl(run, info, pos);
+        }
 
         // This keeps track of the current x and y offsets (sum of advances)
         // and the furthest cluster we've seen so far (max).
@@ -259,6 +267,66 @@ pub const Shaper = struct {
         return self.cell_buf.items;
     }
 
+    /// Convert the glyphs of a right-to-left run to cells.
+    fn placeRtl(
+        self: *Shaper,
+        run: font.shape.TextRun,
+        info: []const harfbuzz.GlyphInfo,
+        pos: []const harfbuzz.GlyphPosition,
+    ) ![]const font.shape.Cell {
+        var arena_state: std.heap.ArenaAllocator = .init(self.alloc);
+        defer arena_state.deinit();
+        const arena = arena_state.allocator();
+
+        // The harfbuzz scale is in 26.6 fixed point units.
+        const glyphs = try arena.alloc(rtl.Glyph, info.len);
+        var x: f64 = 0;
+        for (glyphs, info, pos) |*glyph, info_v, pos_v| {
+            const advance = @as(f64, @floatFromInt(pos_v.x_advance)) / 64;
+            glyph.* = .{
+                .index = info_v.codepoint,
+                .x = x + @as(f64, @floatFromInt(pos_v.x_offset)) / 64,
+                .y = @as(f64, @floatFromInt(pos_v.y_offset)) / 64,
+                .advance = advance,
+                .cluster = self.codepoints.items[info_v.cluster].cluster,
+            };
+            x += advance;
+        }
+
+        // The advance of the tatweel comes from shaping it, as harfbuzz has
+        // no binding for it here. The buffer is free: we copied the glyphs.
+        var tatweel: ?rtl.Tatweel = null;
+        const cell_width: f64 = cell_width: {
+            run.grid.lock.lockUncancelable(global.io());
+            defer run.grid.lock.unlock(global.io());
+
+            const face = try run.grid.resolver.collection.getFace(run.font_index);
+            if (face.glyphIndex(rtl.tatweel_codepoint)) |index| {
+                self.hb_buf.reset();
+                self.hb_buf.setContentType(.unicode);
+                self.hb_buf.setDirection(.rtl);
+                self.hb_buf.add(rtl.tatweel_codepoint, 0);
+                self.hb_buf.guessSegmentProperties();
+                harfbuzz.shape(face.hb_font, self.hb_buf, null);
+                const shaped: []const harfbuzz.GlyphPosition =
+                    self.hb_buf.getGlyphPositions() orelse &.{};
+                if (shaped.len == 1 and shaped[0].x_advance > 0) tatweel = .{
+                    .index = index,
+                    .advance = @as(f64, @floatFromInt(shaped[0].x_advance)) / 64,
+                };
+            }
+
+            break :cell_width @floatFromInt(run.grid.metrics.cell_width);
+        };
+
+        try rtl.place(self.alloc, &self.cell_buf, arena, self.codepoints.items, glyphs, .{
+            .columns = run.cells,
+            .cell_width = cell_width,
+            .tatweel = tatweel,
+        });
+        return self.cell_buf.items;
+    }
+
     /// The hooks for RunIterator.
     pub const RunIteratorHook = struct {
         shaper: *Shaper,
@@ -275,9 +343,9 @@ pub const Shaper = struct {
 
             self.shaper.codepoints.clearRetainingCapacity();
 
-            // We don't support RTL text because RTL in terminals is messy.
-            // Its something we want to improve. For now, we force LTR because
-            // our renderers assume a strictly increasing X value.
+            // Don't let harfbuzz guess the direction from the script. Text
+            // that nobody ordered stays left to right, and `shape` changes
+            // this for right-to-left runs.
             self.shaper.hb_buf.setDirection(.ltr);
         }
 
@@ -722,10 +790,8 @@ test "shape monaspace ligs" {
     }
 }
 
-// Termi doesn't currently support RTL and our renderers assume
-// that cells are in strict LTR order. This means that we need to
-// force RTL text to be LTR for rendering. This test ensures that
-// we are correctly forcing RTL text to be LTR.
+// Without bidi levels, all text is left to right. This test ensures that
+// harfbuzz does not order it by itself.
 test "shape arabic forced LTR" {
     const testing = std.testing;
     const alloc = testing.allocator;

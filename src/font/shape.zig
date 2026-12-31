@@ -101,6 +101,8 @@ test {
     _ = Cache;
     _ = Shaper;
 
+    _ = @import("shaper/rtl.zig");
+
     // Always test noop
     _ = noop;
 }
