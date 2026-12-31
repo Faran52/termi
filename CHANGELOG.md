@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.4.0
+
+### Added
+
+- **Arabic, Urdu, Persian and Hebrew read from right to left.** Words are drawn in the right order, and Arabic letters
+  join. The text itself is unchanged, so copying and searching work as before.
+
+### Known limits
+
+- Selecting or clicking right-to-left text with the mouse still follows the old left-to-right order, so the highlight can
+  land on the wrong letters.
+- While you type right-to-left text, the cursor sits at its right end and the next letter appears on the left.
+- A colour or bold change inside a word breaks the join at that point.
+
 ## 0.3.1
 
 ### Added
