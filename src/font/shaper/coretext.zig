@@ -2516,6 +2516,103 @@ test "shape high plane sprite font codepoint" {
     try testing.expectEqual(null, try it.next(alloc));
 }
 
+/// A row of text with its display order, for right-to-left tests.
+const TestRow = struct {
+    t: terminal.Terminal,
+    state: terminal.RenderState,
+    bidi: terminal.bidi.Row,
+
+    fn init(alloc: Allocator, text: []const u8) !TestRow {
+        var t: terminal.Terminal = try .init(
+            std.testing.io,
+            alloc,
+            .{ .cols = 30, .rows = 3 },
+        );
+        errdefer t.deinit(alloc);
+
+        {
+            var s = t.vtStream();
+            defer s.deinit();
+            s.nextSlice(text);
+        }
+
+        var state: terminal.RenderState = .empty;
+        errdefer state.deinit(alloc);
+        try state.update(alloc, &t);
+
+        var bidi: terminal.bidi.Row = .{};
+        errdefer bidi.deinit(alloc);
+        try bidi.update(alloc, state.row_data.get(0).cells.items(.raw));
+
+        return .{ .t = t, .state = state, .bidi = bidi };
+    }
+
+    fn deinit(self: *TestRow, alloc: Allocator) void {
+        self.bidi.deinit(alloc);
+        self.state.deinit(alloc);
+        self.t.deinit(alloc);
+    }
+
+    fn options(self: *const TestRow, grid: *SharedGrid) font.shape.RunOptions {
+        return .{
+            .grid = grid,
+            .cells = self.state.row_data.get(0).cells.slice(),
+            .levels = self.bidi.levels.items,
+        };
+    }
+};
+
+test "run iterator: right-to-left text is a run of its own" {
+    const testing = std.testing;
+    const alloc = testing.allocator;
+
+    var testdata = try testShaperWithFont(alloc, .arabic);
+    defer testdata.deinit();
+    var row: TestRow = try .init(alloc, "ab مرحبا cd");
+    defer row.deinit(alloc);
+
+    // Neither the cursor nor a selection may cut a word.
+    var opts = row.options(testdata.grid);
+    opts.cursor_x = 5;
+    opts.selection = .{ 4, 6 };
+
+    const expected = [_]struct { u16, u16, bool }{
+        .{ 0, 3, false },
+        .{ 3, 5, true },
+        .{ 8, 3, false },
+    };
+    var it = testdata.shaper.runIterator(opts);
+    for (expected) |e| {
+        const run = (try it.next(alloc)).?;
+        try testing.expectEqual(e[0], run.offset);
+        try testing.expectEqual(e[1], run.cells);
+        try testing.expectEqual(e[2], run.rtl);
+    }
+    try testing.expect(try it.next(alloc) == null);
+}
+
+test "run iterator: direction is part of the hash" {
+    const testing = std.testing;
+    const alloc = testing.allocator;
+
+    var testdata = try testShaperWithFont(alloc, .arabic);
+    defer testdata.deinit();
+    var row: TestRow = try .init(alloc, "مرحبا");
+    defer row.deinit(alloc);
+
+    var opts = row.options(testdata.grid);
+    var it = testdata.shaper.runIterator(opts);
+    const rtl = (try it.next(alloc)).?;
+    opts.levels = &.{};
+    it = testdata.shaper.runIterator(opts);
+    const ltr = (try it.next(alloc)).?;
+
+    try testing.expect(rtl.rtl);
+    try testing.expect(!ltr.rtl);
+    try testing.expectEqual(rtl.cells, ltr.cells);
+    try testing.expect(rtl.hash != ltr.hash);
+}
+
 const TestShaper = struct {
     alloc: Allocator,
     shaper: Shaper,
@@ -2531,6 +2628,7 @@ const TestShaper = struct {
 };
 
 const TestFont = enum {
+    arabic,
     code_new_roman,
     geist_mono,
     inconsolata,
@@ -2548,6 +2646,7 @@ fn testShaperWithFont(alloc: Allocator, font_req: TestFont) !TestShaper {
     const testEmoji = font.embedded.emoji;
     const testEmojiText = font.embedded.emoji_text;
     const testFont = switch (font_req) {
+        .arabic => font.embedded.arabic,
         .code_new_roman => font.embedded.code_new_roman,
         .inconsolata => font.embedded.inconsolata,
         .geist_mono => font.embedded.geist_mono,

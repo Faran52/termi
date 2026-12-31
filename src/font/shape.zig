@@ -78,12 +78,22 @@ pub const RunOptions = struct {
     /// null.
     cursor_x: ?usize = null,
 
+    /// The bidi level of each column (`terminal.bidi.Row.levels`). Columns
+    /// past the end are left to right, so a row without right-to-left text
+    /// passes nothing.
+    levels: []const u8 = &.{},
+
     /// Apply the font break configuration to the run.
     pub fn applyBreakConfig(
         self: *RunOptions,
         config: settings.FontShapingBreak,
     ) void {
         if (!config.cursor) self.cursor_x = null;
+    }
+
+    /// The bidi level of the column `x`. Odd levels read right to left.
+    pub fn level(self: *const RunOptions, x: usize) u8 {
+        return if (x < self.levels.len) self.levels[x] else 0;
     }
 };
 

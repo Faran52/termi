@@ -36,6 +36,10 @@ pub const TextRun = struct {
 
     /// The font index to use for the glyphs of this run.
     font_index: font.Collection.Index,
+
+    /// Whether the run reads right to left. The cells of such a run are still
+    /// in logical order: the first one is drawn at the right end.
+    rtl: bool = false,
 };
 
 /// RunIterator is an iterator that yields text runs.
@@ -81,6 +85,10 @@ pub const RunIterator = struct {
         // Let's get our style that we'll expect for the run.
         const style: terminal.Style = if (cells[self.i].hasStyling()) styles[self.i] else .{};
 
+        // All cells of a run have the same direction.
+        const level = self.opts.level(self.i);
+        const rtl = level % 2 == 1;
+
         // Go through cell by cell and accumulate while we build our run.
         var j: usize = self.i;
         while (j < max) : (j += 1) {
@@ -91,14 +99,17 @@ pub const RunIterator = struct {
             const cluster = j - self.i;
             const cell: *const terminal.page.Cell = &cells[j];
 
+            if (self.opts.level(j) != level) break;
+
             // If we have a selection and we're at a boundary point, then
-            // we break the run here.
-            if (self.opts.selection) |bounds| {
+            // we break the run here. Not in right-to-left text, since that
+            // would cut the joins between Arabic letters.
+            if (!rtl) if (self.opts.selection) |bounds| {
                 if (j > self.i) {
                     if (bounds[0] > 0 and j == bounds[0]) break;
                     if (bounds[1] > 0 and j == bounds[1] + 1) break;
                 }
-            }
+            };
 
             // If we're a spacer, then we ignore it
             switch (cell.wide) {
@@ -185,7 +196,9 @@ pub const RunIterator = struct {
             // such as a skin-tone emoji is fine, but hovering over the
             // joiners will show the joiners allowing you to modify the
             // emoji.
-            if (!cell.hasGrapheme()) {
+            //
+            // Right-to-left text isn't broken, to keep Arabic letters joined.
+            if (!rtl and !cell.hasGrapheme()) {
                 if (self.opts.cursor_x) |cursor_x| {
                     // Exactly: self.i is the cursor and we iterated once. This
                     // means that we started exactly at the cursor and did at
@@ -291,6 +304,9 @@ pub const RunIterator = struct {
         // Add our font index
         autoHash(&hasher, current_font);
 
+        // The same text is shaped differently in each direction
+        autoHash(&hasher, rtl);
+
         // Move our cursor. Must defer since we use self.i below.
         defer self.i = j;
 
@@ -300,6 +316,7 @@ pub const RunIterator = struct {
             .cells = @intCast(j - self.i),
             .grid = self.opts.grid,
             .font_index = current_font,
+            .rtl = rtl,
         };
     }
 
