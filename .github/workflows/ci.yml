@@ -93,6 +93,23 @@ jobs:
         run: |
           cd macos
           xcodebuild -scheme Termi -configuration Debug SYMROOT="$PWD/build" -destination "platform=macOS" \
-            -skip-testing TermiUITests test > xcodetest.log 2>&1 \
+            -skip-testing TermiUITests -enableCodeCoverage YES -resultBundlePath "$RUNNER_TEMP/unit.xcresult" \
+            test > xcodetest.log 2>&1 \
             || { grep -E "error:|failed|Failed" xcodetest.log | head -60; exit 1; }
           grep -E "TEST SUCCEEDED|Executed|tests passed" xcodetest.log | tail -5
+
+      # Measured, with no minimum yet.
+      - name: Swift coverage
+        run: |
+          xcrun xccov view --report --json "$RUNNER_TEMP/unit.xcresult" > coverage.json
+          {
+            echo "### Swift coverage"
+            jq --raw-output '.targets[] | select(.name | startswith("Termi.app"))
+              | "\(.lineCoverage * 1000 | round / 10)% of \(.executableLines) lines"' coverage.json
+            echo
+            echo "| file | covered | lines |"
+            echo "| --- | --- | --- |"
+            jq --raw-output '[.targets[] | select(.name | startswith("Termi.app")) | .files[]]
+              | sort_by(.lineCoverage)[]
+              | "| \(.name) | \(.lineCoverage * 1000 | round / 10)% | \(.executableLines) |"' coverage.json
+          } >> "$GITHUB_STEP_SUMMARY"
