@@ -36,19 +36,31 @@ final class TermiThemeTests: TermiCustomConfigCase {
     private func assertTitlebarAppearance(
         _ appearance: XCUIDevice.Appearance,
         for app: XCUIApplication,
-        title: String? = nil,
-        colorLocation: CGPoint? = nil,
-        timeout: Duration = .seconds(3),
         file: StaticString = #filePath,
         line: UInt = #line
+    ) async throws {
+        let title = NSPredicate(format: "value == '\(windowTitle)'")
+        try await assertAppearance(appearance, at: CGPoint(x: 1, y: 1), file: file, line: line) {
+            (0 ..< app.windows.count).map { app.windows.element(boundBy: $0).staticTexts.element(matching: title) }
+        }
+    }
+
+    /// Checks the colour at `location` of every element, retrying as above.
+    @MainActor
+    private func assertAppearance(
+        _ appearance: XCUIDevice.Appearance,
+        at location: CGPoint,
+        timeout: Duration = .seconds(3),
+        file: StaticString = #filePath,
+        line: UInt = #line,
+        of elements: () -> [XCUIElement]
     ) async throws {
         let expectDark = appearance == .dark
         let deadline = ContinuousClock.now + timeout
         while true {
             var mismatch: Double?
-            for i in 0 ..< app.windows.count {
-                let titleView = app.windows.element(boundBy: i).staticTexts.element(matching: NSPredicate(format: "value == '\(title ?? windowTitle)'"))
-                guard let imageColor = color(of: titleView, at: colorLocation ?? CGPoint(x: 1, y: 1)) else {
+            for element in elements() {
+                guard let imageColor = color(of: element, at: location) else {
                     throw XCTSkip("failed to get pixel color", file: file, line: line)
                 }
                 if (imageColor.luminance <= 0.5) != expectDark {
@@ -59,7 +71,7 @@ final class TermiThemeTests: TermiCustomConfigCase {
             guard let mismatch else { return }
             if ContinuousClock.now >= deadline {
                 XCTFail(
-                    "Expected \(expectDark ? "dark" : "light") appearance for this test, titlebar luminance \(mismatch)",
+                    "Expected \(expectDark ? "dark" : "light") appearance for this test, luminance \(mismatch)",
                     file: file, line: line)
                 return
             }
@@ -215,7 +227,7 @@ final class TermiThemeTests: TermiCustomConfigCase {
 
     @MainActor
     func testQuickTerminalThemeChange() async throws {
-        try updateConfig("title=\(windowTitle) \n theme=light:GitHub Light,dark:GitHub Dark \n confirm-close-surface=false \n quit-after-last-window-closed=false \n macos-attach-bar=false")
+        try updateConfig("title=\(windowTitle) \n theme=light:GitHub Light,dark:GitHub Dark \n confirm-close-surface=false \n quit-after-last-window-closed=false")
         XCUIDevice.shared.appearance = .light
         let app = try termiApplication()
         app.launch()
@@ -224,10 +236,12 @@ final class TermiThemeTests: TermiCustomConfigCase {
         // open quick terminal
         app.menuBarItems["View"].firstMatch.click()
         app.menuItems["Quick Terminal"].firstMatch.click()
-        let title = "Debug builds of Termi are very slow and you may experience performance problems. Debug builds are only recommended during development."
-        try await assertTitlebarAppearance(.light, for: app, title: title, colorLocation: CGPoint(x: 5, y: 5)) // to avoid dark edge
+        let quickTerminal = app.windows["com.faran52.termi.quickTerminal"]
+        XCTAssertTrue(quickTerminal.waitForExistence(timeout: 5), "Quick terminal should appear")
+        // The middle is plain background: the shell's text is at the top.
+        let middle = CGPoint(x: quickTerminal.frame.width / 2, y: quickTerminal.frame.height / 2)
+        try await assertAppearance(.light, at: middle) { [quickTerminal] }
         XCUIDevice.shared.appearance = .dark
-        try await Task.sleep(for: .seconds(0.5))
-        try await assertTitlebarAppearance(.dark, for: app, title: title, colorLocation: CGPoint(x: 5, y: 5))
+        try await assertAppearance(.dark, at: middle) { [quickTerminal] }
     }
 }

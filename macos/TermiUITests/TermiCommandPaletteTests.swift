@@ -75,6 +75,7 @@ final class TermiCommandPaletteTests: TermiCustomConfigCase {
     }
 
     @MainActor func testSelectCommandWithMouse() async throws {
+        try updateConfig("confirm-close-surface = false")
         let app = try termiApplication()
         app.launch()
 

@@ -279,6 +279,7 @@ final class TermiWindowPositionUITests: TermiCustomConfigCase {
             maximize = true
             title = "TermiWindowPositionUITests"
             quit-after-last-window-closed = false
+            confirm-close-surface = false
             """
         )
 
@@ -298,6 +299,7 @@ final class TermiWindowPositionUITests: TermiCustomConfigCase {
             window-height = 30
             title = "TermiWindowPositionUITests"
             quit-after-last-window-closed = false
+            confirm-close-surface = false
             """
         )
         app.typeKey(",", modifierFlags: [.command, .shift])
@@ -341,6 +343,7 @@ final class TermiWindowPositionUITests: TermiCustomConfigCase {
             macos-titlebar-style = \(titlebarStyle)
             title = "TermiWindowPositionUITests"
             quit-after-last-window-closed = false
+            confirm-close-surface = false
             """
         )
 
